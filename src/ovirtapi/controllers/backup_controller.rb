@@ -522,10 +522,11 @@ class BackupController
         return 200, { :backup => ovirt_backups }.to_json
     end
 
-    def self.increment_available?(_client, vm, selected_disk_ids = nil)
+    def self.increment_available?(client, vm, selected_disk_ids = nil)
         # Check if the VM has any RAW disks that are NOT in a ceph or lvm_thin
-        # environment. If a raw disk lives on LVM_THIN or CEPH (RBD),
-        # incremental backups are available.
+        # environment. If a raw disk lives on LVM_THIN or CEPH (RBD), or its
+        # driver supports interactive RAW backups in TM_MAD_CONF, incremental
+        # backups are available.
         vm_hash = vm.to_hash
         disks = vm_hash['VM']['TEMPLATE']['DISK']
         return true if disks.nil?
@@ -537,6 +538,7 @@ class BackupController
             disks = disks.select {|disk| selected_disk_ids.include?(disk['DISK_ID'].to_i) }
         end
 
+        tm_confs = nil
         disks.each do |disk|
             # LVM_THIN_ENABLE attribute must be included in oned.conf as INHERIT_DATASTORE_ATTR
             is_lvmthin = Helper.lvm_thin_enabled?(disk['TM_MAD'], disk['LVM_THIN_ENABLE'])
@@ -544,11 +546,15 @@ class BackupController
             is_netapp = disk['TM_MAD'] == 'netapp'
 
             # If the disk is RAW and not on lvm_thin nor ceph/netapp, incremental backups
-            # are NOT available.
-            if disk['FORMAT'] == 'raw' && !is_lvmthin && !is_ceph && !is_netapp
-                LOGGER.info "VM #{vm.id} has RAW disk(s), incremental backup not available."
-                return false
-            end
+            # are NOT available, unless its driver supports interactive and incremental
+            # RAW backups.
+            next unless disk['FORMAT'] == 'raw' && !is_lvmthin && !is_ceph && !is_netapp
+
+            tm_confs ||= interactive_tm_confs(client)
+            next if raw_increment_driver?(disk['TM_MAD'], tm_confs)
+
+            LOGGER.info "VM #{vm.id} has RAW disk(s), incremental backup not available."
+            return false
         end
 
         LOGGER.info "VM #{vm.id} has no RAW disks or RAW disks are on" \
@@ -556,7 +562,74 @@ class BackupController
         return true
     end
 
-    def self.raw_disk_backup_fault(vm, selected_disk_ids = nil)
+    # Seconds the TM_MAD_CONF attributes read from oned are reused, disks are
+    # listed with every VM request
+    TM_CONFS_TTL = 60
+
+    # Interactive backup support of the TM drivers from their TM_MAD_CONF
+    # (INTERACTIVE_BACKUP, INTERACTIVE_BACKUP_FORMATS) by driver name. Drivers
+    # without INTERACTIVE_BACKUP are left out.
+    def self.interactive_tm_confs(client)
+        if @tm_confs && Time.now - @tm_confs_time < TM_CONFS_TTL
+            return @tm_confs
+        end
+
+        one_client = client.is_a?(Helper::Inventory) ? client.client : client
+        config = OpenNebula::System.new(one_client).get_configuration
+
+        if OpenNebula.is_error?(config)
+            LOGGER.warn "Unable to read TM_MAD_CONF from oned: #{config.message}"
+            return {}
+        end
+
+        confs = {}
+        config.each('TM_MAD_CONF') do |conf|
+            interactive = conf['INTERACTIVE_BACKUP'].to_s.strip
+            next if interactive.empty?
+
+            formats = conf['INTERACTIVE_BACKUP_FORMATS'].to_s.split(',')
+            formats = formats.map {|format| format.strip.downcase }.reject(&:empty?)
+
+            confs[conf['NAME'].to_s.downcase] = {
+                :interactive => interactive.casecmp('YES').zero?,
+                :formats     => formats
+            }
+        end
+
+        @tm_confs_time = Time.now
+        @tm_confs = confs
+    end
+
+    # Whether the driver of a RAW disk supports its interactive backup, as oned
+    # checks it, nil if the TM_MAD_CONF of the driver has no INTERACTIVE_BACKUP
+    def self.interactive_raw?(disk, tm_confs)
+        conf = tm_confs[disk['TM_MAD'].to_s.downcase]
+        return if conf.nil?
+
+        conf[:interactive] && (conf[:formats].empty? || conf[:formats].include?('raw'))
+    end
+
+    # Drivers whose RAW disks only get full backups: the file based ones
+    # (VirtualMachineDisks::backup_increment in oned) and LVM, whose OneBEX
+    # exporter needs thin volumes for incremental backups. LVM thin disks are
+    # checked separately.
+    RAW_FULL_BACKUP_TMS = ['fs_lvm', 'fs_lvm_ssh', 'local', 'lvm', 'qcow2', 'shared', 'ssh']
+
+    # Whether RAW disks of the driver support interactive and incremental
+    # backups, according to its TM_MAD_CONF and as oned checks them
+    def self.raw_increment_driver?(tm_mad, tm_confs)
+        return false if RAW_FULL_BACKUP_TMS.include?(tm_mad.to_s.downcase)
+
+        interactive_raw?({ 'TM_MAD' => tm_mad }, tm_confs) == true
+    end
+
+    # Whether RAW disks of the driver are presented like LVM thin disks:
+    # incremental backups are available
+    def self.raw_backup_driver?(client, tm_mad)
+        raw_increment_driver?(tm_mad, interactive_tm_confs(client))
+    end
+
+    def self.raw_disk_backup_fault(client, vm, selected_disk_ids = nil)
         disks = vm.to_hash.dig('VM', 'TEMPLATE', 'DISK')
         disks = [disks] if disks.is_a?(Hash)
         return if disks.nil?
@@ -565,8 +638,13 @@ class BackupController
             disks = disks.select {|disk| selected_disk_ids.include?(disk['DISK_ID'].to_i) }
         end
 
+        tm_confs = nil
         raw_disk = disks.find do |disk|
             next false unless disk['FORMAT'].to_s.casecmp('raw').zero?
+
+            tm_confs ||= interactive_tm_confs(client)
+            supported = interactive_raw?(disk, tm_confs)
+            next !supported unless supported.nil?
 
             tm_mad = disk['TM_MAD'].to_s.upcase
             !['LVM', 'FS_LVM', 'FS_LVM_SSH', 'CEPH'].include?(tm_mad)
@@ -644,7 +722,7 @@ class BackupController
             return 400, disk_error unless disk_error.nil?
         end
 
-        if (fault = raw_disk_backup_fault(vm, selected_disk_ids))
+        if (fault = raw_disk_backup_fault(client, vm, selected_disk_ids))
             LOGGER.error "Backup rejected for VM #{vm_id}: #{fault[:fault][:detail]}"
             return 409, fault.to_json
         end
