@@ -946,6 +946,7 @@ OVIRTAPI_FILES="src/ovirtapi/app.rb \
 OVIRTAPI_CONTROLLER_FILES="src/ovirtapi/controllers/backup_controller.rb \
                            src/ovirtapi/controllers/cluster_controller.rb \
                            src/ovirtapi/controllers/disk_controller.rb \
+                           src/ovirtapi/controllers/disk_size.rb \
                            src/ovirtapi/controllers/helper_functions.rb \
                            src/ovirtapi/controllers/host_controller.rb \
                            src/ovirtapi/controllers/imagetransfer_controller.rb \
