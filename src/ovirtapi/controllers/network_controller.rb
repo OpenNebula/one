@@ -109,12 +109,7 @@ class NetworkController
     end
 
     # Struct Reference: https://ovirt.github.io/ovirt-engine-api-model/master/#types/network
-    def self.onevnet_to_ovirtnetwork(onevnet)
-        vnet_hash = onevnet.to_hash
-        vnet_dc_id = vnet_hash['VNET']['CLUSTERS']['ID']
-        if vnet_dc_id.is_a?(Array)
-            vnet_dc_id = vnet_dc_id.first.to_i
-        end
+    def self.onevnet_to_ovirtnetwork(onevnet, dc_uuid)
         {
             :name => onevnet.name,
           :id => Helper.int_to_uuid(onevnet.id.to_i).to_s,
@@ -122,9 +117,8 @@ class NetworkController
               :usage => ['vm']
           },
           :data_center => {
-              :id => Helper.int_to_uuid(vnet_dc_id).to_s,
-            :href => '/ovirt-engine/api/datacenters/' \
-                "#{Helper.int_to_uuid(vnet_dc_id)}"
+              :id => dc_uuid,
+              :href => "/ovirt-engine/api/datacenters/#{dc_uuid}"
           }
         }
     end

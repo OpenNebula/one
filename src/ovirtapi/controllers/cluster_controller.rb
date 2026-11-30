@@ -21,19 +21,14 @@ require_relative 'storage_controller'
 require_relative 'network_controller'
 require_relative 'helper_functions'
 
-# ------------------------------------------------------------------
-# In oVirt, DataCenters are a group of Clusters and other resources
-# such as Networks and Storage Domains. Each OpenNebula Cluster is
-# going to be represented as 1 oVirt DataCenter with a single cluster
-# in it.
-# ------------------------------------------------------------------
-
-# ClusterController is responsible for converting OpenNebula Clusters.
+# Clusters and other resources from the connected OpenNebula zone share an oVirt datacenter.
 class ClusterController
 
     # Convert ONE Cluster to oVirt Cluster
     # Struct Reference: http://ovirt.github.io/ovirt-engine-api-model/master/#types/cluster
-    def self.onecluster_to_ovirtcluster(onecluster)
+    def self.onecluster_to_ovirtcluster(onecluster, dc_uuid)
+        cluster_uuid = Helper.int_to_uuid(onecluster.id)
+
         return {
             :ballooning_enabled => 'true',
           :bios_type => 'q35_ovmf',
@@ -125,17 +120,20 @@ class ClusterController
           :description => 'The default server cluster',
           :comment => '',
           :data_center => {
-              :href => "/ovirt-engine/api/datacenters/#{Helper.int_to_uuid(onecluster.id.to_i)}",
-            :id => Helper.int_to_uuid(onecluster.id.to_i).to_s
+              :href => "/ovirt-engine/api/datacenters/#{dc_uuid}",
+              :id => dc_uuid
           },
-          :href => "/ovirt-engine/api/clusters/#{Helper.int_to_uuid(onecluster.id)}",
-          :id => Helper.int_to_uuid(onecluster.id).to_s
+          :href => "/ovirt-engine/api/clusters/#{cluster_uuid}",
+          :id => cluster_uuid
         }
     end
 
-    # Convert ONE Cluster to oVirt DataCenter
+    # Convert an OpenNebula zone to an oVirt datacenter.
     # Struct Reference: http://ovirt.github.io/ovirt-engine-api-model/master/#types/data_center
-    def self.onecluster_to_ovirtdc(onecluster)
+    def self.onezone_to_ovirtdc(zone)
+        dc_uuid = Helper.int_to_uuid(zone.id)
+        href = "/ovirt-engine/api/datacenters/#{dc_uuid}"
+
         return {
             :local => 'false',
           :quota_mode => 'disabled',
@@ -159,20 +157,18 @@ class ClusterController
           :description => 'The default Data Center',
           :link => [
               {
-                  :href => '/ovirt-engine/api/datacenters/' \
-                        "#{Helper.int_to_uuid(onecluster.id.to_i)}/networks",
+                  :href => "#{href}/networks",
                   :rel => 'networks'
               },
               {
-                  :href => '/ovirt-engine/api/datacenters/' \
-                        "#{Helper.int_to_uuid(onecluster.id.to_i)}/storagedomains",
+                  :href => "#{href}/storagedomains",
                   :rel => 'storagedomains'
               }
           ],
 
-          :name => onecluster.name,
-          :id => Helper.int_to_uuid(onecluster.id.to_i).to_s,
-          :href => "/ovirt-engine/api/datacenters/#{Helper.int_to_uuid(onecluster.id.to_i)}"
+          :name => zone.name,
+          :id => dc_uuid,
+          :href => href
         }
     end
 
@@ -200,7 +196,8 @@ class ClusterController
                 LOGGER.error("Error obtaining OpenNebula cluster: #{id}")
                 return 404, Helper.fault_response("Cluster #{id} not found")
             end
-            return 200, onecluster_to_ovirtcluster(cluster)
+            dc_uuid = Helper.int_to_uuid(get_local_zone_id(client))
+            return 200, onecluster_to_ovirtcluster(cluster, dc_uuid)
         end
 
         pagination = Helper::Pagination.new(:max => max, :search => search)
@@ -210,85 +207,67 @@ class ClusterController
             return 500, Helper.fault_response('Error obtaining OpenNebula clusters.')
         end
 
-        formatted_clusters = []
-        pagination.apply(clusters).each do |c|
-            formatted_clusters << onecluster_to_ovirtcluster(c)
+        dc_uuid = Helper.int_to_uuid(get_local_zone_id(client))
+        formatted_clusters = pagination.apply(clusters).map do |entry|
+            onecluster_to_ovirtcluster(entry, dc_uuid)
         end
         return 200, { :cluster => formatted_clusters }
     end
 
     # Return list of formatted oVirt DataCenters
     def self.get_ovirt_dcs(client, id: nil, max: nil, search: nil)
-        if id
-            LOGGER.info("Getting DataCenter with ID #{id}")
-            cluster = get_one_clusters(client, id)
-            if cluster.nil?
-                LOGGER.error("Error obtaining OpenNebula cluster: #{id}")
-                return 404, Helper.fault_response("DataCenter #{id} not found")
-            end
-            return 200, onecluster_to_ovirtdc(cluster)
-        end
+        return 200, onezone_to_ovirtdc(get_local_zone(client, id)) if id
 
         pagination = Helper::Pagination.new(:max => max, :search => search)
-        clusters = get_one_clusters(client)
-        if clusters.nil?
-            LOGGER.error('Error obtaining OpenNebula clusters.')
-            return 500, Helper.fault_response('Error obtaining OpenNebula clusters.')
-        end
-
-        formatted_dcs = []
-        pagination.apply(clusters).each do |dc|
-            formatted_dcs << onecluster_to_ovirtdc(dc)
-        end
-        return 200, { :data_center => formatted_dcs }
+        zone = get_local_zone(client)
+        return 200, { :data_center => pagination.apply([zone]).map {|dc| onezone_to_ovirtdc(dc) } }
     end
 
     # Return list of formatted oVirt Storage Domains for a given DataCenter
     def self.get_ovirt_dc_storagedomains(client, id)
-        client = Helper::Inventory.wrap(client)
-        cluster = get_one_clusters(client, id)
-        if cluster.nil?
-            LOGGER.error("Unable to obtain OpenNebula cluster: #{id}")
-            return 404, Helper.fault_response("DataCenter #{id} not found")
-        end
-        datastores = cluster.to_hash['CLUSTER']['DATASTORES']['ID']
-        storage_domains = []
-        if datastores.is_a?(Array)
-            datastores.each do |datastore|
-                datastore = StorageController.get_one_datastores(client, datastore.to_i)
-                if datastore.to_hash['DATASTORE']['TYPE'].to_i.zero?
-                    storage_domains << StorageController.oneds_to_ovirtso(datastore)
-                end
-            end
-        else
-            datastore = StorageController.get_one_datastores(client, datastores.to_i)
-            if datastore.to_hash['DATASTORE']['TYPE'].to_i.zero?
-                storage_domains << StorageController.oneds_to_ovirtso(datastore)
-            end
-        end
-        return 200, { :storage_domain => storage_domains }
+        get_local_zone(client, id)
+        StorageController.get_ovirt_storagedomains(client)
     end
 
     # Return list of formatted oVirt Networks for a given DataCenter
     def self.get_ovirt_dc_networks(client, id)
-        client = Helper::Inventory.wrap(client)
-        cluster = get_one_clusters(client, id)
-        if cluster.nil?
-            LOGGER.error("Unable to obtain OpenNebula Cluster #{id}")
-            return 404, Helper.fault_response("DataCenter #{id} not found")
-        end
-        vnets = cluster.to_hash['CLUSTER']['VNETS']['ID']
-        networks = []
-        if vnets.is_a?(Array)
-            vnets.each do |vnet|
-                vnet = NetworkController.get_one_vnets(client, vnet.to_i)
-                networks << NetworkController.onevnet_to_ovirtnetwork(vnet)
-            end
-        else
-            vnet = NetworkController.get_one_vnets(client, vnets.to_i)
-            networks << NetworkController.onevnet_to_ovirtnetwork(vnet)
-        end
+        zone = get_local_zone(client, id)
+        vnets = NetworkController.get_one_vnets(client)
+        return 500, Helper.fault_response('Unable to retrieve networks') if vnets.nil?
+
+        dc_uuid = Helper.int_to_uuid(zone.id)
+        networks = vnets.map {|vnet| NetworkController.onevnet_to_ovirtnetwork(vnet, dc_uuid) }
         return 200, { :network => networks }
     end
+
+    def self.get_local_zone_id(client)
+        client = client.client if client.is_a?(Helper::Inventory)
+        config = OpenNebula::System.new(client).get_configuration
+        Helper.check_lookup_error(config, 'Unable to retrieve OpenNebula configuration')
+
+        return 0 unless ['MASTER', 'SLAVE'].include?(config['FEDERATION/MODE'].to_s.upcase)
+
+        zone_id = Integer(config['FEDERATION/ZONE_ID'].to_s, 10, :exception => false)
+        unless zone_id && zone_id.between?(0, 2_147_483_647)
+            raise Helper::LookupError.new(500, 'Invalid OpenNebula federation zone ID')
+        end
+
+        zone_id
+    end
+
+    def self.get_local_zone(client, id = nil)
+        client = client.client if client.is_a?(Helper::Inventory)
+        zone_id = get_local_zone_id(client)
+        if id && id != zone_id
+            raise Helper::LookupError.new(404, "DataCenter #{id} not found")
+        end
+
+        zone = OpenNebula::Zone.new(OpenNebula::Zone.build_xml(zone_id), client)
+        rc = zone.info
+        Helper.check_lookup_error(rc, "Unable to retrieve OpenNebula zone #{zone_id}")
+        zone
+    end
+
+    private_class_method :get_local_zone_id, :get_local_zone
 
 end
