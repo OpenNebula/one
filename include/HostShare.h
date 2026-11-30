@@ -113,7 +113,8 @@ public:
      *    @return true if the share can host the VM or it is the only one
      *    configured
      */
-    bool test(HostShareCapacity& sr, std::string& error, bool enforce) const;
+    bool test(HostShareCapacity& sr, std::string& error, bool enforce,
+              bool check_cpu = true, bool check_mem = true) const;
 
     /**
      *  Function to write a HostShare to an output stream
@@ -213,7 +214,8 @@ private:
      *    @return true if the share can host the VM or it is the only one
      *    configured
      */
-    bool test_compute(int cpu, long long mem, std::string &error) const;
+    bool test_compute(int cpu, long long mem, std::string &error,
+                      bool check_cpu = true, bool check_mem = true) const;
 
     bool test_pci(std::vector<VectorAttribute *>& pci_devs, std::string& error) const;
 

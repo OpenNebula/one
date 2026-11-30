@@ -283,9 +283,10 @@ public:
      *
      *    @return true if the share can host the VM
      */
-    bool test_capacity(HostShareCapacity &sr, std::string& error, bool enforce)
+    bool test_capacity(HostShareCapacity &sr, std::string& error, bool enforce,
+                       bool check_cpu = true, bool check_mem = true)
     {
-        return host_share.test(sr, error, enforce);
+        return host_share.test(sr, error, enforce, check_cpu, check_mem);
     }
 
     /**

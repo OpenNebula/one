@@ -2205,64 +2205,202 @@ void VirtualMachine::get_previous_capacity(HostShareCapacity& sr, Template &tmpl
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-int VirtualMachine::resize(float cpu, long int memory, unsigned int vcpu,
-                           string& error)
+int VirtualMachine::prepare_resize(float cpu, long int memory, unsigned int vcpu,
+                                   Template& new_attrs, string& error) const
 {
-    unsigned int s, c, t;
+    new_attrs.clear();
 
-    s = c = t = 0;
+    string val;
 
     if (cpu > 0)
     {
-        replace_template_attribute("CPU", cpu);
+        new_attrs.replace("CPU", cpu);
+    }
+    else if (obj_template->get("CPU", val))
+    {
+        new_attrs.replace("CPU", val);
     }
 
     if (memory > 0)
     {
-        replace_template_attribute("MEMORY", memory);
+        new_attrs.replace("MEMORY", memory);
+    }
+    else if (obj_template->get("MEMORY", val))
+    {
+        new_attrs.replace("MEMORY", val);
     }
 
     if (vcpu > 0)
     {
-        replace_template_attribute("VCPU", vcpu);
+        new_attrs.replace("VCPU", vcpu);
     }
-    else
+    else if (obj_template->get("VCPU", val))
     {
-        get_template_attribute("VCPU", vcpu);
+        new_attrs.replace("VCPU", val);
+        obj_template->get("VCPU", vcpu);
     }
+
+    const VectorAttribute * vtopol = obj_template->get("TOPOLOGY");
+
+    if ( vtopol == 0 )
+    {
+        vector<VectorAttribute *> nodes;
+        obj_template->get("NUMA_NODE", nodes);
+
+        for (const auto * node : nodes)
+        {
+            new_attrs.set(node->clone());
+        }
+
+        return 0;
+    }
+
+    if (obj_template->get("VCPU_MAX", val))
+    {
+        new_attrs.replace("VCPU_MAX", val);
+    }
+
+    VectorAttribute * tmp_topol = vtopol->clone();
+    new_attrs.set(tmp_topol);
 
     /* ---------------------------------------------------------------------- */
     /* Update the NUMA topology with new size:                                */
     /*   1. Increase number of cores for new VCPU (keep threads and sockets)  */
     /*   2. Clear current nodes and build new ones with new MEMORY/VCPU       */
     /* ---------------------------------------------------------------------- */
-    VectorAttribute * vtopol = get_template_attribute("TOPOLOGY");
+    unsigned int s = 0, c = 0, t = 0;
 
-    if ( vtopol == 0 )
-    {
-        return 0;
-    }
-
-    vtopol->vector_value("SOCKETS", s);
-    vtopol->vector_value("CORES", c);
-    vtopol->vector_value("THREADS", t);
+    tmp_topol->vector_value("SOCKETS", s);
+    tmp_topol->vector_value("CORES", c);
+    tmp_topol->vector_value("THREADS", t);
 
     if ( s != 0 && c != 0 && t != 0 && (s * c * t) != vcpu)
     {
-        if ( vcpu%(t * s) != 0 )
+        if ( vcpu % (t * s) != 0 )
         {
             error = "new VCPU is not multiple of the total number of threads";
             return -1;
         }
 
-        c = vcpu/(t * s);
+        c = vcpu / (t * s);
 
-        vtopol->replace("CORES", c);
+        tmp_topol->replace("CORES", c);
     }
 
-    remove_template_attribute("NUMA_NODE");
+    if ( parse_topology(&new_attrs, error) != 0 )
+    {
+        return -1;
+    }
 
-    return parse_topology(obj_template.get(), error);
+    new_attrs.erase("VCPU_MAX");
+
+    return 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
+void VirtualMachine::get_resize_attributes(Template& attrs) const
+{
+    attrs.clear();
+
+    string val;
+
+    if (obj_template->get("CPU", val))
+    {
+        attrs.replace("CPU", val);
+    }
+
+    if (obj_template->get("MEMORY", val))
+    {
+        attrs.replace("MEMORY", val);
+    }
+
+    if (obj_template->get("VCPU", val))
+    {
+        attrs.replace("VCPU", val);
+    }
+
+    vector<VectorAttribute *> topol;
+    obj_template->get("TOPOLOGY", topol);
+
+    for (const auto * attr : topol)
+    {
+        attrs.set(attr->clone());
+    }
+
+    vector<VectorAttribute *> nodes;
+    obj_template->get("NUMA_NODE", nodes);
+
+    for (const auto * attr : nodes)
+    {
+        attrs.set(attr->clone());
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
+void VirtualMachine::apply_resize_attributes(Template& attrs)
+{
+    string val;
+
+    if (attrs.get("CPU", val))
+    {
+        obj_template->replace("CPU", val);
+    }
+    else
+    {
+        obj_template->erase("CPU");
+    }
+
+    if (attrs.get("MEMORY", val))
+    {
+        obj_template->replace("MEMORY", val);
+    }
+    else
+    {
+        obj_template->erase("MEMORY");
+    }
+
+    if (attrs.get("VCPU", val))
+    {
+        obj_template->replace("VCPU", val);
+    }
+    else
+    {
+        obj_template->erase("VCPU");
+    }
+
+    vector<VectorAttribute *> topol;
+    vector<VectorAttribute *> nodes;
+
+    attrs.remove("TOPOLOGY", topol);
+    attrs.remove("NUMA_NODE", nodes);
+
+    obj_template->erase("TOPOLOGY");
+    obj_template->erase("NUMA_NODE");
+
+    obj_template->set(topol);
+    obj_template->set(nodes);
+}
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
+int VirtualMachine::resize(float cpu, long int memory, unsigned int vcpu,
+                           string& error)
+{
+    Template new_attrs;
+
+    if ( prepare_resize(cpu, memory, vcpu, new_attrs, error) != 0 )
+    {
+        return -1;
+    }
+
+    apply_resize_attributes(new_attrs);
+
+    return 0;
 }
 
 /* -------------------------------------------------------------------------- */
