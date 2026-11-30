@@ -34,6 +34,10 @@ class VmController
     # Preserve lookup status through nested controllers to the HTTP error handler.
     class LookupError < Helper::LookupError; end
 
+    NON_LINUX_OS_IDS = ['freebsd', 'openbsd', 'netbsd', 'dragonfly', 'dragonflybsd',
+                        'solaris', 'sunos', 'illumos', 'darwin', 'macos', 'aix', 'hpux',
+                        'haiku', 'hurd'].freeze
+
     # Auxiliary function to get a list of OpenNebula Virtual Machines or
     # a single VM if an id is provided
     def self.get_one_vms(client, vm_id: nil, vm_name: nil, extended: false, full: false)
@@ -109,6 +113,73 @@ class VmController
 
         return lcm_translations.fetch(lcm_state, 'unknown')
     end
+
+    def self.guest_os_value(value)
+        return unless value.is_a?(String) && value.valid_encoding?
+
+        value = value.strip
+        value unless value.empty? || value.casecmp('unknown').zero?
+    end
+
+    def self.guest_operating_system(monitoring)
+        return unless monitoring.is_a?(Hash)
+
+        id = guest_os_value(monitoring['OS_ID'])&.downcase
+        distribution = guest_os_value(monitoring['OS_NAME'])
+        codename = guest_os_value(monitoring['OS_PRETTY_NAME'])
+        architecture = guest_os_value(monitoring['OS_MACHINE'])
+        release = guest_os_value(monitoring['OS_KERNEL_RELEASE'])
+        version_id = guest_os_value(monitoring['OS_VERSION'])
+        windows = id == 'mswindows' || (id.nil? && monitoring['OS_TYPE'] == 'mswindows')
+        return unless windows || id || distribution || codename ||
+                      architecture || release || version_id
+
+        family = if windows
+                     'Windows'
+                 elsif id.nil? || NON_LINUX_OS_IDS.include?(id)
+                     'Other'
+                 else
+                     'Linux'
+                 end
+
+        guest_os = {
+            :family => family,
+            :distribution => distribution,
+            :codename => codename,
+            :architecture => architecture
+        }.compact
+        if version_id
+            components = /\A(\d+)(?:\.(\d+))?/.match(version_id)
+            guest_os[:version] = {
+                :full_version => version_id,
+                :major => components&.[](1),
+                :minor => components&.[](2)
+            }.compact
+        end
+        guest_os[:kernel] = { :version => { :full_version => release } } if release
+
+        guest_os
+    end
+
+    def self.vm_monitoring_by_id(client)
+        result = OpenNebula::VirtualMachinePool.new(client).monitoring_last
+        if OpenNebula.is_error?(result)
+            LOGGER.warn("Unable to retrieve VM monitoring: #{result.message}")
+            return {}
+        end
+
+        records = result.dig('MONITORING_DATA', 'MONITORING')
+        records = [records] if records.is_a?(Hash)
+        Array(records).each_with_object({}) do |record, by_id|
+            next unless record.is_a?(Hash)
+
+            id = record['ID']
+            by_id[id] = record if id.is_a?(String)
+        end
+    end
+
+    private_class_method :guest_os_value, :guest_operating_system,
+                         :vm_monitoring_by_id
 
     # Convert an OpenNebula VM into an oVirt VM.
     # To fullfill a possible schema, we use an existing
@@ -397,7 +468,12 @@ class VmController
             LOGGER.info("Retrieving specific VM with ID: #{vm_id}")
             vm = get_one_vms(client, :vm_id => vm_id, :full => true)
 
-            return 200, onevm_to_ovirtvm(client, vm, :nics => nics, :disks => disks, :tags => tags)
+            response = onevm_to_ovirtvm(client, vm, :nics => nics, :disks => disks, :tags => tags)
+            vm_monitoring = Helper.resource_hash(client, vm).dig('VM', 'MONITORING')
+            guest_os = guest_operating_system(vm_monitoring)
+            response[:guest_operating_system] = guest_os if guest_os
+
+            return 200, response
         end
 
         pagination = Helper::Pagination.new(:max => max, :search => search)
@@ -419,20 +495,27 @@ class VmController
 
         # Format each VM
         formatted_vms = []
-        pagination.apply(vms).each do |v|
+        page = pagination.apply(vms)
+        monitoring = page.empty? ? {} : vm_monitoring_by_id(client.client)
+
+        page.each do |v|
             next if v['STATE'].to_i == 6
 
+            vm_monitoring = monitoring[v.id.to_s]
             # Pool entries do not carry full monitoring. Refresh only selected VMs
             # whose reported devices are requested, before serializing any fields.
             if nics && NetworkController.reported_devices_follow?(Helper.remove_follow_start(nics))
                 vm_nics = Helper.resource_hash(client, v).dig('VM', 'TEMPLATE', 'NIC')
                 if vm_nics && !vm_nics.empty?
                     v = get_one_vms(client, :vm_id => v.id, :full => true)
+                    vm_monitoring = Helper.resource_hash(client, v).dig('VM', 'MONITORING')
                 end
             end
 
-            formatted_vms << onevm_to_ovirtvm(client, v, :nics => nics, :disks => disks,
-                                            :tags => tags)
+            response = onevm_to_ovirtvm(client, v, :nics => nics, :disks => disks, :tags => tags)
+            guest_os = guest_operating_system(vm_monitoring)
+            response[:guest_operating_system] = guest_os if guest_os
+            formatted_vms << response
         rescue LookupError => e
             raise unless [401, 404].include?(e.status)
 

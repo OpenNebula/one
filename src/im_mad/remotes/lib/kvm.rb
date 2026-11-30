@@ -19,6 +19,7 @@
 require 'open3'
 require 'base64'
 require 'json'
+require 'ipaddr'
 require 'yaml'
 require 'rexml/document'
 require 'sqlite3'
@@ -443,37 +444,64 @@ class Domain < BaseDomain
 
         text = KVM.agent_command(@name, '{"execute":"guest-get-osinfo"}', 10)
 
-        osinfo = JSON.parse(text)['return']
-        @vm[:os_id]      = osinfo['id'] || 'unknown'
-        @vm[:os_type]    = @vm[:os_id] == 'mswindows' ? 'mswindows' : 'posix'
-        @vm[:os_version] = osinfo['version-id'] || 'unknown'
-        @vm[:os_machine] = osinfo['machine'] || 'unknown'
-    rescue Libvirt::Error
+        reply = JSON.parse(text)
+        return unless reply.is_a?(Hash) && reply['return'].is_a?(Hash)
+
+        osinfo = reply['return']
+        @vm[:os_id]             = osinfo['id'] || 'unknown'
+        @vm[:os_type]           = @vm[:os_id] == 'mswindows' ? 'mswindows' : 'posix'
+        @vm[:os_version]        = osinfo['version-id'] || 'unknown'
+        @vm[:os_machine]        = osinfo['machine'] || 'unknown'
+        @vm[:os_name]           = osinfo['name'] || 'unknown'
+        @vm[:os_pretty_name]    = osinfo['pretty-name'] || 'unknown'
+        @vm[:os_kernel_release] = osinfo['kernel-release'] || 'unknown'
+    rescue Libvirt::Error, JSON::ParserError, TypeError
     end
 
-    # Get network information
+    # Build both IP metrics from the same guest-agent sample.
     def extract_network_attributes
-        net_text = KVM.agent_command(@name, '{"execute":"guest-network-get-interfaces"}')
+        text  = KVM.agent_command(@name, '{"execute":"guest-network-get-interfaces"}', 10)
+        reply = JSON.parse(text)
 
-        net_info  = JSON.parse(net_text)['return']
-        guest_ips = []
+        return if !reply.is_a?(Hash) || !reply['return'].is_a?(Array)
 
-        net_info.each do |info|
-            next if info['name'] == 'lo'
-            next unless info.keys.include? 'ip-addresses'
+        guest_ips  = []
+        interfaces = []
 
-            info['ip-addresses'].map do |ip|
-                next if ['127.0.0.1', '::1'].include? ip['ip-address']
-                next unless %w(ipv4 ipv6).include? ip['ip-address-type']
+        reply['return'].each do |interface|
+            next unless interface.is_a?(Hash) && interface['name'] != 'lo'
 
-                guest_ips.append(ip['ip-address'])
+            addresses = []
+
+            Array(interface['ip-addresses']).each do |entry|
+                next unless entry.is_a?(Hash)
+
+                family = entry['ip-address-type']
+                ip     = entry['ip-address'].to_s
+
+                next if !['ipv4', 'ipv6'].include?(family)
+                next if ip.include?('/')
+
+                parsed_ip = IPAddr.new(ip)
+
+                next if parsed_ip.loopback? || parsed_ip.link_local?
+
+                guest_ips << ip
+                addresses << ip
+            rescue IPAddr::Error
+                next
             end
+
+            interfaces << {
+                'NAME'      => interface['name'],
+                'MAC'       => interface['hardware-address'],
+                'ADDRESSES' => addresses
+            }
         end
 
-        return if guest_ips.empty?
-
-        @vm[:guest_ip_addresses] = guest_ips.join(',')
-    rescue StandardError
+        @vm[:guest_interfaces_raw] = interfaces
+        @vm[:guest_ip_addresses] = guest_ips.join(',') unless guest_ips.empty?
+    rescue Libvirt::Error, JSON::ParserError, TypeError
     end
 
     # Check if command should run on given VM (OS filters)

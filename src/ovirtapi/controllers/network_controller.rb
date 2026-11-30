@@ -14,8 +14,6 @@
 # limitations under the License.                                             #
 #--------------------------------------------------------------------------- #
 
-require 'json'
-require 'base64'
 require 'ipaddr'
 require 'opennebula'
 require_relative 'vm_controller'
@@ -31,7 +29,7 @@ require_relative 'helper_functions'
 # NetworkController manages OpenNebula VNets
 class NetworkController
 
-    # Decode guest-agent interfaces without inferring NIC ownership from IP order.
+    # Match guest-reported interfaces to template NICs by MAC.
     class GuestNetwork
 
         def self.normalize_mac(value)
@@ -58,34 +56,17 @@ class NetworkController
             nil
         end
 
-        def self.ipv6(value)
-            return unless value.is_a?(String)
-
-            value = value.strip
-            return if value.include?('/') || value.include?('%')
-
-            address = IPAddr.new(value)
-            address if address.ipv6?
-        rescue IPAddr::InvalidAddressError
-            nil
-        end
-
-        def initialize(monitoring, vm_id)
+        def initialize(monitoring)
             @interfaces = {}
-            @malformed = false
-            encoded = monitoring.is_a?(Hash) ? monitoring['VM_GUEST_INTERFACES_B64'] : nil
-            return if encoded.nil? || encoded == ''
 
-            raise TypeError unless encoded.is_a?(String)
+            return unless monitoring.is_a?(Hash)
 
-            interfaces = JSON.parse(Base64.strict_decode64(encoded))
-            raise TypeError unless interfaces.is_a?(Array)
+            interfaces = monitoring['GUEST_INTERFACES']
+            return if interfaces.nil? || interfaces == {} || interfaces == ''
 
-            parsed = interfaces.map {|interface| parse_interface(interface) }.compact
+            parsed = interfaces.split(';', -1).map {|iface| parse_interface(iface) }.compact
+
             @interfaces = parsed.group_by {|interface| interface[:mac] }
-            warn_malformed(vm_id) if @malformed
-        rescue ArgumentError, TypeError, JSON::ParserError
-            warn_malformed(vm_id)
         end
 
         # A MAC must identify exactly one guest interface and one template NIC.
@@ -103,51 +84,14 @@ class NetworkController
         private
 
         def parse_interface(interface)
-            unless interface.is_a?(Hash)
-                @malformed = true
-                return
-            end
-            return if interface['name'] == 'lo'
+            fields = interface.split('/', -1)
+            return if fields.length < 2 || fields[0].empty?
 
-            mac = self.class.normalize_mac(interface['hardware-address'])
-            addresses = interface.fetch('ip-addresses', [])
-            unless mac && addresses.is_a?(Array)
-                @malformed = true
-                return
-            end
+            name, mac, *ip_addresses = fields
+            mac = self.class.normalize_mac(mac)
+            return unless mac
 
-            name = interface['name']
-            name = name.is_a?(String) ? name.strip : nil
-            ips = addresses.map {|address| parse_address(address) }.compact.uniq
-            { :mac => mac, :name => name, :ips => ips }
-        end
-
-        def parse_address(address)
-            unless address.is_a?(Hash)
-                @malformed = true
-                return
-            end
-            if address['ip-address-type'] == 'ipv6'
-                ip = self.class.ipv6(address['ip-address'])
-                # Skip loopback and link-local guest addresses.
-                return if ip && (ip.loopback? || ip.link_local?)
-                return ip.to_s if ip
-            end
-
-            if address['ip-address-type'] == 'ipv4'
-                ip = self.class.ipv4(address['ip-address'])
-                return ip if ip
-
-                # Loopback is deliberately excluded, not a malformed monitoring value.
-                return if address['ip-address'].to_s.match?(/\A127\./)
-            end
-
-            @malformed = true
-            nil
-        end
-
-        def warn_malformed(vm_id)
-            LOGGER.warn("Ignoring malformed guest interface monitoring for VM #{vm_id}")
+            { :mac => mac, :name => name.strip, :ips => ip_addresses }
         end
 
     end
@@ -320,20 +264,22 @@ class NetworkController
             vm = VmController.get_one_vms(client, :vm_id => vm_id, :full => true)
             vm_hash = Helper.resource_hash(client, vm)
         end
-        nics = nic_id ? [require_nic(vm_hash, Helper.uuid_to_int(nic_id))] : nic_templates(vm_hash)
+        nics = nic_templates(vm_hash)
+        selected_nics = nic_id ? [require_nic(vm_hash, Helper.uuid_to_int(nic_id))] : nics
         return { :nic => [] } if nics.empty?
 
         worker_flag = vm_hash.dig('VM', 'USER_TEMPLATE', 'VEEAM_WORKER')
         veeam_worker = worker_flag.to_s.strip.casecmp('true').zero?
         interfaces = if reported
                          client.guest_interfaces(vm) do
-                             GuestNetwork.new(vm_hash.dig('VM', 'MONITORING'), vm_id).match(nics)
+                             guest = GuestNetwork.new(vm_hash.dig('VM', 'MONITORING'))
+                             guest.match(nics)
                          end
                      else
                          {}
                      end
 
-        ovirt_nics = nics.map do |nic|
+        ovirt_nics = selected_nics.map do |nic|
             device = if reported
                          guest = interfaces[GuestNetwork.normalize_mac(nic['MAC'])]
                          one_nic_to_reported_device(nic, vm_id, veeam_worker, guest)
