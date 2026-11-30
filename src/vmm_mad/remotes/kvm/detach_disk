@@ -32,11 +32,16 @@ DETACH_PARAMS="--domain $DOMAIN --target $TARGET"
 exec_and_log "virsh --connect $LIBVIRT_URI detach-disk $DETACH_PARAMS" \
     "Could not detach $TARGET from $DOMAIN"
 
-virsh --connect $LIBVIRT_URI dumpxml $DOMAIN | \
-    "$XPATH" -t "//disk/target[@dev='$TARGET']" >/dev/null 2>&1
-if [ $? -eq 0 ] ; then
-    error_message "Could not detach $TARGET from $DOMAIN"
-    exit -1
-fi
+# libvirt can return before the guest finishes unplugging the disk.
+for ((attempt = 0; attempt < ${VIRSH_TIMEOUT:-60}; attempt++)); do
+    [ "$attempt" -eq 0 ] || sleep 1
 
-exit 0
+    if xml=$(virsh --connect "$LIBVIRT_URI" dumpxml "$DOMAIN" 2>/dev/null) &&
+        "$XPATH" "/domain[not(devices/disk/target[@dev='$TARGET'])]/name" \
+            <<< "$xml" >/dev/null 2>&1; then
+        exit 0
+    fi
+done
+
+error_message "Could not detach $TARGET from $DOMAIN"
+exit 255
