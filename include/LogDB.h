@@ -85,7 +85,10 @@ public:
     LogDB(SqlDB * _db, bool solo, bool cache, uint64_t log_retention,
           uint64_t limit_purge);
 
-    virtual ~LogDB();
+    LogDB(const LogDB&) = delete;
+    LogDB& operator=(const LogDB&) = delete;
+
+    ~LogDB() override;
 
     // -------------------------------------------------------------------------
     // Interface to access Log records
@@ -158,7 +161,7 @@ public:
     /**
      *  Purge log records. Delete old records applied to database upto the
      *  LOG_RETENTION configuration variable.
-     *    @return number of records deleted from DB
+     *    @return number of records deleted from DB, -1 on failure
      */
     int purge_log();
 
@@ -394,8 +397,6 @@ class FedLogDB: public SqlDB
 {
 public:
     FedLogDB(LogDB *db):_logdb(db) {};
-
-    virtual ~FedLogDB() {};
 
     int exec_wr(std::ostringstream& cmd) override;
 

@@ -50,8 +50,12 @@ class BaseDomain
         'guest_ip_addresses'
     ]
 
-    DB_MONITOR_KEYS = MONITOR_KEYS.clone
-    DB_MONITOR_KEYS.freeze
+    MONITOR_EXTRA_GUEST_KEYS = [
+        'os_name',
+        'os_pretty_name',
+        'os_kernel_release',
+        'guest_interfaces'
+    ]
 
     DB_PATH = '/var/lib/one-remotes-db'
 
@@ -84,7 +88,7 @@ class BaseDomain
     #    NETRX=213132
     #    ...
     #
-    #  Keys are defined in MONITOR_KEYS constant
+    #  Keys are defined in the MONITOR_KEYS and MONITOR_EXTRA_GUEST_KEYS constants
     #
     #  @return [String] OpenNebula template encoded in base64
     def to_monitor
@@ -94,6 +98,17 @@ class BaseDomain
             next unless @vm[k.to_sym]
 
             mon_s << "#{k.upcase}=\"#{@vm[k.to_sym]}\"\n"
+        end
+
+        interfaces = format_guest_interfaces(@vm[:guest_interfaces_raw])
+
+        @vm[:guest_interfaces] = interfaces unless interfaces.nil?
+
+        MONITOR_EXTRA_GUEST_KEYS.each do |k|
+            next unless @vm[k.to_sym]
+
+            value = @vm[k.to_sym].to_s.gsub('"') { '\\"' }
+            mon_s << "#{k.upcase}=\"#{value}\"\n"
         end
 
         mon_s << predictions if @predictions
@@ -112,7 +127,7 @@ class BaseDomain
 
         timestamp = Time.now.to_i
 
-        DB_MONITOR_KEYS.each do |k|
+        MONITOR_KEYS.each do |k|
             next unless @vm[k.to_sym]
 
             # NOTE: underscores are removed because they cause errors on pyoneai library
@@ -129,6 +144,21 @@ class BaseDomain
     end
 
     private
+
+    def format_guest_interfaces(interfaces)
+        return unless interfaces
+
+        interfaces.map do |interface|
+            name = interface['NAME'].to_s
+            mac  = interface['MAC'].to_s
+
+            fields = [name, mac] + interface['ADDRESSES']
+
+            next if name.empty? || fields.any? {|f| f.match?(/[\/;]/) }
+
+            fields.join('/')
+        end.compact.join(';')
+    end
 
     def store_metric_db(db, vm_id, metric_name, timestamp, value)
         table_name = "virtualmachine_#{vm_id}_#{metric_name}_monitoring"

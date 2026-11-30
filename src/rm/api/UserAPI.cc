@@ -97,7 +97,13 @@ Request::ErrorCode UserAPI::change_auth(int oid,
         return ec;
     }
 
-    auto user = upool->get(oid);;
+    if ((new_auth == "server_cipher" || new_auth == "server_x509") && !att.is_admin())
+    {
+        att.resp_msg = "Only cloud administrators can assign the " + new_auth + " authentication driver.";
+        return Request::AUTHORIZATION;
+    }
+
+    auto user = upool->get(oid);
 
     if ( user == nullptr )
     {
@@ -250,7 +256,7 @@ Request::ErrorCode UserAPI::login(const std::string& uname,
 
     PoolObjectAuth perms;
 
-    if (auto user = upool->get_ro(uname))
+    if (auto user = upool->get_auth_user(uname))
     {
         user->get_permissions(perms);
     }
@@ -270,7 +276,7 @@ Request::ErrorCode UserAPI::login(const std::string& uname,
         return Request::AUTHORIZATION;
     }
 
-    auto user = upool->get(uname);
+    auto user = upool->get(perms.oid);
 
     if ( user == nullptr )
     {
