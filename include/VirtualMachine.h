@@ -1103,6 +1103,33 @@ public:
     int automatic_requirements(std::set<int>& cluster_ids, std::string& error_str);
 
     /**
+     *  Validate and stage a VM capacity resize into a template without
+     *  mutating the VM template.
+     *    @param cpu new CPU value (<= 0 to keep current)
+     *    @param memory new MEMORY value (<= 0 to keep current)
+     *    @param vcpu new VCPU value (0 to keep current)
+     *    @param new_attrs receives the validated resize attributes on success
+     *    @param error Returns the error reason, if any
+     *    @return 0 on success, -1 on error
+     */
+    int prepare_resize(float cpu, long int memory, unsigned int vcpu,
+                       Template& new_attrs, std::string& error) const;
+
+    /**
+     *  Snapshot the VM template attributes affected by resize (CPU, MEMORY,
+     *  VCPU, TOPOLOGY, NUMA_NODE) for rollback.
+     *    @param attrs receives deep copies of the current attributes
+     */
+    void get_resize_attributes(Template& attrs) const;
+
+    /**
+     *  Apply a previously prepared or snapshotted set of resize attributes to
+     *  the VM template.
+     *    @param attrs attributes to apply (TOPOLOGY and NUMA_NODE are moved)
+     */
+    void apply_resize_attributes(Template& attrs);
+
+    /**
      *  Resize the VM capacity
      *    @param cpu
      *    @param memory

@@ -2763,7 +2763,7 @@ static int test_set_capacity(VirtualMachine * vm, float cpu, long mem, int vcpu,
          (vm->get_state() == VirtualMachine::ACTIVE &&
           vm->get_lcm_state() == VirtualMachine::RUNNING))
     {
-        HostShareCapacity sr;
+        HostShareCapacity old_sr, new_sr;
 
         auto host = hpool->get(vm->get_hid());
 
@@ -2773,25 +2773,42 @@ static int test_set_capacity(VirtualMachine * vm, float cpu, long mem, int vcpu,
             return -1;
         }
 
-        vm->get_capacity(sr);
+        Template new_attrs;
 
-        host->del_capacity(sr);
-
-        rc = vm->resize(cpu, mem, vcpu, error);
+        rc = vm->prepare_resize(cpu, mem, vcpu, new_attrs, error);
 
         if ( rc == -1 )
         {
             return -1;
         }
 
-        vm->get_capacity(sr);
+        Template saved_attrs;
+        vm->get_resize_attributes(saved_attrs);
 
-        if (!host->test_capacity(sr, error, enforce))
+        vm->get_capacity(old_sr);
+
+        host->del_capacity(old_sr);
+
+        vm->apply_resize_attributes(new_attrs);
+
+        vm->get_capacity(new_sr);
+
+        bool check_cpu = new_sr.cpu > old_sr.cpu;
+        bool check_mem = new_sr.mem > old_sr.mem;
+
+        if (!host->test_capacity(new_sr, error, enforce, check_cpu, check_mem))
         {
+            vm->apply_resize_attributes(saved_attrs);
+            vm->get_capacity(old_sr);
+            host->add_capacity(old_sr);
+
+            hpool->update(host.get());
+            Nebula::instance().get_vmpool()->update(vm);
+
             return -1;
         }
 
-        host->add_capacity(sr);
+        host->add_capacity(new_sr);
 
         hpool->update(host.get());
     }

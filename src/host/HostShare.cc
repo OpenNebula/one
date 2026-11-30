@@ -287,10 +287,11 @@ HostShare::PinPolicy HostShare::str_to_pin_policy(std::string& pp_s)
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-bool HostShare::test_compute(int cpu, long long mem, std::string &error) const
+bool HostShare::test_compute(int cpu, long long mem, std::string &error,
+                             bool check_cpu, bool check_mem) const
 {
-    bool cpu_fit  = (max_cpu  - cpu_usage ) >= cpu;
-    bool mem_fit  = (max_mem  - mem_usage ) >= mem;
+    bool cpu_fit  = !check_cpu || ((max_cpu  - cpu_usage ) >= cpu);
+    bool mem_fit  = !check_mem || ((max_mem  - mem_usage ) >= mem);
 
     bool fits = cpu_fit && mem_fit;
 
@@ -375,9 +376,10 @@ void HostShare::revert_pci(HostShareCapacity &sr)
 
 /* -------------------------------------------------------------------------- */
 
-bool HostShare::test(HostShareCapacity& sr, string& error, bool enforce) const
+bool HostShare::test(HostShareCapacity& sr, string& error, bool enforce,
+                     bool check_cpu, bool check_mem) const
 {
-    if ( enforce && !test_compute(sr.cpu, sr.mem, error) )
+    if ( enforce && !test_compute(sr.cpu, sr.mem, error, check_cpu, check_mem) )
     {
         return false;
     }
