@@ -35,7 +35,7 @@ exec_and_log "virsh --connect $LIBVIRT_URI detach-disk $DETACH_PARAMS" \
 # libvirt can return before the guest finishes unplugging the disk.
 # Check immediately, then retry five times at five-second intervals.
 for ((attempt = 0; attempt <= 5; attempt++)); do
-    [ "$attempt" -eq 0 ] || sleep 5
+    [ "$attempt" -eq 0 ] || sleep 1
 
     if xml=$(timeout -k 1 7 virsh --connect "$LIBVIRT_URI" dumpxml "$DOMAIN" 2>/dev/null) &&
         "$XPATH" "/domain[not(devices/disk/target[@dev='$TARGET'])]/name" \
