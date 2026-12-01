@@ -41,7 +41,8 @@ module GRPCMappings
             stub = One::User::UserService::Stub.new(endpoint, :this_channel_is_insecure)
             req  = One::User::ChangeAuthRequest.new(:session_id   => one_auth,
                                                     :oid          => args[0],
-                                                    :new_password => args[1])
+                                                    :new_auth     => args[1],
+                                                    :new_password => args[2])
             stub.change_auth(req, options)
         end,
 
