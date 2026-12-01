@@ -55,6 +55,31 @@ def read_exact(io, size)
     data
 end
 
+CHUNK_SIZE = 1024 * 1024
+
+# Copies size bytes from io to file in chunks, a DATA frame can hold a whole
+# image upload and must not be buffered in memory
+def copy_exact(io, file, size)
+    remaining = size
+    buffer    = +''
+
+    while remaining > 0
+        chunk = io.read([CHUNK_SIZE, remaining].min, buffer)
+
+        raise EOFError, 'Unexpected EOF' if chunk.nil? || chunk.empty?
+
+        bytes_written = file.write(chunk)
+
+        if bytes_written != chunk.bytesize
+            raise StandardError,
+                  "Partial write: #{bytes_written}/" \
+                  "#{chunk.bytesize} bytes written"
+        end
+
+        remaining -= chunk.bytesize
+    end
+end
+
 server = nil
 socket = nil
 pipe_r = nil
@@ -126,8 +151,6 @@ begin
                 start_byte, bytes_to_write, total_size =
                     header.unpack('Q>Q>Q>')
 
-                payload = read_exact(socket, bytes_to_write)
-
                 File.open(to, 'r+b') do |file|
                     if total_size > 0 && file.size.zero? # rubocop:disable Style/ZeroLengthPredicate
                         file.truncate(total_size)
@@ -135,13 +158,7 @@ begin
 
                     file.seek(start_byte)
 
-                    bytes_written = file.write(payload)
-
-                    if bytes_written != bytes_to_write
-                        raise StandardError,
-                              "Partial write: #{bytes_written}/" \
-                              "#{bytes_to_write} bytes written"
-                    end
+                    copy_exact(socket, file, bytes_to_write)
 
                     file.flush
                     file.fsync
