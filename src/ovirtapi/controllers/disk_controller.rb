@@ -131,10 +131,15 @@ class DiskController
         )
         is_ceph = ds_hash.dig('DATASTORE', 'TM_MAD')&.include?('ceph')
         is_netapp = ds_hash.dig('DATASTORE', 'TM_MAD')&.include?('netapp')
+        is_raw_driver = BackupController.raw_backup_driver?(
+            client, ds_hash.dig('DATASTORE', 'TM_MAD')
+        )
 
-        # Determine disk and backup format. lvm_thin disks will be presented
-        # as qcow2 as that's required by Veeam to perform incremental backups
+        # Determine disk and backup format. lvm_thin disks and RAW disks of drivers
+        # supporting their interactive backups will be presented as qcow2 as that's
+        # required by Veeam to perform incremental backups
         is_raw_format = disk_hash['IMAGE']['FORMAT'] == 'raw'
+        is_raw_format &&= !is_raw_driver
         disk_format = is_raw_format && !is_lvmthin && !is_ceph && !is_netapp ? 'raw' : 'cow'
         backup_mode = if is_raw_format && !is_lvmthin && !is_ceph && !is_netapp
                           'full'
@@ -203,10 +208,13 @@ class DiskController
         is_lvmthin = Helper.lvm_thin_enabled?(disk_hash['TM_MAD'], disk_hash['LVM_THIN_ENABLE'])
         is_ceph = disk_hash['TYPE'] == 'RBD'
         is_netapp = disk_hash['TM_MAD']&.include?('netapp')
+        is_raw_driver = BackupController.raw_backup_driver?(client, disk_hash['TM_MAD'])
 
-        # Determine disk and backup format. lvm_thin disks will be presented
-        # as qcow2 as that's required by Veeam to perform incremental backups
+        # Determine disk and backup format. lvm_thin disks and RAW disks of drivers
+        # supporting their interactive backups will be presented as qcow2 as that's
+        # required by Veeam to perform incremental backups
         is_raw_format = disk_hash['FORMAT'] == 'raw'
+        is_raw_format &&= !is_raw_driver
         disk_format = is_raw_format && !is_lvmthin && !is_ceph && !is_netapp ? 'raw' : 'cow'
         backup_mode = if is_raw_format && !is_lvmthin && !is_ceph && !is_netapp
                           'full'
@@ -296,10 +304,13 @@ class DiskController
 
         is_lvmthin = disks.any? {|d| Helper.lvm_thin_enabled?(d['TM_MAD'], d['LVM_THIN_ENABLE']) }
         is_netapp = disk_hash['TM_MAD']&.include?('netapp')
+        is_raw_driver = BackupController.raw_backup_driver?(client, disk_hash['TM_MAD'])
 
-        # Determine disk and backup format. lvm_thin disks will be presented
-        # as qcow2 as that's required by Veeam to perform incremental backups
+        # Determine disk and backup format. lvm_thin disks and RAW disks of drivers
+        # supporting their interactive backups will be presented as qcow2 as that's
+        # required by Veeam to perform incremental backups
         is_raw_format = disk_hash['FORMAT'] == 'raw'
+        is_raw_format &&= !is_raw_driver
         disk_format = is_raw_format && !is_lvmthin && !is_netapp ? 'raw' : 'cow'
         backup_mode = is_raw_format && !is_lvmthin && !is_netapp ? 'full' : 'incremental'
 
