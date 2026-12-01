@@ -43,6 +43,7 @@ require 'async/io/stream'
 require 'async/io/trap'
 require 'async/io/unix_endpoint'
 require 'console'
+require 'digest/sha2'
 require 'ffi'
 require 'json'
 require 'open3'
@@ -310,8 +311,9 @@ module VNMMAD
 
         class Daemon
 
-            def initialize(cmdline)
+            def initialize(cmdline, lock_key)
                 @cmdline = cmdline
+                @lock_id = Digest::SHA256.hexdigest(lock_key)
             end
 
             def run(argv = ARGV.dup, &block)
@@ -329,6 +331,14 @@ module VNMMAD
                     pid, = detect # rerun
                 end
                 if pid.nil? && ['start', 'restart'].include?(argv[0])
+                    # The daemon inherits the lock and keeps it for its lifetime
+                    lock = File.open("#{RUN_LOCATION}/one_tproxy_#{@lock_id}.lock", 'w')
+
+                    unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+                        lock.close
+                        return
+                    end
+
                     fork do
                         $0 = @cmdline
 
@@ -343,14 +353,18 @@ module VNMMAD
                         $stderr.sync = true
 
                         block.call
+                    ensure
+                        lock.close
                     end
+
+                    lock.close
                 end
             end
 
             private
 
             def detect
-                o, _, s = Open3.capture3 'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby'
+                o, _, s = Open3.capture3 'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby,tproxy'
                 o.lines
                  .map  {|line| line.strip.split(' ', 2) }
                  .find {|_, cmd| cmd == @cmdline } if s.success?
@@ -395,7 +409,7 @@ module VNMMAD
         end
 
         def self.cancel_spurious_proxies(config = nil)
-            o, _, s = Open3.capture3 'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby'
+            o, _, s = Open3.capture3 'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby,tproxy'
 
             return unless s.success? # nothing to stop (most likely)
 
@@ -460,7 +474,7 @@ if caller.empty?
     # Silently refuse to start if no configuration is discovered.
     exit if peer_config[:endpoints].empty?
 
-    VNMMAD::TProxy::Daemon.new('one_tproxy').run do
+    VNMMAD::TProxy::Daemon.new('one_tproxy', 'outer').run do
         CustomLogger = Console::Filter[:debug => 0, :info => 1, :warn => 2, :error => 3]
         $logger      = CustomLogger.new Console::Serialized::Logger.new($stdout),
                                         :level => LOG_LEVEL_MAP[$config[:tproxy_debug_level]]
@@ -468,7 +482,7 @@ if caller.empty?
     end
 
     peer_config[:bridges].each do |brdev|
-        VNMMAD::TProxy::Daemon.new("one_tproxy_#{brdev}").run do
+        VNMMAD::TProxy::Daemon.new("one_tproxy_#{brdev}", "inner:#{brdev}").run do
             CustomLogger = Console::Filter[:debug => 0, :info => 1, :warn => 2, :error => 3]
             $logger      = CustomLogger.new Console::Serialized::Logger.new($stdout),
                                             :level => LOG_LEVEL_MAP[$config[:tproxy_debug_level]]
