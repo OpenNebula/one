@@ -56,7 +56,7 @@ export function CreateMarketplaceApp() {
       <MarketplaceApp.Forms.CreateForm
         initialValues={{ type: resourceName, id: ID }}
         onSubmit={handleTriggerSubmit}
-        fallback={<SkeletonStepsForm maxContentWidth={400} />}
+        fallback={<SkeletonStepsForm maxContentWidth={673} />}
       >
         {(config) => <DefaultFormStepper {...config} />}
       </MarketplaceApp.Forms.CreateForm>

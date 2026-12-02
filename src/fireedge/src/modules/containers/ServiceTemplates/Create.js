@@ -92,7 +92,7 @@ export function CreateServiceTemplate() {
   return (
     <>
       {templateId && !dataTemplate ? (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       ) : (
         <ServiceTemplate.Forms.CreateForm
           initialValues={dataTemplate}
@@ -100,7 +100,7 @@ export function CreateServiceTemplate() {
             dataTemplate,
           }}
           onSubmit={onSubmit}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => <DefaultFormStepper {...config} update={!!templateId} />}
         </ServiceTemplate.Forms.CreateForm>

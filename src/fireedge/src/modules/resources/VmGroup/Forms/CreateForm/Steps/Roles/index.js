@@ -175,7 +175,6 @@ const Content = () => {
               flexDirection: 'column',
               gap: 0,
               minWidth: 0,
-              overflow: 'auto',
               width: '100%',
             }}
           >

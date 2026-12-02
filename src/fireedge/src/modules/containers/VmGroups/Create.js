@@ -198,13 +198,13 @@ export function CreateVmGroup() {
   return (
     <>
       {templateId && !data ? (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       ) : (
         <VmGroup.Forms.CreateForm
           onSubmit={onSubmit}
           initialValues={data}
           stepProps={data}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => <DefaultFormStepper {...config} />}
         </VmGroup.Forms.CreateForm>

@@ -109,6 +109,7 @@ export const getStyles = ({ theme, isOpen }) => {
         '& .opennebula-icon-frame': {
           display: 'flex',
           alignItems: 'center',
+          overflow: 'visible',
         },
       },
 

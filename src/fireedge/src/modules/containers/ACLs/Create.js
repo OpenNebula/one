@@ -47,7 +47,7 @@ export function CreateACL() {
   const hasCreateMode =
     state === true || state === false || typeof state?.fromString === 'boolean'
   const fromString = state === true || state?.fromString === true
-  const maxContentWidth = fromString ? 400 : undefined
+  const maxContentWidth = fromString ? 673 : undefined
   const shouldSelectCreateType = !hasCreateMode
 
   // General api for enqueue

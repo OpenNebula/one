@@ -75,7 +75,7 @@ const Content = (zones) => {
   )
 
   return (
-    <Box sx={{ pb: 10, overflow: 'scroll' }}>
+    <Box sx={{ pb: 10 }}>
       <ZoneSelect zones={zones} />
       {resources}
     </Box>

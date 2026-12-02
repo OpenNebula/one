@@ -224,7 +224,7 @@ export function CreateCluster() {
           stepProps={{
             version,
           }}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => (
             <DefaultFormStepper
@@ -235,7 +235,7 @@ export function CreateCluster() {
           )}
         </Cluster.Forms.CreateForm>
       ) : (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       )}
     </>
   )

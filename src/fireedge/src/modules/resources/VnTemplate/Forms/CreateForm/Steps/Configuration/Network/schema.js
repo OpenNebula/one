@@ -256,7 +256,7 @@ const PHYDEV_FIELD = {
       then: (schema) => schema.required(),
       otherwise: (schema) => schema.strip(),
     }),
-  grid: { md: 6 },
+  grid: { md: 12 },
 }
 
 /** @type {Field} VLAN tagged switch linux field */

@@ -46,7 +46,7 @@ export function CreateUser() {
     <>
       <User.Forms.CreateForm
         onSubmit={onSubmit}
-        fallback={<SkeletonStepsForm maxContentWidth={400} />}
+        fallback={<SkeletonStepsForm maxContentWidth={673} />}
       >
         {(config) => <DefaultFormStepper {...config} />}
       </User.Forms.CreateForm>

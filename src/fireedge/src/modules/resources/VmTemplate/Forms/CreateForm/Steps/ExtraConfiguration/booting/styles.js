@@ -22,7 +22,6 @@ const useStyles = (theme) => ({
     gridTemplateColumns: '1fr 1fr',
     gridTemplateRows: 'auto',
     gap: `${theme.scale[600]}px`,
-    overflow: 'auto',
     [theme.breakpoints.down('sm')]: {
       gridTemplateColumns: '1fr',
     },

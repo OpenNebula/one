@@ -67,12 +67,12 @@ export const CreateVnTemplate = () => {
             adminGroup,
           }}
           onSubmit={onSubmit}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => <DefaultFormStepper {...config} update={!!vnetId} />}
         </VnTemplate.Forms.CreateForm>
       ) : (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       )}
     </>
   )

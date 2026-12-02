@@ -41,7 +41,7 @@ const Content = () => (
  */
 const General = () => ({
   id: STEP_ID,
-  maxContentWidth: 400,
+  maxContentWidth: 673,
   label: T.Configuration,
   resolver: SCHEMA,
   optionsValidate: { abortEarly: false },

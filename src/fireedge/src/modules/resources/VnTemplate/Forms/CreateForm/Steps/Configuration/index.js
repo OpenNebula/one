@@ -161,7 +161,6 @@ const Content = ({
     <Box
       sx={{
         height: 'auto',
-        overflow: 'auto',
         ...(!isInstantiate && {
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr)',
@@ -191,7 +190,7 @@ const Content = ({
             }),
             ...(isConfigurationCentered && {
               width: '100%',
-              maxWidth: 400,
+              maxWidth: 673,
               justifySelf: 'center',
             }),
           }}

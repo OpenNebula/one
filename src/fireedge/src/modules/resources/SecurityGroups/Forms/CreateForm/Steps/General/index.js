@@ -46,7 +46,7 @@ const General = (securityGroupData = {}) => {
 
   return {
     id: STEP_ID,
-    maxContentWidth: 400,
+    maxContentWidth: 673,
     label: T.Configuration,
     resolver: (formdata) => SCHEMA(isUpdate),
     optionsValidate: { abortEarly: false },

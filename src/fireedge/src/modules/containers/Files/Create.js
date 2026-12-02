@@ -70,7 +70,7 @@ export function CreateFile() {
     <>
       <Files.Forms.CreateForm
         onSubmit={onSubmit}
-        fallback={<SkeletonStepsForm maxContentWidth={400} />}
+        fallback={<SkeletonStepsForm maxContentWidth={673} />}
       >
         {(config) => <DefaultFormStepper {...config} />}
       </Files.Forms.CreateForm>

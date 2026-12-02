@@ -88,12 +88,12 @@ export function CreateImage() {
             oneConfig,
             adminGroup,
           }}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => <DefaultFormStepper {...config} />}
         </Image.Forms.CreateForm>
       ) : (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       )}
     </>
   )

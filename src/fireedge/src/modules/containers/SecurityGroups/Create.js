@@ -61,11 +61,11 @@ export function CreateSecurityGroup() {
   return (
     <>
       {secID && !data ? (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       ) : (
         <SecurityGroup.Forms.CreateForm
           onSubmit={onSubmit}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
           initialValues={data}
           stepProps={data}
         >

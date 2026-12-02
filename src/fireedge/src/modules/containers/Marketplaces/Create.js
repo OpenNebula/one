@@ -97,14 +97,14 @@ export function CreateMarketplace() {
             version,
             update: !!marketplaceId,
           }}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
         >
           {(config) => (
             <DefaultFormStepper {...config} update={!!marketplaceId} />
           )}
         </Marketplace.Forms.CreateForm>
       ) : (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       )}
     </>
   )

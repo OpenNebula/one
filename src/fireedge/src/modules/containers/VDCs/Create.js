@@ -63,13 +63,13 @@ export function CreateVDC() {
         <Vdc.Forms.CreateForm
           initialValues={state}
           onSubmit={onSubmit}
-          fallback={<SkeletonStepsForm maxContentWidth={400} />}
+          fallback={<SkeletonStepsForm maxContentWidth={673} />}
           stepProps={zones}
         >
           {(config) => <DefaultFormStepper {...config} update={!!vdcId} />}
         </Vdc.Forms.CreateForm>
       ) : (
-        <SkeletonStepsForm maxContentWidth={400} />
+        <SkeletonStepsForm maxContentWidth={673} />
       )}
     </>
   )
