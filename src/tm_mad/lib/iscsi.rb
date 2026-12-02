@@ -96,6 +96,42 @@ module Iscsi
         path_base = '/dev/disk/by-path/ip-%s-iscsi-%s-lun-%s'
         sessions_data = portal_sessions(host, @provider.target)
 
+        # The by-path link is named after the portal, so with several sessions
+        # to one portal it resolves to only one of their devices, and the rest
+        # are never rescanned on resize nor removed on teardown. When the
+        # provider can tell which WWN the LUN has, take the device of every
+        # session from sysfs instead, skipping any that report another LUN.
+        expected = respond_to?(:expected_wwn) ? expected_wwn : nil
+
+        if expected && !expected.empty?
+            globs = sessions_data.map do |s|
+                "/sys/class/iscsi_session/session#{s[:session]}/device/target*/*:#{id}/block/*"
+            end
+
+            rc = @provider.action.ssh(
+                :cmds => "for b in #{globs.join(' ')}; do [ -e \"$b\" ] || continue; " \
+                         'n=$(basename "$b"); ' \
+                         'echo "$n $(cat /sys/block/$n/device/wwid 2>/dev/null)"; done',
+                :host => host,
+                :nostdout => false,
+                :silent => true
+            )
+
+            if rc.code == 0
+                rc.stdout.to_s.split("\n").each do |line|
+                    name, wwid = line.strip.split(' ', 2)
+                    next if name.nil?
+                    next if wwid && !wwid.empty? &&
+                            !wwid.downcase.end_with?(expected.downcase)
+
+                    @by_path_devices << "/dev/#{name}"
+                end
+
+                @by_path_devices.uniq!
+                return @by_path_devices unless @by_path_devices.empty?
+            end
+        end
+
         sessions_data.each do |session|
             current_path = format(path_base, session[:portal], @provider.target, id)
 

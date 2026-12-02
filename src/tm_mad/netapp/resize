@@ -85,9 +85,12 @@ begin
 
     vol_name = "one_#{arg_vmid}_disk_#{src.disk_id}#{netapp_suffix}"
     img_vol = TransferManager::NetApp::Volume.new({ 'name' => vol_name }, netapp)
-    original_size_mb     = img_vol['size'].to_i / 1024 / 1024
-    original_lun_size_mb = img_vol.lun['size'].to_i / 1024 / 1024
+    original_size_mb = img_vol['size'].to_i / 1024 / 1024
     img_lun = img_vol.lun
+
+    # The LUN listing only returns uuid and name; the size is under space.size
+    img_lun.fetch_data({ 'fields' => 'space.size' })
+    original_lun_size_mb = img_lun['space'].to_h['size'].to_i / 1024 / 1024
 
     img_vol.resize("#{adjusted_size}M", autosize_data)
     OpenNebula::DriverLogger.log_info "Resized volume #{img_vol.name}"
