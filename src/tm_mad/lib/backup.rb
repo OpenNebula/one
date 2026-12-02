@@ -91,7 +91,7 @@ module TransferManager
                 snap_clup    << cmds[:snapshot_clup].to_s
                 expo_clup    << cmds[:export_clup].to_s
                 snap_abort   << cmds[:snapshot_abort].to_s
-                locks      << cmds[:lock_path] if cmds[:lock_path]
+                locks        << cmds[:lock_path] if cmds[:lock_path]
 
                 next unless cmds[:start_onebex]
 

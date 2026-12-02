@@ -120,7 +120,7 @@ module MAD
             return yield unless first
 
             with_lock_path(first) do
-                with_lock_paths(rest) { yield }
+                with_lock_paths(rest) { yield } # rubocop:disable Style/ExplicitBlockArgument
             end
         end
 

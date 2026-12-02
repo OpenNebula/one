@@ -154,7 +154,7 @@ class BaseDomain
 
             fields = [name, mac] + interface['ADDRESSES']
 
-            next if name.empty? || fields.any? {|f| f.match?(/[\/;]/) }
+            next if name.empty? || fields.any? {|f| f.match?(%r{[/;]}) }
 
             fields.join('/')
         end.compact.join(';')

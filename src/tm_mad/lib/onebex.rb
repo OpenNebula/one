@@ -144,7 +144,7 @@ module TransferManager
 
             conf
         end
-    
+
         def self.max_readers(config_file = CONFIG_FILE)
             conf    = load_config(config_file)
             readers = Integer(conf.fetch(:max_readers, 5))

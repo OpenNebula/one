@@ -364,7 +364,9 @@ module VNMMAD
             private
 
             def detect
-                o, _, s = Open3.capture3 'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby,tproxy'
+                o, _, s = Open3.capture3(
+                    'ps', '--no-headers', '-wwo', 'pid,cmd', '-C', 'ruby,tproxy'
+                )
                 o.lines
                  .map  {|line| line.strip.split(' ', 2) }
                  .find {|_, cmd| cmd == @cmdline } if s.success?

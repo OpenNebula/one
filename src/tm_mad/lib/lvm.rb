@@ -404,8 +404,8 @@ module TransferManager
                         backup_dir
                     )
                     expo_cmd << ds.cmd_confinement(
-                        "ruby #{backup_util} --export --interactive #{qual(snap_curr)} #{delta} #{dinc} " \
-                        "#{@id} #{@size}\n",
+                        "ruby #{backup_util} --export --interactive " \
+                        "#{qual(snap_curr)} #{delta} #{dinc} #{@id} #{@size}\n",
                         backup_dir
                     )
 
