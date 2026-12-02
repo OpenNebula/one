@@ -124,6 +124,7 @@ export const VirtualMachineCard = forwardRef((data = {}, ref) => {
           IconSlot,
           {
             cpu: TEMPLATE?.CPU ?? 1,
+            vcpu: TEMPLATE?.VCPU || '-',
             memory: prettyBytes(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
             disk: prettyBytes(getDiskSize(data), UNITS.MB),
             ips: getIpAddresses(data),

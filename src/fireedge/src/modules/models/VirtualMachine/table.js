@@ -148,6 +148,11 @@ export const VM_COLUMNS = [
     cell: ({ row }) => row?.original?.TEMPLATE?.CPU ?? 1,
   },
   {
+    header: T.VCPU,
+    id: 'vcpu',
+    cell: ({ row }) => row?.original?.TEMPLATE?.VCPU || '-',
+  },
+  {
     header: T.Memory,
     id: 'memory',
     cell: ({ row }) =>

@@ -39,6 +39,7 @@ import { getStyles } from '@modules/components/composed/Cards/Default/slots/icon
 
 const CAPACITY_ITEMS = [
   { Icon: Cpu, label: T.CPU, valueKey: 'cpu' },
+  { Icon: Cpu, label: T.VCPU, valueKey: 'vcpu' },
   { Icon: ElectronicsChip, label: T.Memory, valueKey: 'memory' },
   { Icon: CompactDisc, label: T.Size, valueKey: 'size' },
   { Icon: Cart, label: T.Marketplace, valueKey: 'marketplace' },
@@ -57,6 +58,7 @@ const CAPACITY_ITEMS = [
  *
  * @param {object} props - Component properties
  * @param {*} [props.cpu] - CPU capacity value
+ * @param {*} [props.vcpu] - Number of virtual CPUs
  * @param {*} [props.memory] - Memory capacity value
  * @param {*} [props.size] - Resource size
  * @param {*} [props.marketplace] - Marketplace name
@@ -77,6 +79,7 @@ export const IconSlot = forwardRef(
   (
     {
       cpu,
+      vcpu,
       memory,
       size,
       marketplace,
@@ -97,6 +100,7 @@ export const IconSlot = forwardRef(
     const { copy, isCopied } = useClipboard()
     const values = {
       cpu,
+      vcpu,
       memory,
       size,
       marketplace,
@@ -159,6 +163,7 @@ export const IconSlot = forwardRef(
 
 IconSlot.propTypes = {
   cpu: PropTypes.node,
+  vcpu: PropTypes.node,
   memory: PropTypes.node,
   size: PropTypes.node,
   marketplace: PropTypes.node,
