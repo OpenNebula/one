@@ -136,8 +136,8 @@ export const LISTEN = (isUpdate) => ({
   validation: string()
     .trim()
     .notRequired()
-    .default(() => (isUpdate ? undefined : '0.0.0.0')),
-  fieldProps: { placeholder: '0.0.0.0' },
+    .default(() => (isUpdate ? undefined : '127.0.0.1')),
+  fieldProps: { placeholder: '127.0.0.1' },
   grid: { md: 12 },
 })
 
@@ -214,21 +214,28 @@ export const CUSTOM_KEYMAP = {
   grid: { md: 12 },
 }
 
-/** @type {Field} Password random field  */
-export const RANDOM_PASSWD = {
-  name: 'GRAPHICS.RANDOM_PASSWD',
+const RANDOM_PASSWD_NAME = 'GRAPHICS.RANDOM_PASSWD'
+
+/**
+ * @param {boolean} isUpdate - The form is being updated
+ * @returns {Field} Password random field
+ */
+export const RANDOM_PASSWD = (isUpdate) => ({
+  name: RANDOM_PASSWD_NAME,
   label: T.GenerateRandomPassword,
   type: INPUT_TYPES.CHECKBOX,
-  validation: boolean().yesOrNo(),
+  validation: boolean()
+    .yesOrNo()
+    .default(() => (isUpdate ? undefined : true)),
   grid: { md: 12 },
-}
+})
 
 /** @type {Field} Password field */
 export const PASSWD = {
   name: 'GRAPHICS.PASSWD',
   label: T.Password,
   type: INPUT_TYPES.PASSWORD,
-  dependOf: RANDOM_PASSWD.name,
+  dependOf: RANDOM_PASSWD_NAME,
   htmlType: (random) => random && INPUT_TYPES.HIDDEN,
   validation: string()
     .trim()
@@ -282,7 +289,7 @@ export const GRAPHICS_FIELDS = (hypervisor, oneConfig, adminGroup, isUpdate) =>
         KEYMAP,
         CUSTOM_KEYMAP,
         PASSWD,
-        RANDOM_PASSWD,
+        RANDOM_PASSWD(isUpdate),
         COMMAND(isUpdate),
       ],
       hypervisor

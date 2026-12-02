@@ -213,11 +213,11 @@
 
     GRAPHICS:
       TYPE: "VNC"
-      LISTEN: "0.0.0.0"
+      LISTEN: "127.0.0.1"
       PORT: 5901
       KEYMAP: "en-us"
-      PASSWD: "password123"
-      RANDOM_PASSWD: "No"
+      PASSWD: ""
+      RANDOM_PASSWD: "Yes"
       COMMAND: "Some Command"
 
   Context:

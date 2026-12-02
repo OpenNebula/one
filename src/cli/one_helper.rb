@@ -2012,7 +2012,7 @@ Bash symbols must be escaped on STDIN passing'
         end
 
         if options[:vnc]
-            vnc_listen=options[:vnc_listen] || '0.0.0.0'
+            vnc_listen=options[:vnc_listen] || '127.0.0.1'
             template<<"GRAPHICS=[ TYPE=\"vnc\", LISTEN=\"#{vnc_listen}\""
             if options[:vnc_password]
                 template << ", PASSWD=\"#{options[:vnc_password]}\""
