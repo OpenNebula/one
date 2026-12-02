@@ -60,6 +60,13 @@ module OpenNebula
         INVALID_NAME_CHARS = [" ", ":", "\t", "\n", "\v", "\f", "\r"]
         INVALID_PASS_CHARS = [" ", "\t", "\n", "\v", "\f", "\r"]
 
+        # Keep in sync with User::pass_can_change in the core.
+        PASSWORD_CHANGE_DISABLED_DRIVERS = %w[ldap saml].freeze
+
+        def self.pass_can_change?(driver)
+            !PASSWORD_CHANGE_DISABLED_DRIVERS.include?(driver)
+        end
+
         # Creates a User description with just its identifier
         # this method should be used to create plain User objects.
         # +id+ the id of the user

@@ -366,6 +366,52 @@ int User::split_secret(const string& secret, string& user, string& pass)
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
+int User::set_auth_driver(const string& new_auth,
+                          const string& new_passwd,
+                          string& error_str)
+{
+    if (!pass_can_change(new_auth))
+    {
+        if (!new_passwd.empty())
+        {
+            error_str = "Password cannot be set for authentication driver " + new_auth + ".";
+            return -1;
+        }
+    }
+    else
+    {
+        bool password_required = true;
+
+        if (Nebula::instance().get_auth_conf_attribute(
+                new_auth, "PASSWORD_REQUIRED", password_required) != 0)
+        {
+            password_required = true;
+        }
+
+        if (password_required && new_passwd.empty())
+        {
+            error_str = "Invalid password, it cannot be empty.";
+            return -1;
+        }
+    }
+
+    const string old_auth = auth_driver;
+    auth_driver = new_auth;
+
+    if (!new_passwd.empty() && set_password(new_passwd, error_str) != 0)
+    {
+        auth_driver = old_auth;
+        return -1;
+    }
+
+    session->reset();
+
+    return 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
 int User::set_password(const string& passwd, string& error_str)
 {
     int rc = 0;

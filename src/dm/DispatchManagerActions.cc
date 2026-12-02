@@ -1490,17 +1490,8 @@ int DispatchManager::snapshot_delete(int vid, int snap_id,
         return -1;
     }
 
-    bool is_keep_snapshots = false;
-
-    if ( vm->hasHistory() )
-    {
-        is_keep_snapshots = vmm->is_keep_snapshots(vm->get_vmm_mad());
-    }
-
-    if ( (vm->get_state() != VirtualMachine::ACTIVE ||
-          vm->get_lcm_state() != VirtualMachine::RUNNING) &&
-         (!is_keep_snapshots ||
-          vm->get_state() != VirtualMachine::POWEROFF) )
+    if ( vm->get_state() != VirtualMachine::ACTIVE ||
+         vm->get_lcm_state() != VirtualMachine::RUNNING )
     {
         oss << "Could not delete snapshot " << snap_id << " for VM " << vid
             << ", wrong state " << vm->state_str() << ".";

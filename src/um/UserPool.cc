@@ -482,7 +482,8 @@ static int parse_auth_msg(
         string      &driver_name,
         string      &mad_name,
         string      &mad_pass,
-        string      &error_str)
+        string      &error_str,
+        bool        parse_groups = true)
 {
     istringstream is;
 
@@ -506,6 +507,11 @@ static int parse_auth_msg(
     if ( !is.fail() )
     {
         is >> mad_pass;
+    }
+
+    if (!parse_groups)
+    {
+        return 0;
     }
 
     while ( is.good() )
@@ -574,6 +580,7 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
     string auth_driver;
     string username;
     string error_str;
+    string driver_metadata;
 
     bool driver_managed_groups = false;
     bool driver_managed_group_admin = false;
@@ -613,6 +620,9 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
 
     auth_driver = user->auth_driver;
 
+    const bool refresh_metadata = !nd.is_federation_slave() &&
+                                  User::refresh_auth_data(auth_driver);
+
     if (nd.get_auth_conf_attribute(auth_driver, "DRIVER_MANAGED_GROUPS",
                                    driver_managed_groups) != 0)
     {
@@ -630,7 +640,7 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
     // -------------------------------------------------------------------------
     // Update SHA1 to SHA256
     // -------------------------------------------------------------------------
-    if (password == one_util::sha1_digest(token))
+    if (auth_driver == UserPool::CORE_AUTH && password == one_util::sha1_digest(token))
     {
         int rc = user->set_password(token, error_str);
 
@@ -707,17 +717,28 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
             goto auth_failure_driver;
         }
 
-        if ( driver_managed_groups ) // Parse driver response
+        if (driver_managed_groups || refresh_metadata)
         {
-            string str;
+            string mad_driver;
+            string mad_name;
+            string mad_pass;
 
             if ( parse_auth_msg(ar, new_gid, new_group_ids, new_group_admin_ids,
-                                str, str, str, error_str) != 0 )
+                                mad_driver, mad_name, mad_pass, error_str,
+                                driver_managed_groups) != 0 )
             {
                 goto auth_failure_parse;
-            };
+            }
 
-            new_gname = gpool->get_name(new_gid);
+            if (refresh_metadata && mad_driver == auth_driver)
+            {
+                driver_metadata = std::move(mad_pass);
+            }
+
+            if (driver_managed_groups)
+            {
+                new_gname = gpool->get_name(new_gid);
+            }
         }
     }
     else
@@ -730,9 +751,18 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
     //--------------------------------------------------------------------------
     user = get(user_id);
 
-    if (!user)
+    if (!user || !user->isEnabled() || user->auth_driver != auth_driver)
     {
         return false;
+    }
+
+    if (!driver_metadata.empty() && driver_metadata != user->password)
+    {
+        // Driver metadata changes independently of password resets and group updates.
+        user->password = std::move(driver_metadata);
+        password = user->password;
+
+        update(user.get());
     }
 
     user->session->set(token, _session_expiration_time);
@@ -797,6 +827,12 @@ bool UserPool::authenticate_internal(unique_ptr<User> user,
     }
 
     group_ids = user->get_groups();
+
+    // Keep the resolved groups for this request. Only the master can persist them.
+    if (nd.is_federation_slave())
+    {
+        return true;
+    }
 
     update(user.get());
 

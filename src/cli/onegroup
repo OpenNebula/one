@@ -93,16 +93,24 @@ CommandParser::CmdParser.new(ARGV) do
     command :create, create_desc, [:group_name, nil], :options =>
             OpenNebulaHelper::GROUP_OPTIONS do
         if options && options[:admin_user]
-            if !options[:admin_password]
+            admin_password = options[:admin_password].to_s
+            admin_driver   = options[:admin_driver]
+
+            if !OpenNebula::User.pass_can_change?(admin_driver) && !admin_password.empty?
+                STDERR.puts "Password cannot be set for authentication driver #{admin_driver}"
+                next -1
+            end
+
+            if admin_password.empty? && OpenNebula::User.pass_can_change?(admin_driver)
                 STDERR.puts 'Admin user needs password'
                 next -1
             end
 
             admin_user = {}
             admin_user[:name]       = options[:admin_user]
-            admin_user[:password]   = options[:admin_password]
-            if options[:admin_driver]
-                admin_user[:auth_driver] = options[:admin_driver]
+            admin_user[:password]   = admin_password
+            if admin_driver
+                admin_user[:auth_driver] = admin_driver
             end
 
             options[:group_admin] = admin_user

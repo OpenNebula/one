@@ -60,7 +60,7 @@ Request::ErrorCode UserAPI::password(int oid,
         allowed = false;
     }
 
-    if (!allowed && !att.is_admin())
+    if (!User::pass_can_change(driver) || (!allowed && !att.is_admin()))
     {
         att.resp_msg = "Password for driver " + driver +
         " cannot be changed.";
@@ -110,20 +110,9 @@ Request::ErrorCode UserAPI::change_auth(int oid,
         return Request::ACTION;
     }
 
-    string old_auth = user->get_auth_driver();
-
-    user->set_auth_driver(new_auth, att.resp_msg);
-
-    if ( !new_pass.empty() )
+    if (user->set_auth_driver(new_auth, new_pass, att.resp_msg) != 0)
     {
-        if (user->set_password(new_pass, att.resp_msg) != 0)
-        {
-            string tmp_str;
-
-            user->set_auth_driver(old_auth, tmp_str);
-
-            return Request::ACTION;
-        }
+        return Request::ACTION;
     }
 
     upool->update(user.get());

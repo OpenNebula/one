@@ -276,6 +276,11 @@ CommandParser::CmdParser.new(ARGV) do
 
         driver = options[:driver] || OpenNebula::User::CORE_AUTH
 
+        if !OpenNebula::User.pass_can_change?(driver) && !pass.empty?
+            STDERR.puts "Password cannot be set for authentication driver #{driver}"
+            next -1
+        end
+
         gids = options[:group] || []
 
         helper.create_resource(options) do |user|
@@ -508,11 +513,14 @@ CommandParser::CmdParser.new(ARGV) do
     end
 
     chauth_desc = <<-EOT.unindent
-        Changes the User's auth driver and its password (optional)
+        Changes the User's auth driver and, optionally, its password.
+        A new password is required if the destination driver requires one.
+        LDAP and SAML do not accept a password.
+
         Examples:
-          oneuser chauth my_user core
           oneuser chauth my_user core new_password
           oneuser chauth my_user core -r /tmp/mypass
+          oneuser chauth my_user ldap
           oneuser chauth my_user --ssh --key /home/oneadmin/.ssh/id_rsa
           oneuser chauth my_user --ssh -r /tmp/public_key
           oneuser chauth my_user --x509 --cert /tmp/my_cert.pem
