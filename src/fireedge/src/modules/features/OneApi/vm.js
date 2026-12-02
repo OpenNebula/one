@@ -215,14 +215,22 @@ const vmApi = oneApi.injectEndpoints({
        *
        * @param {object} params - Request parameters
        * @param {string} params.id - VM id
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {VmType} Get VM identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.VM_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(data?.VM ?? {}, RESOURCE_NAMES.VM, meta),
@@ -231,7 +239,12 @@ const vmApi = oneApi.injectEndpoints({
           { type: VM, id },
           { type: VM_POOL, id },
         ]),
-      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, getState, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

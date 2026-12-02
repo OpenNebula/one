@@ -90,20 +90,33 @@ const vdcApi = oneApi.injectEndpoints({
        * @param {object} params - Request parameters
        * @param {string} params.id - VDC id
        * @param {boolean} [params.decrypt] - True to decrypt contained secrets (only admin)
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {object} Get VDC identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.VDC_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(data?.VDC ?? {}, RESOURCE_NAMES.VDC, meta),
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: VDC, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

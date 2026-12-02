@@ -43,7 +43,7 @@ export const getStyles = ({ theme, hasActions, isSelected, isSelectable }) => {
       },
     }),
     bgcolor: 'surface.primary',
-    boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+    boxShadow: theme.boxShadow.sm,
   }
 }
 

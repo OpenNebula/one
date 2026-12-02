@@ -507,7 +507,7 @@ const getDataZone = (zone = '0', configuredZones) => {
   if (Array.isArray(zones)) {
     rtn = zones[0]
     if (Number.isInteger(parseInt(zone, 10))) {
-      rtn = zones.find((zn) => zn?.id && String(zn.id) === String(zone))
+      rtn = zones.find((zn) => String(zn?.id) === String(zone))
     }
   }
 

@@ -21,7 +21,6 @@ import {
   SummarySlot,
   TabSlot,
   Tag,
-  ToggleGroup,
   ResourceActionConfirmation,
 } from '@ComponentsModule'
 import {
@@ -41,6 +40,7 @@ import {
 import { Box } from '@mui/material'
 import { Component } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Cancel, RefreshDouble, Trash } from 'iconoir-react'
 
 const getLogoSource = (fireedge = {}) => {
@@ -56,18 +56,24 @@ const getLogoSource = (fireedge = {}) => {
  * @param {object} root0.selectedProvider - Selected provider
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedProvider = {},
   handleClose,
   actions = [],
 }) => {
   const { showModal } = useModalsApi()
 
-  const [refreshProvider, { data: refreshedProvider, isFetching }] =
+  const [fetchDetail, { data: refreshedProvider, isFetching }] =
     ProviderAPI.useLazyGetProviderQuery()
+  const refreshProvider = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] =
     ProviderAPI.useRenameProviderMutation()
   const [remove, { isLoading: isRemoving }] =
@@ -78,7 +84,7 @@ export const SingleView = ({
     ProviderAPI.useChangeProviderOwnershipMutation()
 
   const provider =
-    refreshedProvider?.ID === selectedProvider?.ID
+    !linkedDetail && refreshedProvider?.ID === selectedProvider?.ID
       ? refreshedProvider
       : selectedProvider
 
@@ -161,6 +167,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -186,7 +193,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.PROVIDER}
+                  id={ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -258,6 +268,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedProvider: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

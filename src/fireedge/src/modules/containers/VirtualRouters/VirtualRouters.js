@@ -16,14 +16,11 @@
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { getActionsAvailable } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VirtualRouters/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import {
   getVirtualRouterTotalNics,
   getVirtualRouterTotalVms,
@@ -38,12 +35,19 @@ import { VirtualRouter } from '@ResourcesModule'
  */
 export function VirtualRouters() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VROUTER)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.VROUTER)
 
@@ -52,10 +56,9 @@ export function VirtualRouters() {
     [resourceView?.actions]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vrTable.useData()
@@ -133,6 +136,18 @@ export function VirtualRouters() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedResources={linkedResources ?? selectedResources}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vrTable.dataCy}
       resourceName={T.VirtualRouters}
       onRefresh={refresh}
@@ -150,6 +165,7 @@ export function VirtualRouters() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vrTable.dataCy}
                 columns={vrTable.columns()}
                 data={items}
@@ -169,7 +185,12 @@ export function VirtualRouters() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.vrouter?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((vrouter) => {
                   const { ID } = vrouter
                   const id = String(ID)
@@ -195,14 +216,6 @@ export function VirtualRouters() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedResources={selectedResources}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

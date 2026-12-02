@@ -16,14 +16,11 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { T, TABLE_VIEW_MODE, RESOURCE_NAMES } from '@ConstantsModule'
-import {
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/ServiceTemplates/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { servicetemplateTable } from '@ModelsModule'
 import { ServiceTemplate } from '@ResourcesModule'
 
@@ -34,12 +31,19 @@ import { ServiceTemplate } from '@ResourcesModule'
  */
 export function ServiceTemplates() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.SERVICE_TEMPLATE)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.SERVICE_TEMPLATE)
 
@@ -49,10 +53,9 @@ export function ServiceTemplates() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
     error,
@@ -125,6 +128,18 @@ export function ServiceTemplates() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedTemplates={linkedResources ?? selectedTemplates}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={servicetemplateTable.dataCy}
       resourceName={T.Templates}
       onRefresh={refresh}
@@ -146,6 +161,7 @@ export function ServiceTemplates() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={servicetemplateTable.dataCy}
                 columns={servicetemplateTable.columns()}
                 data={items}
@@ -165,7 +181,12 @@ export function ServiceTemplates() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map(({ NAME, ID, GNAME, UNAME, TEMPLATE, LABELS }) => (
                   <ServiceTemplate.Card
                     key={ID}
@@ -192,13 +213,6 @@ export function ServiceTemplates() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedTemplates={selectedTemplates}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

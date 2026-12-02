@@ -15,13 +15,18 @@
  * ------------------------------------------------------------------------- */
 import PropTypes from 'prop-types'
 import { JSXElementConstructor, useEffect, useMemo } from 'react'
-import { useLocation, Redirect, Route, Switch } from 'react-router-dom'
-import { buildBreadcrumbMap } from '@UtilsModule'
+import { matchPath, useLocation, Redirect, Switch } from 'react-router-dom'
+import { buildBreadcrumbMap, isSameId, isValidResourceId } from '@UtilsModule'
 import { LinearProgress } from '@mui/material'
 import { TransitionGroup } from 'react-transition-group'
-import { PATH } from '@ConstantsModule'
-import { useFunctionalityApi, useSupportAuth } from '@FeaturesModule'
+import { PATH, RESOURCE_NAMES, T } from '@ConstantsModule'
+import {
+  useFunctionalityApi,
+  useGeneral,
+  useSupportAuth,
+} from '@FeaturesModule'
 import { ResourceSingleViewHost } from '@ContainersModule'
+import { PATH as SUNSTONE_PATH } from 'client/apps/sunstone/routes'
 import {
   ENDPOINTS as COMMON_ENDPOINTS,
   PATH as COMMON_PATH,
@@ -30,23 +35,35 @@ import {
 import InternalLayout from 'client/router/InternalLayout'
 import NoAuthRoute from 'client/router/NoAuthRoute'
 import ProtectedRoute from 'client/router/ProtectedRoute'
+import ResourceLinkPage from 'client/router/ResourceLinkPage'
 
-const renderRoute = (layoutProps = {}) => {
-  const RouteRenderer = ({ Component, ...route }) => (
-    <ProtectedRoute key={route.path} exact {...route}>
-      <ResourceSingleViewHost>
-        <InternalLayout {...route} {...layoutProps}>
-          <Component fallback={<LinearProgress />} />
+const renderRoute = (
+  endpoint,
+  collections,
+  resourceLinkRoutes,
+  resourceLink,
+  layoutVariant
+) => {
+  const { Component, listPath, path, ...route } = endpoint
+  const collection = listPath && collections.get(listPath)
+  const View = collection ?? Component
+
+  if (!View || (listPath && !collection)) return null
+
+  return (
+    <ProtectedRoute key={listPath ?? path} exact path={path} {...route}>
+      <ResourceSingleViewHost
+        resourceLinkRoutes={resourceLinkRoutes}
+        resourceLink={
+          listPath && resourceLink?.path === path ? resourceLink : undefined
+        }
+      >
+        <InternalLayout path={path} {...route} layoutVariant={layoutVariant}>
+          <View fallback={<LinearProgress />} />
         </InternalLayout>
       </ResourceSingleViewHost>
     </ProtectedRoute>
   )
-  RouteRenderer.propTypes = {
-    Component: PropTypes.any,
-  }
-  RouteRenderer.displayName = 'RouteRenderer'
-
-  return RouteRenderer
 }
 
 const getResourceFromLocationState = (state) => {
@@ -117,22 +134,91 @@ const getExactResourceActionRoutePath = (paths = [], pathname = '') => {
   )
 }
 
+const getResourceLink = (pathname, search, resourceLinkRoutes) => {
+  if (!resourceLinkRoutes.length) return undefined
+
+  const match = matchPath(pathname, {
+    path: resourceLinkRoutes.map(({ path }) => path),
+    exact: true,
+  })
+
+  if (match) {
+    const route = resourceLinkRoutes.find(({ path }) => path === match.path)
+    const { id } = match.params
+    const zones = new URLSearchParams(search).getAll('zone')
+    const [zone] = zones
+    const invalidZone =
+      zone !== undefined && (zones.length > 1 || !isValidResourceId(zone))
+
+    return {
+      ...route,
+      id,
+      zone,
+      invalidLinkDescription: !isValidResourceId(id)
+        ? T.InvalidResourceLinkDescription
+        : invalidZone
+        ? T.InvalidResourceLinkZoneDescription
+        : undefined,
+    }
+  }
+
+  const unknownMatch = matchPath(pathname, {
+    path: '/:resource/:id',
+    exact: true,
+  })
+
+  if (
+    unknownMatch &&
+    !Object.values(RESOURCE_NAMES).includes(
+      unknownMatch.params.resource.toLowerCase()
+    )
+  ) {
+    return {
+      path: unknownMatch.path,
+      invalidLinkDescription: T.InvalidResourceLinkTypeDescription,
+    }
+  }
+}
+
 /**
  * @param {object} props - Props
  * @param {string} props.redirectWhenAuth
  * - Pathname to redirect when user isn authenticated
  * @param {object[]} props.endpoints - App endpoints
+ * @param {object[]} props.resourceLinkRoutes - Detail routes from the manifest
  * @param {string} props.layoutVariant - Layout variant
  * @returns {JSXElementConstructor} Router
  */
-const Router = ({ redirectWhenAuth, endpoints, layoutVariant }) => {
-  const { pathname, state } = useLocation()
+const Router = ({
+  redirectWhenAuth,
+  endpoints,
+  resourceLinkRoutes,
+  layoutVariant,
+}) => {
+  const { pathname, search, state } = useLocation()
+  const { zone } = useGeneral()
   const { user: supportUser } = useSupportAuth()
   const getBreadcrumbs = useMemo(
     () => buildBreadcrumbMap(endpoints),
     [endpoints]
   )
   const endpointPaths = useMemo(() => getEndpointPaths(endpoints), [endpoints])
+  const routes = useMemo(
+    () =>
+      endpoints.flatMap((endpoint) =>
+        Array.isArray(endpoint.routes) ? endpoint.routes : [endpoint]
+      ),
+    [endpoints]
+  )
+  const collections = useMemo(
+    () =>
+      new Map(
+        routes
+          .filter(({ listPath, Component }) => !listPath && Component)
+          .map(({ path, Component }) => [path, Component])
+      ),
+    [routes]
+  )
 
   const { setBreadcrumbs, setResourceCreatePath } = useFunctionalityApi()
 
@@ -150,14 +236,33 @@ const Router = ({ redirectWhenAuth, endpoints, layoutVariant }) => {
     setResourceCreatePath(isSupportPath && !supportUser ? null : createPath)
   }, [endpointPaths, getBreadcrumbs, pathname, state, supportUser])
 
+  const resourceLink = getResourceLink(pathname, search, resourceLinkRoutes)
+  const requiresZoneSwitch =
+    resourceLink?.zone !== undefined &&
+    !resourceLink.invalidLinkDescription &&
+    !isSameId(resourceLink.zone, zone)
+  const blockedDetailPath =
+    (resourceLink?.invalidLinkDescription || requiresZoneSwitch) &&
+    resourceLink.listPath
+      ? resourceLink.path
+      : undefined
+
   return (
     <TransitionGroup>
       <Switch>
-        {endpoints?.map(({ routes: subRoutes, ...rest }, index) =>
-          Array.isArray(subRoutes)
-            ? subRoutes?.map(renderRoute({ layoutVariant }))
-            : renderRoute({ layoutVariant })(rest, index)
-        )}
+        {routes
+          .filter(
+            ({ path }) => !blockedDetailPath || path !== blockedDetailPath
+          )
+          .map((route) =>
+            renderRoute(
+              route,
+              collections,
+              resourceLinkRoutes,
+              resourceLink,
+              layoutVariant
+            )
+          )}
         {COMMON_ENDPOINTS?.map(({ Component, ...rest }, index) => (
           <NoAuthRoute
             key={index}
@@ -168,7 +273,21 @@ const Router = ({ redirectWhenAuth, endpoints, layoutVariant }) => {
             <Component />
           </NoAuthRoute>
         ))}
-        <Route component={() => <Redirect to={COMMON_PATH.LOGIN} />} />
+        {resourceLink && (
+          <ProtectedRoute exact path={resourceLink.path}>
+            <InternalLayout>
+              <ResourceLinkPage
+                resourceLink={resourceLink}
+                endpointPaths={endpointPaths}
+                requiresZoneSwitch={requiresZoneSwitch}
+                currentZone={zone}
+              />
+            </InternalLayout>
+          </ProtectedRoute>
+        )}
+        <ProtectedRoute>
+          <Redirect to={COMMON_PATH.LOGIN} />
+        </ProtectedRoute>
       </Switch>
     </TransitionGroup>
   )
@@ -176,6 +295,14 @@ const Router = ({ redirectWhenAuth, endpoints, layoutVariant }) => {
 
 Router.propTypes = {
   redirectWhenAuth: PropTypes.string,
+  resourceLinkRoutes: PropTypes.arrayOf(
+    PropTypes.shape({
+      path: PropTypes.string.isRequired,
+      title: PropTypes.string,
+      listPath: PropTypes.string,
+      listTitle: PropTypes.string,
+    })
+  ),
   endpoints: PropTypes.arrayOf(
     PropTypes.shape({
       Component: PropTypes.object,
@@ -191,8 +318,9 @@ Router.propTypes = {
 }
 
 Router.defaultProps = {
-  redirectWhenAuth: '/dashboard',
+  redirectWhenAuth: SUNSTONE_PATH.DASHBOARD,
   endpoints: [],
+  resourceLinkRoutes: [],
   layoutVariant: 'default',
 }
 

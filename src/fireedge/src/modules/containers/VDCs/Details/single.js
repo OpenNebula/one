@@ -20,7 +20,6 @@ import {
   InfoSlot,
   ResourceActionConfirmation,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 
 import { PATH, RESOURCE_NAMES, T } from '@ConstantsModule'
@@ -37,6 +36,7 @@ import { Vdc } from '@ResourcesModule'
 import { Box, useTheme } from '@mui/material'
 import { Cancel, Edit, RefreshDouble, Trash } from 'iconoir-react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Component } from 'react'
 import { useHistory } from 'react-router'
 
@@ -45,23 +45,29 @@ import { useHistory } from 'react-router'
  * @param {boolean} root0.isOpen - Is open
  * @param {object} root0.selectedVdc - Selected VDC
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedVdc = {},
   handleClose,
 }) => {
   const { palette } = useTheme()
   const history = useHistory()
   const { showModal } = useModalsApi()
-  const [refreshVdc, { data: refreshedVdc = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedVdc = {}, isFetching }] =
     VdcAPI.useLazyGetVDCQuery()
+  const refreshVdc = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] = VdcAPI.useRenameVDCMutation()
   const [remove, { isLoading: isRemoving }] = VdcAPI.useRemoveVDCMutation()
 
   const vdc =
-    String(refreshedVdc?.ID) === String(selectedVdc?.ID)
+    !linkedDetail && String(refreshedVdc?.ID) === String(selectedVdc?.ID)
       ? refreshedVdc
       : selectedVdc
   const { ID, NAME } = vdc
@@ -108,6 +114,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -134,7 +141,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VDC}
+                  id={ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -210,6 +220,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedVdc: PropTypes.object,
   handleClose: PropTypes.func,
 }

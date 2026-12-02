@@ -141,7 +141,7 @@ export const HybridInputField = ({
             padding: '16px',
             maxWidth: '500px',
             borderRadius: '8px',
-            boxShadow: '0px 4px 20px rgba(0,0,0,0.1)',
+            boxShadow: (theme) => theme.boxShadow.lg,
             backgroundColor: palette?.background?.default,
           },
         }}

@@ -17,7 +17,7 @@
 import { buttonClasses, Paper, Popper, styled } from '@mui/material'
 
 export const StyledPopper = styled(Popper)(({ theme }) => ({
-  boxShadow: theme.shadows[1],
+  boxShadow: theme.boxShadow.lg,
   zIndex: theme.zIndex.modal + 1,
   [theme.breakpoints.down('xs')]: { width: '100%', height: '100%' },
 }))

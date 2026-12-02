@@ -23,6 +23,7 @@
       Component: CreateVirtualNetworkMirror
     - title: Virtual networks
       path: /virtual-network/:id
+      listPath: /virtual-network
       Component: VirtualNetworkDetail
     - title: Network Templates
       path: /network-template
@@ -35,6 +36,10 @@
     - title: Update Virtual Network Template
       path: /network-template/update
       Component: CreateVnTemplate
+    - title: Virtual Network Template
+      path: /network-template/:id
+      listPath: /network-template
+      Component: VnTemplates
     - title: Security groups
       path: /security-group
       sidebar: true
@@ -46,3 +51,7 @@
     - title: Update Security Group
       path: /security-group/update
       Component: CreateSecurityGroup
+    - title: Security Group
+      path: /security-group/:id
+      listPath: /security-group
+      Component: SecurityGroups

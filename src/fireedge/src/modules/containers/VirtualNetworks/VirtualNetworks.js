@@ -16,14 +16,11 @@
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { getActionsAvailable } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VirtualNetworks/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import {
   getLeasesInfo,
   getVirtualNetworkState,
@@ -39,12 +36,19 @@ import { VirtualNetwork } from '@ResourcesModule'
  */
 export function VirtualNetworks() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VNET)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.VNET)
 
@@ -53,10 +57,9 @@ export function VirtualNetworks() {
     [resourceView?.actions]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vnTable.useData()
@@ -137,6 +140,18 @@ export function VirtualNetworks() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedResources={linkedResources ?? selectedResources}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vnTable.dataCy}
       resourceName={T.VirtualNetworks}
       onRefresh={refresh}
@@ -154,6 +169,7 @@ export function VirtualNetworks() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vnTable.dataCy}
                 columns={vnTable.columns()}
                 data={items}
@@ -173,7 +189,12 @@ export function VirtualNetworks() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.vnet?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((vnet) => {
                   const { ID } = vnet
                   const id = String(ID)
@@ -199,14 +220,6 @@ export function VirtualNetworks() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedResources={selectedResources}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

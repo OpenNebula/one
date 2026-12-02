@@ -23,13 +23,13 @@ import {
   StatusTag,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { unset } from 'lodash'
 
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshCircular,
   RefreshDouble,
@@ -38,7 +38,7 @@ import {
   Lock,
   NoLock,
 } from 'iconoir-react'
-import { IMAGE_ACTIONS, T } from '@ConstantsModule'
+import { RESOURCE_NAMES, IMAGE_ACTIONS, T } from '@ConstantsModule'
 import { cloneObject, createActions, jsonToXml, set } from '@UtilsModule'
 import { ImageAPI, useModalsApi } from '@FeaturesModule'
 import { Backups as BackupsResource } from '@ResourcesModule'
@@ -78,10 +78,14 @@ const getRestoreFormConfig = (backup = {}) => {
  * @param {object} root0.selectedData - Selected backup
  * @param {object} root0.availableActions - Available actions
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedData = {},
   handleClose,
   availableActions = {},
@@ -91,8 +95,9 @@ export const SingleView = ({
 
   const [lock, { isLoading: isLocking }] = ImageAPI.useLockImageMutation()
   const [unlock, { isLoading: isUnlocking }] = ImageAPI.useUnlockImageMutation()
-  const [refresh, { data: refreshedData = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedData = {}, isFetching }] =
     ImageAPI.useLazyGetImageQuery()
+  const refresh = (...args) => linkedDetail?.refetch() ?? fetchDetail(...args)
   const [restore, { isLoading: isRestoring }] =
     ImageAPI.useRestoreBackupMutation()
   const [deleteImage, { isLoading: isDeleting }] =
@@ -106,7 +111,7 @@ export const SingleView = ({
     ImageAPI.useChangeImageOwnershipMutation()
 
   const data =
-    String(refreshedData?.ID) === String(selectedData?.ID)
+    !linkedDetail && String(refreshedData?.ID) === String(selectedData?.ID)
       ? refreshedData
       : selectedData
   const { ID, TEMPLATE } = data
@@ -366,6 +371,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -400,7 +406,13 @@ export const SingleView = ({
                     buttons={lockButtons}
                   />
                 )}
-                <ToggleGroup size="medium" options={toggleOptions} />
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.BACKUP}
+                  id={ID}
+                  isOpen={isOpen}
+                  size="medium"
+                  options={toggleOptions}
+                />
               </Box>
             ),
           },
@@ -454,6 +466,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedData: PropTypes.object,
   availableActions: PropTypes.object,
   handleClose: PropTypes.func,

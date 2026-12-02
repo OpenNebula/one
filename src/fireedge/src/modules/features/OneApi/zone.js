@@ -71,21 +71,34 @@ const zoneApi = oneApi.injectEndpoints({
       /**
        * Retrieves information for the zone.
        *
-       * @param {string} id - Zone id
+       * @param {string|object} args - Zone ID or request options
        * @returns {Zone} Get zone identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (id) => {
+      query: (args) => {
+        const { id, showNotification, zone } =
+          typeof args === 'object' ? args : { id: args }
         const name = Actions.ZONE_INFO
         const command = { name, ...Commands[name] }
 
-        return { params: { id }, command, needStateInMeta: true }
+        return {
+          params: { id },
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(data?.ZONE ?? {}, RESOURCE_NAMES.ZONE, meta),
-      providesTags: (_, __, { id }) =>
-        withProfileLabelsTags([{ type: ZONE, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      providesTags: (_, __, args) =>
+        withProfileLabelsTags([{ type: ZONE, id: args?.id ?? args }]),
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

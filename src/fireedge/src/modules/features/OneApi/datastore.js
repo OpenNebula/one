@@ -77,14 +77,22 @@ const datastoreApi = oneApi.injectEndpoints({
        * @param {object} params - Request params
        * @param {string|number} params.id - Datastore id
        * @param {boolean} [params.decrypt] - Optional flag to decrypt contained secrets, valid only for admin
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {Datastore} Get datastore identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.DATASTORE_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(
@@ -94,7 +102,12 @@ const datastoreApi = oneApi.injectEndpoints({
         ),
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: DATASTORE, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

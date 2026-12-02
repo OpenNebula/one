@@ -150,10 +150,14 @@ StackArrow.propTypes = {
  *
  * @param {object} root0 - Params
  * @param {Array} root0.slots - Component slots
+ * @param {Array} [root0.placeholderSlots] - Slots shown in place of regular details
  * @returns {Component} - DetailsDrawer component
  */
 export const DetailsDrawer = forwardRef(
-  ({ isOpen = false, isLoading = false, slots = [] }, ref) => {
+  (
+    { isOpen = false, isLoading = false, slots = [], placeholderSlots },
+    ref
+  ) => {
     const theme = useTheme()
     const { pathname } = useLocation()
     const drawerStack = useDetailsDrawerStack()
@@ -259,7 +263,7 @@ export const DetailsDrawer = forwardRef(
         hideBackdrop={true}
         anchor={'right'}
         sx={{ ...getStyles({ theme, stack: { ...stack, hasStack } }) }}
-        open={isOpen}
+        open={isOpen || Boolean(placeholderSlots)}
         ModalProps={{
           disableAutoFocus: hasStack && !isActive,
           disableEnforceFocus: hasStack && !isActive,
@@ -319,7 +323,7 @@ export const DetailsDrawer = forwardRef(
               />
             </Box>
           )}
-          {renderSlots(slots, isLoading)}
+          {renderSlots(placeholderSlots ?? slots, isLoading)}
         </Box>
       </Drawer>
     )
@@ -330,6 +334,7 @@ DetailsDrawer.propTypes = {
   isOpen: PropTypes.bool,
   isLoading: PropTypes.bool,
   slots: PropTypes.array,
+  placeholderSlots: PropTypes.array,
 }
 
 DetailsDrawer.displayName = 'DetailsDrawer'

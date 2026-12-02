@@ -9,6 +9,10 @@
     - title: Create VM
       path: /vm/create
       Component: CreateVm
+    - title: VM
+      path: /vm/:id
+      listPath: /vm
+      Component: VirtualMachines
     - title: Virtual Routers
       path: /vrouter
       sidebar: true
@@ -19,6 +23,7 @@
       Component: InstantiateVrTemplate
     - title: Virtual Routers
       path: /vrouter/:id
+      listPath: /vrouter
       Component: VirtualRouterDetail
     - title: Services
       path: /service
@@ -30,4 +35,5 @@
       Component: CreateService
     - title: Service
       path: /service/:id
+      listPath: /service
       Component: ServiceDetail

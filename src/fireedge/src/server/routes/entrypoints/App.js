@@ -75,13 +75,12 @@ router.get('*', async (req, res) => {
 
   const PRELOAD_STATE = {}
 
-  if (appConfig?.default_zone?.id !== undefined && PRELOAD_STATE?.general) {
+  if (appConfig?.default_zone?.id != null) {
+    const zone = Number(appConfig.default_zone.id)
+
     PRELOAD_STATE.general = {
-      ...PRELOAD_STATE.general,
-      ...{
-        zone: appConfig.default_zone.id,
-        defaultZone: appConfig.default_zone.id,
-      },
+      zone,
+      defaultZone: zone,
     }
   }
 

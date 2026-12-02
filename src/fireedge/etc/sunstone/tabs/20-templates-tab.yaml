@@ -17,6 +17,7 @@
       Component: CreateVmTemplate
     - title: VM Template
       path: /vm-template/:id
+      listPath: /vm-template
       Component: VmTemplateDetail
     - title: Instantiate Service Template
       path: /service-template/instantiate/
@@ -31,6 +32,7 @@
       Component: CreateServiceTemplate
     - title: Service Template
       path: /service-template/:id
+      listPath: /service-template
       Component: ServiceTemplateDetail
     - title: Instantiate VR Template
       path: /vrouter-template/instantiate/
@@ -48,6 +50,7 @@
       Component: CreateVrTemplate
     - title: VR Template
       path: /vrouter-template/:id
+      listPath: /vrouter-template
       Component: VrTemplateDetail
     - title: Create VM group
       path: /vm-group/create
@@ -56,4 +59,8 @@
       path: /vm-group
       icon: Folder
       sidebar: true
+      Component: VmGroups
+    - title: VM Group
+      path: /vm-group/:id
+      listPath: /vm-group
       Component: VmGroups

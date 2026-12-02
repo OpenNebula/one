@@ -36,7 +36,7 @@ export const getStyles = ({ theme }) => ({
     borderRadius: `${theme.borderRadius?.['3xl']}px`,
     border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
     bgcolor: 'surface.page',
-    boxShadow: theme.boxShadow.lg,
+    boxShadow: theme.boxShadow.xl,
   },
 
   '& .MuiDialogTitle-root': {

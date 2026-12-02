@@ -40,8 +40,7 @@ export const getStyles = ({ theme }) => ({
   },
   padding: `${theme.scale[150]}px ${theme.scale[400]}px`,
   borderRadius: `${theme.borderRadius.xlg}px`,
-  boxShadow:
-    '0 2px 4px -2px rgba(0, 0, 0, 0.10), 0 4px 6px -1px rgba(0, 0, 0, 0.10)',
+  boxShadow: theme.boxShadow.lg,
   maxWidth: '300px',
   whiteSpace: 'normal',
   overflowWrap: 'anywhere',

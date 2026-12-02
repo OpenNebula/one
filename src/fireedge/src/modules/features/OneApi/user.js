@@ -105,14 +105,16 @@ const userApi = oneApi.injectEndpoints({
        *
        * @param {object} params - Request parameters
        * @param {string} params.id - User id
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {User} Get user identified by id
        * @throws Fails when response isn't code 200
        */
-      query: ({ id }) => {
+      query: ({ id, showNotification, zone } = {}) => {
         const name = Actions.USER_INFO
         const command = { name, ...Commands[name] }
 
-        return { params: { id }, command }
+        return { params: { id }, command, zone, showNotification }
       },
       transformResponse: (data) => {
         const user = data?.USER ?? {}
@@ -135,7 +137,12 @@ const userApi = oneApi.injectEndpoints({
       },
 
       providesTags: (_, __, { id }) => [{ type: USER, id }],
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

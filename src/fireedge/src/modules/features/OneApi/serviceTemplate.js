@@ -72,14 +72,16 @@ const basicEndpoints = (builder) => ({
      *
      * @param {object} params - Request params
      * @param {string} params.id - Service template id
+     * @param {boolean} [params.showNotification] - Whether to display request errors
+     * @param {number} [params.zone] - Zone to query
      * @returns {ServiceTemplate} Get service template identified by id
      * @throws Fails when response isn't code 200
      */
-    query: (params) => {
+    query: ({ showNotification, zone, ...params } = {}) => {
       const name = Actions.SERVICE_TEMPLATE_SHOW
       const command = { name, ...Commands[name] }
 
-      return { params, command, needStateInMeta: true }
+      return { params, command, zone, needStateInMeta: true, showNotification }
     },
     transformResponse: (data, meta) =>
       withResourceLabels(
@@ -89,7 +91,12 @@ const basicEndpoints = (builder) => ({
       ),
     providesTags: (_, __, { id }) =>
       withProfileLabelsTags([{ type: SERVICE_TEMPLATE, id }]),
-    async onQueryStarted(id, { dispatch, queryFulfilled }) {
+    async onQueryStarted(
+      { id, syncPool = true },
+      { dispatch, queryFulfilled }
+    ) {
+      if (!syncPool) return
+
       try {
         const { data: resourceFromQuery } = await queryFulfilled
 

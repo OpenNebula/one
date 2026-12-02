@@ -19,8 +19,13 @@ import Notifier, {
   NotifierUpload,
 } from 'client/apps/sunstone/components/Notifier'
 import { isDevelopment, processTabManifest } from '@UtilsModule'
-import { Sidebar } from '@ComponentsModule'
-import { ENDPOINTS, getEndpointsByView } from 'client/apps/sunstone/routes'
+import { Loader, Sidebar } from '@ComponentsModule'
+import { getPendingDestination } from 'client/router/pendingDestination'
+import {
+  ENDPOINTS,
+  getEndpointsByView,
+  PATH as SUNSTONE_PATH,
+} from 'client/apps/sunstone/routes'
 import Router from 'client/router'
 import { ENDPOINTS as DEV_ENDPOINTS } from 'client/router/dev'
 import { ReactElement, useEffect, useMemo } from 'react'
@@ -40,12 +45,9 @@ export const APP_NAME = _APPS.sunstone
 const showSupportTab = (routes = [], find = true) => {
   if (find === true) return routes
 
-  const supportTab = routes.findIndex((route) => route?.path === PATH.SUPPORT)
-  if (supportTab >= 0) {
-    routes.splice(supportTab, 1)
-  }
-
-  return routes
+  return routes.filter(
+    ({ path, listPath }) => path !== PATH.SUPPORT && listPath !== PATH.SUPPORT
+  )
 }
 
 const isDisabledLayoutRoute = (pathname, routes = []) => {
@@ -70,18 +72,28 @@ const isDisabledLayoutRoute = (pathname, routes = []) => {
  * @returns {ReactElement} App rendered.
  */
 const SunstoneApp = () => {
-  const [getSupport, { isSuccess: isSupportSuccess }] =
-    SupportAPI.useLazyCheckOfficialSupportQuery()
+  const [
+    getSupport,
+    {
+      isSuccess: isSupportSuccess,
+      isUninitialized: isSupportUnchecked,
+      isFetching: isSupportChecking,
+    },
+  ] = SupportAPI.useLazyCheckOfficialSupportQuery()
   const { pathname } = useLocation()
   const { changeAppTitle } = useGeneralApi()
-  const { isLogged, externalRedirect } = useAuth()
+  const { isLogged, externalRedirect, user } = useAuth()
   const { views, view } = useViews()
+  const selectedView = views?.[view]
+  const isSupportLinkPending =
+    selectedView &&
+    SERVER_CONFIG?.token_remote_support &&
+    pathname.startsWith(`${PATH.SUPPORT}/`) &&
+    !isSupportSuccess &&
+    (isSupportUnchecked || isSupportChecking)
 
-  const {
-    data: tabManifest = {},
-    isSuccess: isManifestLoaded,
-    isLoading: isManifestLoading,
-  } = SystemAPI.useGetTabManifestQuery()
+  const { data: tabManifest = {}, isLoading: isManifestLoading } =
+    SystemAPI.useGetTabManifestQuery()
 
   useEffect(() => {
     changeAppTitle(APP_NAME)
@@ -99,10 +111,10 @@ const SunstoneApp = () => {
       ...(isDevelopment() ? DEV_ENDPOINTS : []),
     ]
 
-    if (!view) return fixedEndpoints
+    if (!selectedView) return fixedEndpoints
 
     const viewEndpoints = getEndpointsByView(
-      views?.[view],
+      selectedView,
       processTabManifest(tabManifest)
     )
 
@@ -110,7 +122,25 @@ const SunstoneApp = () => {
       fixedEndpoints.concat(viewEndpoints),
       isSupportSuccess
     )
-  }, [tabManifest, view, isSupportSuccess, isManifestLoaded, isManifestLoading])
+  }, [tabManifest, selectedView, isSupportSuccess])
+
+  const resourceLinkRoutes = useMemo(() => {
+    if (!selectedView || !Array.isArray(tabManifest)) {
+      return []
+    }
+
+    const routes = tabManifest.flatMap((tab) => tab.routes ?? [tab])
+    const titlesByPath = new Map(routes.map(({ path, title }) => [path, title]))
+
+    return routes
+      .filter(({ listPath, path }) => listPath && path)
+      .map(({ path, title, listPath }) => ({
+        path,
+        title,
+        listPath,
+        listTitle: titlesByPath.get(listPath) ?? title,
+      }))
+  }, [tabManifest, selectedView])
 
   const isLayoutDisabled = useMemo(
     () => isDisabledLayoutRoute(pathname, endpoints),
@@ -131,16 +161,25 @@ const SunstoneApp = () => {
       {isLogged && (
         <>
           {!isLayoutDisabled && <Sidebar endpoints={endpoints} />}
-          <Notifier />
+          <Notifier key={user?.ID} />
           <NotifierUpload />
           <ModalHost />
         </>
       )}
-      <Router
-        redirectWhenAuth={externalRedirect || PATH.DASHBOARD}
-        endpoints={endpoints}
-        layoutVariant={isCreationFormRoute ? 'creation' : 'default'}
-      />
+      {isLogged && (isManifestLoading || isSupportLinkPending) ? (
+        <Loader />
+      ) : (
+        <Router
+          redirectWhenAuth={
+            externalRedirect ||
+            getPendingDestination() ||
+            SUNSTONE_PATH.DASHBOARD
+          }
+          endpoints={endpoints}
+          resourceLinkRoutes={resourceLinkRoutes}
+          layoutVariant={isCreationFormRoute ? 'creation' : 'default'}
+        />
+      )}
     </AuthLayout>
   )
 }

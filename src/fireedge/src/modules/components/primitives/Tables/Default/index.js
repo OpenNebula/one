@@ -68,6 +68,7 @@ import { useResourceSingleViewContext, useTranslation } from '@ProvidersModule'
  * @param {Function} props.onRowSelectionChange - On change handler for row selection change
  * @param {Function} props.onRowClick - Override row click handler
  * @param {Function} props.getRowId - Row ID handler
+ * @param {string} [props.highlightedRowId] - Row to reveal and highlight
  * @param {Function} props.onVisibleRowIdsChange - Handler called with the IDs
  * of the rows in the current page.
  * @param {boolean} [props.autoResetPageIndex=false] - Reset the page index
@@ -100,6 +101,7 @@ export const Table = ({
   onRowSelectionChange,
   onRowClick,
   getRowId,
+  highlightedRowId,
   onVisibleRowIdsChange,
   autoResetPageIndex,
   isCopyColumn = false,
@@ -151,6 +153,7 @@ export const Table = ({
 
   const tableScrollRef = useRef(null)
   const tableRef = useRef(null)
+  const highlightedRowRef = useRef(null)
   const widthRulerRef = useRef(null)
   const observedWidthsRef = useRef({})
   const theadRef = useRef(null)
@@ -167,7 +170,7 @@ export const Table = ({
     rowSelection,
     onRowSelectionChange,
     getRowId,
-    autoResetPageIndex,
+    autoResetPageIndex: highlightedRowId == null ? autoResetPageIndex : false,
     defaultPageSize: Number(ROW_SIZE) || defaultPageSize,
     globalFilter,
     onGlobalFilterChange: setGlobalFilter,
@@ -176,11 +179,31 @@ export const Table = ({
   })
 
   const tableRows = table.getRowModel().rows
+  const { pageIndex, pageSize } = table.getState().pagination
+  const highlightedRowIndex =
+    isLoading || highlightedRowId == null
+      ? -1
+      : table
+          .getPrePaginationRowModel()
+          .rows.findIndex(({ id }) => String(id) === highlightedRowId)
   const visibleRowIds = tableRows.map((row) => row.id)
   const visibleRowIdsKey = visibleRowIds.join(',')
   const isEmpty = !isLoading && tableRows.length === 0
   const tableColumns = table.getVisibleLeafColumns()
   const shouldMeasureColumn = ({ columnDef }) => columnDef.width == null
+
+  useEffect(() => {
+    if (highlightedRowIndex < 0) return
+
+    table.setPageIndex(Math.floor(highlightedRowIndex / pageSize))
+  }, [highlightedRowId, highlightedRowIndex, pageSize, table])
+
+  useEffect(() => {
+    highlightedRowRef.current?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    })
+  }, [highlightedRowId, highlightedRowIndex, pageIndex])
 
   useEffect(() => {
     if (!onVisibleRowIdsChange) return
@@ -477,6 +500,11 @@ export const Table = ({
                   <tr
                     key={row.id}
                     data-cy={dataCy ? `${dataCy}-${row.id}` : undefined}
+                    ref={
+                      String(row.id) === highlightedRowId
+                        ? highlightedRowRef
+                        : undefined
+                    }
                     onClick={() => {
                       if (isDisabled) return
 
@@ -497,7 +525,11 @@ export const Table = ({
                         ? onRowClick(row.original)
                         : row.toggleSelected()
                     }}
-                    className={row.getIsSelected() ? 'selected' : ''}
+                    className={
+                      row.getIsSelected() || String(row.id) === highlightedRowId
+                        ? 'selected'
+                        : ''
+                    }
                   >
                     {row.getVisibleCells().map((cell) => {
                       const body = (
@@ -664,6 +696,7 @@ Table.propTypes = {
   onRowSelectionChange: PropTypes.func,
   onRowClick: PropTypes.func,
   getRowId: PropTypes.func,
+  highlightedRowId: PropTypes.string,
   onVisibleRowIdsChange: PropTypes.func,
   autoResetPageIndex: PropTypes.bool,
   isMultiRowSelection: PropTypes.bool,

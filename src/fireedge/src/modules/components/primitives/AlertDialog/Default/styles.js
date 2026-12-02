@@ -89,7 +89,7 @@ export const getStyles = ({ theme, sx = {} }) => {
       border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
       borderRadius: `${theme.borderRadius?.['3xl']}px`,
       padding: `${theme.scale[600]}px`,
-      boxShadow: theme.boxShadow.lg,
+      boxShadow: theme.boxShadow.xl,
       gap: 0,
 
       ...rest,

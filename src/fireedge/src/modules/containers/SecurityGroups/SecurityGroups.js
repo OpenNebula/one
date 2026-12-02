@@ -16,12 +16,9 @@
 /* eslint-disable react/prop-types */
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { DetailsDrawer } from '@modules/containers/SecurityGroups/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { securitygroupTable } from '@ModelsModule'
 import { getActionsAvailable, getTotalOfResources } from '@UtilsModule'
 import { SecurityGroup } from '@ResourcesModule'
@@ -34,8 +31,15 @@ import { ReactElement, useMemo, useCallback } from 'react'
  * @returns {ReactElement} Security Groups list and selected row(s)
  */
 export function SecurityGroups() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.SEC_GROUP)
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
+    useFunctionality(listPath)
   const { getResourceView } = useViews()
 
   const availableActions = useMemo(
@@ -43,10 +47,9 @@ export function SecurityGroups() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = securitygroupTable.useData()
@@ -117,6 +120,18 @@ export function SecurityGroups() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedSecurityGroups={linkedResources ?? selectedSecurityGroups}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={securitygroupTable.dataCy}
       resourceName={T.SecurityGroups}
       onRefresh={refresh}
@@ -134,6 +149,7 @@ export function SecurityGroups() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={securitygroupTable.dataCy}
                 columns={securitygroupTable.columns()}
                 data={items}
@@ -153,7 +169,12 @@ export function SecurityGroups() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.securityGroup?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((securityGroup) => {
                   const { ID } = securityGroup
 
@@ -178,13 +199,6 @@ export function SecurityGroups() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedSecurityGroups={selectedSecurityGroups}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

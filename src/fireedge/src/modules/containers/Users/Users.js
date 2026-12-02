@@ -24,11 +24,7 @@ import {
   TitleSlot,
 } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import {
   getUserQuotaUsage,
   getUserState,
@@ -36,6 +32,7 @@ import {
   USER_LIST_COLUMNS,
 } from '@ModelsModule'
 import { DetailsDrawer } from '@modules/containers/Users/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { ReactElement, useCallback, useMemo } from 'react'
 
 /**
@@ -45,18 +42,25 @@ import { ReactElement, useCallback, useMemo } from 'react'
  */
 export function Users() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.USER)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const userViewFilters = getResourceView(RESOURCE_NAMES.USER)?.filters ?? {}
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = userTable.useData()
@@ -166,6 +170,17 @@ export function Users() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedUsers={linkedResources ?? selectedUsers}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={userTable.dataCy}
       resourceName={T.Users}
       onRefresh={refresh}
@@ -183,6 +198,7 @@ export function Users() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={userTable.dataCy}
                 columns={userTable.columns(USER_LIST_COLUMNS)}
                 data={items}
@@ -201,7 +217,12 @@ export function Users() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.resourceId}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((user) => {
                   const {
                     ID,
@@ -232,6 +253,7 @@ export function Users() {
                   return (
                     <Card
                       key={id}
+                      resourceId={id}
                       dataCy={`${userTable.dataCy}-${id}`}
                       isSelected={selectedItems?.includes(id)}
                       onCheck={() =>
@@ -310,12 +332,6 @@ export function Users() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedUsers={selectedUsers}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-      />
     </ResourceContainer>
   )
 }

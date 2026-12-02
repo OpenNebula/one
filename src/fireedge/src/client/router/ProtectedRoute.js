@@ -16,7 +16,8 @@
 import { Redirect, Route, useLocation } from 'react-router-dom'
 
 import { useAuth, useAuthApi } from '@FeaturesModule'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
+import { setPendingDestination } from 'client/router/pendingDestination'
 
 /**
  * Private route.
@@ -30,9 +31,12 @@ const ProtectedRoute = (props) => {
   const { changeExternalRedirect } = useAuthApi()
   const { pathname, search } = useLocation()
 
-  useEffect(() => {
-    !isAuthenticated && changeExternalRedirect(`${pathname}${search}`)
-  }, [])
+  useLayoutEffect(() => {
+    const destination = isAuthenticated ? '' : `${pathname}${search}`
+
+    setPendingDestination(destination)
+    changeExternalRedirect(destination)
+  }, [isAuthenticated, pathname, search])
 
   return isAuthenticated ? <Route {...props} /> : <Redirect to="/" />
 }

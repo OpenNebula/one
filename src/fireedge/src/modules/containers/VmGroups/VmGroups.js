@@ -16,14 +16,11 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { T, TABLE_VIEW_MODE, RESOURCE_NAMES } from '@ConstantsModule'
-import {
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { getActionsAvailable } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VmGroups/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { getVmGroupState, vmgroupTable } from '@ModelsModule'
 import { VmGroup } from '@ResourcesModule'
 
@@ -34,12 +31,19 @@ import { VmGroup } from '@ResourcesModule'
  */
 export function VmGroups() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VM_GROUP)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.VM_GROUP)
 
@@ -48,10 +52,9 @@ export function VmGroups() {
     [resourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vmgroupTable.useData()
@@ -116,6 +119,18 @@ export function VmGroups() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedVmGroups={linkedResources ?? selectedVmGroups}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vmgroupTable.dataCy}
       resourceName={T.VMGroups}
       onRefresh={refresh}
@@ -134,6 +149,7 @@ export function VmGroups() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vmgroupTable.dataCy}
                 columns={vmgroupTable.columns()}
                 data={items}
@@ -153,7 +169,12 @@ export function VmGroups() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map(
                   ({
                     NAME,
@@ -192,13 +213,6 @@ export function VmGroups() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedVmGroups={selectedVmGroups}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

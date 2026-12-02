@@ -53,6 +53,7 @@ export const List = forwardRef(
       isLoading = false,
       skeletonRows = 5,
       getItemId,
+      highlightedItemId,
       onVisibleItemIdsChange,
       ...opts
     },
@@ -92,6 +93,18 @@ export const List = forwardRef(
           .map(({ index }) => getItemId?.(mChildren[index]))
           .filter((id) => id !== undefined && id !== null)
     const visibleItemIdsKey = visibleItemIds.join(',')
+    const highlightedIndex =
+      isLoading || highlightedItemId == null
+        ? -1
+        : mChildren.findIndex(
+            (item) => String(getItemId?.(item)) === highlightedItemId
+          )
+
+    useEffect(() => {
+      if (highlightedIndex < 0) return
+
+      virtualizer.scrollToIndex(highlightedIndex, { align: 'start' })
+    }, [highlightedIndex, highlightedItemId, virtualizer])
 
     useEffect(() => {
       if (!onVisibleItemIdsChange) return
@@ -113,7 +126,9 @@ export const List = forwardRef(
               <Stack
                 direction="row"
                 key={`${listId}-item-${virtualItem.index}`}
-                className="list-item"
+                className={`list-item${
+                  virtualItem.index === highlightedIndex ? ' highlighted' : ''
+                }`}
                 ref={isLoading ? null : virtualizer.measureElement}
                 data-index={virtualItem.index}
                 style={{ transform: `translateY(${virtualItem.start}px)` }}
@@ -149,6 +164,7 @@ List.propTypes = {
   isLoading: PropTypes.bool,
   skeletonRows: PropTypes.number,
   getItemId: PropTypes.func,
+  highlightedItemId: PropTypes.string,
   onVisibleItemIdsChange: PropTypes.func,
 }
 

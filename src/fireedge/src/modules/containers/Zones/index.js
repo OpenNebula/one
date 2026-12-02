@@ -16,10 +16,11 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 
-import { T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import { ZoneAPI, useFunctionalityApi, useFunctionality } from '@FeaturesModule'
+import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
+import { ZoneAPI, useFunctionality } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { DetailsDrawer } from '@modules/containers/Zones/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { Zone } from '@ResourcesModule'
 import { getZoneEndpoint, getZoneState, zoneTable } from '@ModelsModule'
 
@@ -29,13 +30,19 @@ import { getZoneEndpoint, getZoneState, zoneTable } from '@ModelsModule'
  * @returns {ReactElement} Zones list
  */
 export function Zones() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.ZONE)
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
-
-  const { setSelectedItems } = useFunctionalityApi()
+    useFunctionality(listPath)
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refreshZones,
   } = ZoneAPI.useGetZonesQuery()
@@ -92,6 +99,17 @@ export function Zones() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedZones={linkedResources ?? selectedZones}
+          {...drawerProps}
+          handleClose={() => setSelectedItems([])}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={zoneTable.dataCy}
       resourceName={T.Zones}
       onRefresh={refreshZones}
@@ -108,6 +126,7 @@ export function Zones() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={zoneTable.dataCy}
                 columns={zoneTable.columns()}
                 data={items}
@@ -125,7 +144,12 @@ export function Zones() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.zone?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((zone) => {
                   const id = String(zone.ID)
 
@@ -151,13 +175,6 @@ export function Zones() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedZones={selectedZones}
-        handleClose={() => setSelectedItems([])}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-      />
     </ResourceContainer>
   )
 }

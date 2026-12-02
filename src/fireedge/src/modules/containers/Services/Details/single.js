@@ -23,11 +23,11 @@ import {
   SummarySlot,
   StatusTag,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { useDispatch } from 'react-redux'
 import { Cancel, RefreshCircular, RefreshDouble, Trash } from 'iconoir-react'
 import {
@@ -58,10 +58,14 @@ import { Service } from '@ResourcesModule'
  * @param {object} root0.selectedService - Selected Service
  * @param {Function} root0.handleClose - Handle close
  * @param {object} root0.viewConfig - View config
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedService = {},
   handleClose,
   viewConfig = {},
@@ -75,10 +79,9 @@ export const SingleView = ({
     data: detailedService = {},
     refetch: refreshService,
     isFetching: isRefreshingService,
-  } = ServiceAPI.useGetServiceQuery(
-    { id: serviceId },
-    { skip: !isOpen || !serviceId }
-  )
+  } = ServiceAPI.useGetServiceQuery(linkedDetail?.args ?? { id: serviceId }, {
+    skip: !isOpen || !serviceId,
+  })
   const service = detailedService?.ID ? detailedService : selectedService
 
   const handleRefresh = async () => {
@@ -257,6 +260,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -288,7 +292,10 @@ export const SingleView = ({
                     isDisabled={isActionsDisabled}
                   />
                 )}
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.SERVICE}
+                  id={service?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -366,6 +373,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedService: PropTypes.object,
   handleClose: PropTypes.func,
   viewConfig: PropTypes.object,

@@ -16,11 +16,11 @@
 /* eslint-disable react/prop-types */
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { DetailsDrawer } from '@modules/containers/Backups/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { RESOURCE_NAMES, TABLE_VIEW_MODE, T } from '@ConstantsModule'
 import {
   ImageAPI,
   useFunctionality,
-  useFunctionalityApi,
   useGeneral,
   useViews,
 } from '@FeaturesModule'
@@ -40,6 +40,13 @@ import { Backups as BackupsResource } from '@ResourcesModule'
  * @returns {ReactElement} Backups list and selected row(s)
  */
 export function Backups() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.BACKUP)
   const { zone } = useGeneral()
   const {
     searchExpression,
@@ -47,7 +54,7 @@ export function Backups() {
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
 
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.BACKUP)
@@ -56,10 +63,9 @@ export function Backups() {
     [resourceView?.actions]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = ImageAPI.useGetBackupsQuery({ zone })
@@ -141,6 +147,18 @@ export function Backups() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedData={linkedResources ?? selectedData}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          availableActions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       resourceName={T.Backups}
       onRefresh={refresh}
       isRefreshing={isRefreshing}
@@ -158,6 +176,7 @@ export function Backups() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 columns={imageTable.columns()}
                 data={items}
                 isLoading={isRefreshing}
@@ -176,7 +195,12 @@ export function Backups() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.data?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((backup) => (
                   <BackupsResource.Card
                     key={backup?.ID}
@@ -196,13 +220,6 @@ export function Backups() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedData={selectedData}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        availableActions={availableActions}
-      />
     </ResourceContainer>
   )
 }

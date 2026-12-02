@@ -24,12 +24,12 @@ import {
   SummarySlot,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { getHostState, getLabelTags } from '@ModelsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   Cancel,
   CloudError,
@@ -74,10 +74,14 @@ const clusterDialogSizeProps = {
  * @param {boolean} root0.isOpen - Is isOpen
  * @param {object} root0.selectedHost - Selected Host
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedHost = {},
   handleClose,
 }) => {
@@ -89,12 +93,14 @@ export const SingleView = ({
 
   const {
     data: refreshedHost = {},
-    isFetching,
-    refetch: refreshHost,
+    isFetching: isFetchingHost,
+    refetch: refetchHost,
   } = HostAPI.useGetHostQuery(
     { id: selectedHost?.ID },
-    { skip: selectedHost?.ID === undefined }
+    { skip: selectedHost?.ID === undefined || Boolean(linkedDetail) }
   )
+  const isFetching = linkedDetail?.isFetching ?? isFetchingHost
+  const refreshHost = linkedDetail?.refetch ?? refetchHost
 
   const [rename, { isLoading: isRenaming }] = HostAPI.useRenameHostMutation()
   const [enableHost, { isLoading: isEnabling }] =
@@ -110,7 +116,7 @@ export const SingleView = ({
     ClusterAPI.useAddHostToClusterMutation()
 
   const host =
-    String(refreshedHost?.ID) === String(selectedHost?.ID)
+    !linkedDetail && String(refreshedHost?.ID) === String(selectedHost?.ID)
       ? refreshedHost
       : selectedHost
   const { CLUSTER, ID, IM_MAD, VM_MAD } = host
@@ -384,6 +390,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -416,7 +423,13 @@ export const SingleView = ({
                     buttons={statusButtons}
                   />
                 )}
-                <ToggleGroup size="medium" options={toggleOptions} />
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.HOST}
+                  id={ID}
+                  isOpen={isOpen}
+                  size="medium"
+                  options={toggleOptions}
+                />
               </Box>
             ),
           },
@@ -467,6 +480,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedHost: PropTypes.object,
   handleClose: PropTypes.func,
 }

@@ -73,8 +73,7 @@ export const getStyles = ({ theme, stack = {} }) => {
       borderLeft: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
       bgcolor: 'surface.primary',
       pointerEvents: stack?.hasStack && !stack?.isActive ? 'none' : 'auto',
-      boxShadow:
-        '-119px 0 33px 0 rgba(0, 0, 0, 0.00), -76px 0 30px 0 rgba(0, 0, 0, 0.01), -43px 0 26px 0 rgba(0, 0, 0, 0.02), -19px 0 19px 0 rgba(0, 0, 0, 0.03), -5px 0 10px 0 rgba(0, 0, 0, 0.04)',
+      boxShadow: theme.boxShadow['2xl'],
     },
 
     '& .detailsdrawer-paper--background': {

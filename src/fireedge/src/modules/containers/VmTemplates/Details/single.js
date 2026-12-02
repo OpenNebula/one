@@ -20,7 +20,6 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
   ButtonGroup,
   ResourceActionConfirmation,
   Tag,
@@ -44,6 +43,7 @@ import {
 } from '@ConstantsModule'
 import { Box, useTheme } from '@mui/material'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshDouble,
   Edit,
@@ -64,10 +64,14 @@ import { VmTemplateAPI, useModalsApi } from '@FeaturesModule'
  * @param {object} root0.selectedTemplate - Selected VM template
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedTemplate = {},
   handleClose,
   actions,
@@ -77,6 +81,8 @@ export const SingleView = ({
   const { showModal } = useModalsApi()
   const [refreshTemplate, { isFetching: isRefreshingTemplate }] =
     VmTemplateAPI.useLazyGetTemplateQuery()
+  const refreshDetails = () =>
+    linkedDetail?.refetch() ?? refreshTemplate({ id: selectedTemplate?.ID })
 
   const [rename, { isLoading: isRenaming }] =
     VmTemplateAPI.useRenameTemplateMutation()
@@ -169,7 +175,7 @@ export const SingleView = ({
       },
       onSubmit: async () => {
         await lock({ id: selectedTemplate?.ID })
-        await refreshTemplate({ id: selectedTemplate?.ID })
+        await refreshDetails()
       },
     })
 
@@ -190,7 +196,7 @@ export const SingleView = ({
       },
       onSubmit: async () => {
         await unlock({ id: selectedTemplate?.ID })
-        await refreshTemplate({ id: selectedTemplate?.ID })
+        await refreshDetails()
       },
     })
 
@@ -207,12 +213,12 @@ export const SingleView = ({
 
   const handleChangePermission = async (newPermission) => {
     await changePermissions({ id: selectedTemplate?.ID, ...newPermission })
-    await refreshTemplate({ id: selectedTemplate?.ID })
+    await refreshDetails()
   }
 
   const handleChangeOwnership = async (newOwnership) => {
     await changeOwnership({ id: selectedTemplate?.ID, ...newOwnership })
-    await refreshTemplate({ id: selectedTemplate?.ID })
+    await refreshDetails()
   }
 
   const isActionsDisabled =
@@ -222,6 +228,7 @@ export const SingleView = ({
     isRenaming ||
     isRemoving ||
     isRefreshingTemplate ||
+    linkedDetail?.isFetching ||
     isChangingOwnership ||
     isChangingPermissions
 
@@ -230,6 +237,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -283,7 +291,10 @@ export const SingleView = ({
                     },
                   ]}
                 />
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VM_TEMPLATE}
+                  id={selectedTemplate?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -334,8 +345,7 @@ export const SingleView = ({
                       },
                       {
                         startIcon: <RefreshDouble width="16px" height="16px" />,
-                        onClick: () =>
-                          refreshTemplate({ id: selectedTemplate?.ID }),
+                        onClick: refreshDetails,
                         value: 'refresh',
                         'data-cy': 'action-refresh',
                         tooltip: T.Refresh,
@@ -442,6 +452,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedTemplate: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

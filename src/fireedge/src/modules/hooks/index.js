@@ -14,6 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import useClipboard, { CLIPBOARD_STATUS } from '@modules/hooks/useClipboard'
+import useCopyResourceLink from '@modules/hooks/useCopyResourceLink'
 import useDialog from '@modules/hooks/useDialog'
 import useFetch from '@modules/hooks/useFetch'
 import useFetchAll from '@modules/hooks/useFetchAll'
@@ -29,6 +30,7 @@ import { useVmExec } from '@modules/hooks/useVmExec'
 export {
   CLIPBOARD_STATUS,
   useClipboard,
+  useCopyResourceLink,
   useDialog,
   useFetch,
   useFetchAll,

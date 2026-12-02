@@ -32,6 +32,9 @@ import {
   USER_INPUT_TYPES,
   UserInputObject,
   IMAGE_TYPES,
+  IMAGE_TYPES_FOR_FILES,
+  IMAGE_TYPES_FOR_BACKUPS,
+  RESOURCE_NAMES,
 } from '@ConstantsModule'
 
 /**
@@ -766,6 +769,19 @@ export const getErrorMessage = (resource) => {
  */
 export const getImageType = ({ TYPE } = {}) =>
   isNaN(+TYPE) ? TYPE : IMAGE_TYPES[+TYPE]
+
+/**
+ * @param {Image} image - Image returned by the API
+ * @returns {string} Resource collection that contains the image
+ */
+export const getImageResourceName = (image) => {
+  const type = getImageType(image)
+
+  if (IMAGE_TYPES_FOR_FILES.includes(type)) return RESOURCE_NAMES.FILE
+  if (IMAGE_TYPES_FOR_BACKUPS.includes(type)) return RESOURCE_NAMES.BACKUP
+
+  return RESOURCE_NAMES.IMAGE
+}
 
 /**
  * Returns the display name of an image type.

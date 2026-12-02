@@ -23,14 +23,15 @@ import {
   Table,
   TitleSlot,
 } from '@ComponentsModule'
-import { T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import { useFunctionality, useFunctionalityApi } from '@FeaturesModule'
+import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
+import { useFunctionality } from '@FeaturesModule'
 import {
   getGroupQuotaUsage,
   GROUP_LIST_COLUMNS,
   groupTable,
 } from '@ModelsModule'
 import { DetailsDrawer } from '@modules/containers/Groups/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { getTotalOfResources } from '@UtilsModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 
@@ -40,12 +41,19 @@ import { ReactElement, useCallback, useMemo } from 'react'
  * @returns {ReactElement} Groups list
  */
 export function Groups() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.GROUP)
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+    useFunctionality(listPath)
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = groupTable.useData()
@@ -132,6 +140,17 @@ export function Groups() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedGroups={linkedResources ?? selectedGroups}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={groupTable.dataCy}
       resourceName={T.Groups}
       onRefresh={refresh}
@@ -148,6 +167,7 @@ export function Groups() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={groupTable.dataCy}
                 columns={groupTable.columns(GROUP_LIST_COLUMNS)}
                 data={items}
@@ -166,7 +186,12 @@ export function Groups() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.resourceId}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((group) => {
                   const {
                     ID,
@@ -196,6 +221,7 @@ export function Groups() {
                   return (
                     <Card
                       key={id}
+                      resourceId={id}
                       dataCy={`${groupTable.dataCy}-${id}`}
                       isSelected={selectedItems?.includes(id)}
                       onCheck={() =>
@@ -268,12 +294,6 @@ export function Groups() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedGroups={selectedGroups}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-      />
     </ResourceContainer>
   )
 }

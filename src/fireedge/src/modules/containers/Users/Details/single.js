@@ -18,18 +18,18 @@ import {
   DetailsDrawer,
   InfoSlot,
   ResourceActionConfirmation,
-  ToggleGroup,
   TabSlot,
   ButtonGroup,
 } from '@ComponentsModule'
 
-import { T, USER_ACTIONS } from '@ConstantsModule'
+import { RESOURCE_NAMES, T, USER_ACTIONS } from '@ConstantsModule'
 import { UserAPI, useModalsApi } from '@FeaturesModule'
 import { getUserState } from '@ModelsModule'
 import { User } from '@ResourcesModule'
 import { Box, useTheme } from '@mui/material'
 import { Cancel, RefreshDouble, OffTag, OnTag, Trash } from 'iconoir-react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Component } from 'react'
 
 /**
@@ -37,23 +37,29 @@ import { Component } from 'react'
  * @param {boolean} root0.isOpen - Is isOpen
  * @param {object} root0.selectedUser - Selected User
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedUser = {},
   handleClose,
 }) => {
   const { palette } = useTheme()
   const { showModal } = useModalsApi()
-  const [refreshUser, { data: refreshedUser = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedUser = {}, isFetching }] =
     UserAPI.useLazyGetUserQuery()
+  const refreshUser = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [enable, { isLoading: isEnabling }] = UserAPI.useEnableUserMutation()
   const [disable, { isLoading: isDisabling }] = UserAPI.useDisableUserMutation()
   const [remove, { isLoading: isRemoving }] = UserAPI.useRemoveUserMutation()
 
   const user =
-    String(refreshedUser?.ID) === String(selectedUser?.ID)
+    !linkedDetail && String(refreshedUser?.ID) === String(selectedUser?.ID)
       ? refreshedUser
       : selectedUser
   const { ID, NAME, GNAME, AUTH_DRIVER } = user
@@ -134,6 +140,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -171,7 +178,10 @@ export const SingleView = ({
                     },
                   ]}
                 />
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.USER}
+                  id={ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -233,6 +243,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedUser: PropTypes.object,
   handleClose: PropTypes.func,
 }

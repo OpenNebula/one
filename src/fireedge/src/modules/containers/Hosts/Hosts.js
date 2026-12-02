@@ -16,17 +16,13 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useGeneral,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useGeneral, useViews } from '@FeaturesModule'
 import { getAllocatedInfo, getHostState, hostTable } from '@ModelsModule'
 import { Host } from '@ResourcesModule'
 import { getTotalOfResources } from '@UtilsModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { DetailsDrawer } from '@modules/containers/Hosts/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 
 /**
  * Displays a list of Hosts.
@@ -34,6 +30,13 @@ import { DetailsDrawer } from '@modules/containers/Hosts/Details'
  * @returns {ReactElement} Hosts list
  */
 export function Hosts() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.HOST)
   // Get hooks
   const {
     searchExpression,
@@ -41,15 +44,15 @@ export function Hosts() {
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { zone } = useGeneral()
   const { getResourceView } = useViews()
   const resourceViewFilters = getResourceView(RESOURCE_NAMES.HOST)?.filters
-  const { setSelectedItems } = useFunctionalityApi()
 
   // Get hosts pool
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refreshHosts,
   } = hostTable.useData({ zone })
@@ -148,6 +151,17 @@ export function Hosts() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedHosts={linkedResources ?? selectedHosts}
+          {...drawerProps}
+          handleClose={() => setSelectedItems([])}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={hostTable.dataCy}
       resourceName={T.Hosts}
       onRefresh={refreshHosts}
@@ -166,6 +180,7 @@ export function Hosts() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={hostTable.dataCy}
                 columns={hostTable.columns()}
                 data={items}
@@ -185,7 +200,12 @@ export function Hosts() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.host?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((host) => (
                   <Host.Card
                     key={host?.ID}
@@ -208,12 +228,6 @@ export function Hosts() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedHosts={selectedHosts}
-        handleClose={() => setSelectedItems([])}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-      />
     </ResourceContainer>
   )
 }

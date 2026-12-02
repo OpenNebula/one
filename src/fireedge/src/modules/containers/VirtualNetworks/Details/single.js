@@ -24,11 +24,11 @@ import {
   StatusTag,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   AddSquare,
   Cancel,
@@ -74,10 +74,14 @@ const templateToAttributes = (template = {}) =>
  * @param {object} root0.selectedVNet - Selected Virtual Network
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedVNet = {},
   handleClose,
   actions = [],
@@ -93,16 +97,15 @@ export const SingleView = ({
 
   // API
   const { data: fetchedVNet = {}, isFetching: isLoadingVNet } =
-    VnAPI.useGetVNetworkQuery(
-      { id: selectedVNet?.ID },
-      {
-        skip: !selectedVNet?.ID,
-        refetchOnMountOrArgChange: true,
-      }
-    )
+    VnAPI.useGetVNetworkQuery(linkedDetail?.args ?? { id: selectedVNet?.ID }, {
+      skip: !selectedVNet?.ID,
+      refetchOnMountOrArgChange: !linkedDetail,
+    })
 
-  const [refreshVNet, { isFetching: isRefreshingVNet }] =
+  const [fetchDetail, { isFetching: isRefreshingVNet }] =
     VnAPI.useLazyGetVNetworkQuery()
+  const refreshVNet = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] = VnAPI.useRenameVNetMutation()
   const [changeOwnership, { isLoading: isChangingOwnership }] =
     VnAPI.useChangeVNetOwnershipMutation()
@@ -295,6 +298,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -341,7 +345,10 @@ export const SingleView = ({
                     ].filter(Boolean)}
                   />
                 )}
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VNET}
+                  id={vnet?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -472,6 +479,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedVNet: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

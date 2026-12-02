@@ -77,14 +77,22 @@ const vmGroupApi = oneApi.injectEndpoints({
        * @param {object} params - Request params
        * @param {string|number} params.id - VM group id
        * @param {boolean} [params.decrypt] - Optional flag to decrypt contained secrets, valid only for admin
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {object} Get VM group identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.VM_GROUP_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(data?.VM_GROUP ?? {}, RESOURCE_NAMES.VM_GROUP, meta),

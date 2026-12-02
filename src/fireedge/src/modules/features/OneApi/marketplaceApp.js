@@ -93,14 +93,22 @@ const marketAppApi = oneApi.injectEndpoints({
        *
        * @param {object} params - Request parameters
        * @param {string} params.id - Marketplace apps id
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {MarketplaceApp} Get marketplace app identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.MARKETAPP_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(
@@ -110,7 +118,12 @@ const marketAppApi = oneApi.injectEndpoints({
         ),
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: APP, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

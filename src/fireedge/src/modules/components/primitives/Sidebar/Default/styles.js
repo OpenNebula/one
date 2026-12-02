@@ -506,7 +506,7 @@ export const getStyles = ({ theme, isOpen }) => {
 
       '#sidebar-role-menu': {
         zIndex: theme.zIndex.drawer + 1,
-        boxShadow: theme.boxShadow.lg,
+        boxShadow: theme.boxShadow.md,
 
         '& .popup': {
           '& .panel': {

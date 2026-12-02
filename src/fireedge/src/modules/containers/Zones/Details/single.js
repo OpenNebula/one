@@ -20,13 +20,13 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
   StatusTag,
 } from '@ComponentsModule'
 
 import { Box } from '@mui/material'
 import { Component } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Cancel, RefreshDouble } from 'iconoir-react'
 import { RESOURCE_NAMES, T } from '@ConstantsModule'
 import { ZoneAPI } from '@FeaturesModule'
@@ -38,22 +38,28 @@ import { Zone } from '@ResourcesModule'
  * @param {boolean} root0.isOpen - Is isOpen
  * @param {object} root0.selectedZone - Selected Zone
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedZone = {},
   handleClose,
 }) => {
   const [
-    refreshZone,
+    fetchDetail,
     { data: refreshedZone = {}, isFetching: isRefreshingZone },
   ] = ZoneAPI.useLazyGetZoneQuery()
+  const refreshZone = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
 
   const [rename, { isLoading: isRenaming }] = ZoneAPI.useRenameZoneMutation()
 
   const zone =
-    String(refreshedZone?.ID) === String(selectedZone?.ID)
+    !linkedDetail && String(refreshedZone?.ID) === String(selectedZone?.ID)
       ? refreshedZone
       : selectedZone
 
@@ -70,6 +76,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -89,7 +96,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.ZONE}
+                  id={zone?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -154,6 +164,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedZone: PropTypes.object,
   handleClose: PropTypes.func,
 }

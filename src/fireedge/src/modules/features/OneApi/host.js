@@ -108,14 +108,22 @@ const hostApi = oneApi.injectEndpoints({
        *
        * @param {object} params - Request params
        * @param {string} params.id - Host id
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {Host} Get host identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.HOST_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) => {
         if (!data?.HOST) {
@@ -177,7 +185,12 @@ const hostApi = oneApi.injectEndpoints({
       },
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: HOST, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

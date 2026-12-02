@@ -174,7 +174,7 @@ const PopUpDialog = ({ open, handleClose }) => {
                 alignItems: 'center',
                 padding: '8px',
                 borderRadius: '10px',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                boxShadow: (theme) => theme.boxShadow.sm,
               }}
             >
               <CardContent sx={{ flexGrow: 1, padding: '8px !important' }}>

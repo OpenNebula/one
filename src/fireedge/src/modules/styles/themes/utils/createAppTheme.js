@@ -80,7 +80,7 @@ export const createAppTheme = (scheme = SCHEMES.LIGHT) => {
     },
     borderRadius,
     borderWidth,
-    boxShadow,
+    boxShadow: boxShadow[nScheme] ?? boxShadow.light,
     breakpoints: {
       values: breakpoints.width,
     },

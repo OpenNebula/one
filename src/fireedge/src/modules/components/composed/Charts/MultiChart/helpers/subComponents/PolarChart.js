@@ -109,10 +109,10 @@ export const PolarTooltip = ({ active, payload }) => {
     return (
       <Box>
         <Paper
-          elevation={3}
           sx={{
             padding: 1,
             maxWidth: 200,
+            boxShadow: (theme) => theme.boxShadow.lg,
           }}
         >
           <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>

@@ -19,13 +19,19 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Component } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Box } from '@mui/material'
 import { Cancel, RefreshDouble } from 'iconoir-react'
-import { SEVERITIES, T, Ticket, TICKET_FIELDS } from '@ConstantsModule'
+import {
+  RESOURCE_NAMES,
+  SEVERITIES,
+  T,
+  Ticket,
+  TICKET_FIELDS,
+} from '@ConstantsModule'
 import { Support as SupportResource } from '@ResourcesModule'
 import { SupportAPI } from '@FeaturesModule'
 import { getSupportState } from '@ModelsModule'
@@ -51,18 +57,24 @@ const getTicketSeverity = (ticket = {}) => {
  * @param {Function} root0.handleSelect - Handle select
  * @param {Function} root0.handleDeselect - Handle deselect
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single support ticket details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedTicket = {},
   handleClose,
   handleSelect,
   handleDeselect,
   actions = [],
 }) => {
-  const [refreshTickets, { isFetching: isRefreshingTickets }] =
+  const [fetchDetail, { isFetching: isRefreshingTickets }] =
     SupportAPI.useLazyGetTicketsQuery()
+  const refreshTickets = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
 
   const { id, subject, created_at: createdAt } = selectedTicket
   const {
@@ -99,6 +111,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -108,7 +121,10 @@ export const SingleView = ({
             labels: [[T.Created, createdLabel]],
             Toolbar: () => (
               <Box sx={TOOLBAR_STYLES}>
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.SUPPORT}
+                  id={id}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -164,6 +180,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedTicket: PropTypes.object,
   handleClose: PropTypes.func,
   handleSelect: PropTypes.func,

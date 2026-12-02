@@ -15,5 +15,20 @@
  * ------------------------------------------------------------------------- */
 
 export const boxShadow = {
-  lg: '0 4px 6px -4px rgba(0, 0, 0, 0.10), 0 10px 15px -13px rgba(0, 0, 0, 0.10)',
+  light: {
+    sm: '0 1px 2px -5px rgba(0, 0, 0, 0.05)',
+    md: '0 4px 10px -4px rgba(0, 0, 0, 0.09), 0 2px 4px -16px rgba(0, 0, 0, 0.10)',
+    lg: '0 4px 6px -4px rgba(0, 0, 0, 0.10), 0 10px 15px -13px rgba(0, 0, 0, 0.10)',
+    xl: '0 6px 14px -6px rgba(0, 0, 0, 0.12), 0 10px 32px -4px rgba(0, 0, 0, 0.10)',
+    '2xl':
+      '0 8px 22px -6px rgba(0, 0, 0, 0.12), 0 14px 64px -4px rgba(0, 0, 0, 0.12)',
+  },
+  dark: {
+    sm: '0 1px 2px -5px rgba(0, 0, 0, 0.15)',
+    md: '0 4px 10px -4px rgba(0, 0, 0, 0.22), 0 2px 4px -16px rgba(0, 0, 0, 0.24)',
+    lg: '0 4px 6px -4px rgba(0, 0, 0, 0.24), 0 10px 15px -13px rgba(0, 0, 0, 0.24)',
+    xl: '0 6px 14px -6px rgba(0, 0, 0, 0.32), 0 10px 32px -4px rgba(0, 0, 0, 0.28)',
+    '2xl':
+      '0 8px 22px -6px rgba(0, 0, 0, 0.36), 0 14px 64px -4px rgba(0, 0, 0, 0.32)',
+  },
 }

@@ -14,6 +14,7 @@
       Component: CreateDatastore
     - title: Datastore
       path: /datastore/:id
+      listPath: /datastore
       Component: DatastoreDetail
     - title: Images
       path: /image
@@ -23,6 +24,10 @@
     - title: Create Image
       path: /image/create
       Component: CreateImage
+    - title: Image
+      path: /image/:id
+      listPath: /image
+      Component: Images
     - title: Files
       path: /file
       sidebar: true
@@ -31,6 +36,10 @@
     - title: Create File
       path: /file/create
       Component: CreateFile
+    - title: File
+      path: /file/:id
+      listPath: /file
+      Component: Files
     - title: Backups
       path: /backup
       sidebar: true
@@ -38,6 +47,7 @@
       Component: Backups
     - title: Backup
       path: /backup/:id
+      listPath: /backup
       Component: BackupDetail
     - title: Marketplaces
       path: /marketplace
@@ -49,6 +59,7 @@
       Component: CreateMarketplace
     - title: Marketplace
       path: /marketplace/:id
+      listPath: /marketplace
       Component: MarketplaceDetail
     - title: Apps
       path: /marketplace-app
@@ -60,6 +71,7 @@
       Component: CreateMarketplaceApp
     - title: App
       path: /marketplace-app/:id
+      listPath: /marketplace-app
       Component: MarketplaceAppDetail
     - title: Create BackupJob
       path: /backupjobs/create
@@ -71,4 +83,5 @@
       Component: BackupJobs
     - title: BackupJob
       path: /backupjobs/:id
+      listPath: /backupjobs
       Component: BackupJobDetail

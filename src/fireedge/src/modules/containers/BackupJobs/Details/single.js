@@ -22,12 +22,12 @@ import {
   ResourceActionConfirmation,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { unset } from 'lodash'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   Cancel as CancelIcon,
   Lock,
@@ -53,10 +53,14 @@ import {
  * @param {object} root0.selectedData - Selected BackupJob
  * @param {object} root0.availableActions - Available actions
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedData = {},
   handleClose,
   availableActions = {},
@@ -64,8 +68,9 @@ export const SingleView = ({
   const { palette } = useTheme()
   const { showModal } = useModalsApi()
 
-  const [refresh, { data: refreshedData = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedData = {}, isFetching }] =
     BackupJobAPI.useLazyGetBackupJobQuery()
+  const refresh = (...args) => linkedDetail?.refetch() ?? fetchDetail(...args)
   const [lock, { isLoading: isLocking }] =
     BackupJobAPI.useLockBackupJobMutation()
   const [unlock, { isLoading: isUnlocking }] =
@@ -86,7 +91,7 @@ export const SingleView = ({
     BackupJobAPI.useChangeBackupJobOwnershipMutation()
 
   const data =
-    String(refreshedData?.ID) === String(selectedData?.ID)
+    !linkedDetail && String(refreshedData?.ID) === String(selectedData?.ID)
       ? refreshedData
       : selectedData
   const { ID, LAST_BACKUP_TIME, PRIORITY, TEMPLATE } = data
@@ -363,6 +368,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -400,7 +406,13 @@ export const SingleView = ({
                     buttons={lockButtons}
                   />
                 )}
-                <ToggleGroup size="medium" options={toggleOptions} />
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.BACKUPJOBS}
+                  id={ID}
+                  isOpen={isOpen}
+                  size="medium"
+                  options={toggleOptions}
+                />
               </Box>
             ),
           },
@@ -446,6 +458,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedData: PropTypes.object,
   availableActions: PropTypes.object,
   handleClose: PropTypes.func,

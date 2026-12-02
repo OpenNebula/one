@@ -26,6 +26,10 @@ const httpCodes = {
     id: 401,
     message: 'Unauthorized',
   },
+  forbidden: {
+    id: 403,
+    message: 'Forbidden',
+  },
   notFound: {
     id: 404,
     message: 'Not Found',
@@ -78,16 +82,13 @@ http.interceptors.request.use((config) => ({
     Object.values(httpCodes).some(({ id }) => id === status),
 }))
 
-http.interceptors.response.use(
-  (response) => {
-    if (response?.data && response?.status < httpCodes.badRequest.id) {
-      return typeof response === 'string' ? response.data.json() : response.data
-    }
+http.interceptors.response.use((response) => {
+  if (response?.data && response?.status < httpCodes.badRequest.id) {
+    return response.data
+  }
 
-    return Promise.reject(response)
-  },
-  (error) => error
-)
+  return Promise.reject(response)
+})
 
 const RestClient = {
   /**

@@ -14,6 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import { Actions, Commands } from 'server/utils/constants/commands/template'
+import { isSameId } from '@UtilsModule'
 
 import { oneApi } from '@modules/features/OneApi/oneApi'
 import {
@@ -52,18 +53,27 @@ const vmTemplateApi = oneApi.injectEndpoints({
       /**
        * Retrieves information for all or part of the Resources in the pool.
        *
-       * @param {object} params - Request params
-       * @param {FilterFlag} [params.filter] - Filter flag
-       * @param {number} [params.start] - Range start ID
-       * @param {number} [params.end] - Range end ID
+       * @param {object} [args] - Request params
+       * @param {FilterFlag} [args.filter] - Filter flag
+       * @param {number} [args.start] - Range start ID
+       * @param {number} [args.end] - Range end ID
+       * @param {number} [args.zone] - Zone to query
+       * @param {boolean} [args.showNotification] - Whether to display request errors
        * @returns {VmTemplate[]} List of VM Templates
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: (args) => {
+        const { zone, showNotification = true, ...params } = args ?? {}
         const name = Actions.TEMPLATE_POOL_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(
@@ -93,45 +103,71 @@ const vmTemplateApi = oneApi.injectEndpoints({
        * @param {boolean} params.extended - True to include extended information
        * @param {boolean} [params.decrypt] - True to decrypt contained secrets (only admin)
        * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {boolean} [params.syncPool] - Whether to update the cached template list
+       * @param {number} [params.zone] - Zone to query
        * @returns {VmTemplate} Get template identified by id
        * @throws Fails when response isn't code 200
        */
-      query: ({ showNotification = true, ...params }) => {
+      query: ({ showNotification = true, zone, ...params }) => {
         const name = Actions.TEMPLATE_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true, showNotification }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
-      transformResponse: (data, meta) =>
-        withResourceLabels(
-          data?.VMTEMPLATE ?? {},
-          RESOURCE_NAMES.VM_TEMPLATE,
-          meta
-        ),
+      transformResponse: (data, meta) => {
+        const template = data?.VMTEMPLATE ?? {}
+        const resource =
+          template.TEMPLATE?.VROUTER === 'YES'
+            ? RESOURCE_NAMES.VROUTER_TEMPLATE
+            : RESOURCE_NAMES.VM_TEMPLATE
+
+        return withResourceLabels(template, resource, meta)
+      },
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: TEMPLATE, id }]),
-      async onQueryStarted({ id, extended }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        args,
+        { dispatch, getState, queryFulfilled, requestId }
+      ) {
+        const { id, extended, syncPool = true, zone: requestedZone } = args
+        if (!syncPool) return
+        const zone = requestedZone ?? getState().general?.zone
+        const isCurrentRequest = () =>
+          vmTemplateApi.endpoints.getTemplate.select(args)(getState())
+            .requestId === requestId
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
+          if (!isCurrentRequest() || !isSameId(resourceFromQuery?.ID, id))
+            return
 
-          dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updateResourceOnPool({ id, resourceFromQuery })
-            )
+          updateTemplatePools(
+            dispatch,
+            getState,
+            zone,
+            updateResourceOnPool({ id, resourceFromQuery })
           )
-        } catch {
-          // Extended information can fail when a referenced image is inaccessible.
-          if (extended) return
+        } catch (result) {
+          const status = result?.error?.status
+          // A temporary error or an inaccessible referenced image does not change the pool.
+          if (
+            extended ||
+            (status !== 403 && status !== 404) ||
+            !isCurrentRequest()
+          )
+            return
 
-          // if the query fails, we want to remove the resource from the pool
-          dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              removeResourceOnPool({ id })
-            )
+          updateTemplatePools(
+            dispatch,
+            getState,
+            zone,
+            removeResourceOnPool({ id })
           )
         }
       },
@@ -234,7 +270,7 @@ const vmTemplateApi = oneApi.injectEndpoints({
         return { params, command }
       },
       invalidatesTags: (_, __, { id }) => [{ type: TEMPLATE, id }],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, { dispatch, getState, queryFulfilled }) {
         try {
           const patchVmTemplate = dispatch(
             vmTemplateApi.util.updateQueryData(
@@ -244,12 +280,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updateTemplateOnResource(params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            updateTemplateOnResource(params)
           )
 
           queryFulfilled.catch(() => {
@@ -286,7 +321,7 @@ const vmTemplateApi = oneApi.injectEndpoints({
         return { params, command }
       },
       invalidatesTags: (_, __, { id }) => [{ type: TEMPLATE, id }],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, { dispatch, getState, queryFulfilled }) {
         try {
           const patchVmTemplate = dispatch(
             vmTemplateApi.util.updateQueryData(
@@ -296,12 +331,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updatePermissionOnResource(params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            updatePermissionOnResource(params)
           )
 
           queryFulfilled.catch(() => {
@@ -340,12 +374,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updateOwnershipOnResource(getState(), params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            updateOwnershipOnResource(getState(), params)
           )
 
           queryFulfilled.catch(() => {
@@ -372,7 +405,7 @@ const vmTemplateApi = oneApi.injectEndpoints({
         return { params, command }
       },
       invalidatesTags: (_, __, { id }) => [{ type: TEMPLATE, id }],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, { dispatch, getState, queryFulfilled }) {
         try {
           const patchVmTemplate = dispatch(
             vmTemplateApi.util.updateQueryData(
@@ -382,12 +415,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updateNameOnResource(params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            updateNameOnResource(params)
           )
 
           queryFulfilled.catch(() => {
@@ -415,7 +447,7 @@ const vmTemplateApi = oneApi.injectEndpoints({
         return { params, command }
       },
       invalidatesTags: (_, __, { id }) => [{ type: TEMPLATE, id }],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, { dispatch, getState, queryFulfilled }) {
         try {
           const patchVmTemplate = dispatch(
             vmTemplateApi.util.updateQueryData(
@@ -425,12 +457,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              updateLockLevelOnResource(params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            updateLockLevelOnResource(params)
           )
 
           queryFulfilled.catch(() => {
@@ -456,7 +487,7 @@ const vmTemplateApi = oneApi.injectEndpoints({
         return { params, command }
       },
       invalidatesTags: (_, __, { id }) => [{ type: TEMPLATE, id }],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, { dispatch, getState, queryFulfilled }) {
         try {
           const patchVmTemplate = dispatch(
             vmTemplateApi.util.updateQueryData(
@@ -466,12 +497,11 @@ const vmTemplateApi = oneApi.injectEndpoints({
             )
           )
 
-          const patchVmTemplates = dispatch(
-            vmTemplateApi.util.updateQueryData(
-              'getTemplates',
-              undefined,
-              removeLockLevelOnResource(params)
-            )
+          const patchVmTemplates = updateTemplatePools(
+            dispatch,
+            getState,
+            getState().general?.zone,
+            removeLockLevelOnResource(params)
           )
 
           queryFulfilled.catch(() => {
@@ -483,6 +513,38 @@ const vmTemplateApi = oneApi.injectEndpoints({
     }),
   }),
 })
+
+const updateTemplatePools = (dispatch, getState, zone, update) => {
+  const state = getState()
+  const matchesZone = (args, current) =>
+    isSameId(args?.zone ?? current.general?.zone, zone)
+  const undoPatches = vmTemplateApi.util
+    .selectInvalidatedBy(state, [TEMPLATE_POOL])
+    .filter(
+      ({ endpointName, originalArgs }) =>
+        endpointName === 'getTemplates' && matchesZone(originalArgs, state)
+    )
+    .map(({ originalArgs }) => {
+      const selectPool =
+        vmTemplateApi.endpoints.getTemplates.select(originalArgs)
+      const { requestId } = selectPool(state)
+      const patch = dispatch(
+        vmTemplateApi.util.updateQueryData('getTemplates', originalArgs, update)
+      )
+
+      return () => {
+        const current = getState()
+        if (
+          matchesZone(originalArgs, current) &&
+          selectPool(current).requestId === requestId
+        ) {
+          patch.undo()
+        }
+      }
+    })
+
+  return { undo: () => undoPatches.forEach((undo) => undo()) }
+}
 
 export const vmTemplateQueries = (({
   // Queries

@@ -20,7 +20,6 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
   ButtonGroup,
   ResourceActionConfirmation,
   Tag,
@@ -40,6 +39,7 @@ import {
 } from '@ConstantsModule'
 import { Box, useTheme } from '@mui/material'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshDouble,
   Edit,
@@ -59,10 +59,14 @@ import { VmTemplateAPI, useModalsApi } from '@FeaturesModule'
  * @param {object} root0.selectedTemplate - Selected VM template
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedTemplate = {},
   handleClose,
   actions,
@@ -70,8 +74,10 @@ export const SingleView = ({
   const { palette } = useTheme()
   const history = useHistory()
   const { showModal } = useModalsApi()
-  const [refreshTemplate, { isFetching: isRefreshingTemplate }] =
+  const [fetchDetail, { isFetching: isRefreshingTemplate }] =
     VmTemplateAPI.useLazyGetTemplateQuery()
+  const refreshTemplate = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
 
   const [rename, { isLoading: isRenaming }] =
     VmTemplateAPI.useRenameTemplateMutation()
@@ -178,6 +184,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -227,7 +234,10 @@ export const SingleView = ({
                     },
                   ]}
                 />
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VROUTER_TEMPLATE}
+                  id={selectedTemplate?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -355,6 +365,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedTemplate: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

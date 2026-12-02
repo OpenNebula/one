@@ -89,8 +89,7 @@ export const getInputStyles = ({ theme, isOpen, menuHeight, hasTitle }) => {
         borderRadius: `${theme.borderRadius.xlg}px`,
         border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
         bgcolor: 'surface.primary',
-        boxShadow:
-          '0 4px 10px -4px rgba(0, 0, 0, 0.09), 0 2px 4px -16px rgba(0, 0, 0, 0.10)',
+        boxShadow: theme.boxShadow.md,
       },
       '& .dropdown-menu-list': {
         display: 'flex',
@@ -227,8 +226,7 @@ export const getMenuStyles = ({ theme }) => {
     borderRadius: `${theme.borderRadius.xlg}px`,
     border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
     bgcolor: 'surface.primary',
-    boxShadow:
-      '0 4px 10px -4px rgba(0, 0, 0, 0.09), 0 2px 4px -16px rgba(0, 0, 0, 0.10)',
+    boxShadow: theme.boxShadow.md,
     marginTop: `${theme.scale[100]}px`,
 
     '& .MuiAutocomplete-noOptions': {

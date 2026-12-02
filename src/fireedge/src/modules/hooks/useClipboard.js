@@ -26,23 +26,41 @@ export const CLIPBOARD_STATUS = {
 const { INIT, ERROR, COPIED } = CLIPBOARD_STATUS
 
 const fallbackCopy = (text) => {
+  const activeElement = document.activeElement
+  const container =
+    activeElement && activeElement !== document.body
+      ? activeElement.parentElement ?? document.body
+      : document.body
   const input = document.createElement('textarea')
   input.value = String(text)
   input.style.position = 'fixed'
   input.style.opacity = '0'
 
-  document.body.appendChild(input)
-  input.select()
+  container.appendChild(input)
 
-  const isCopied = document.execCommand('copy')
-  document.body.removeChild(input)
+  try {
+    input.focus({ preventScroll: true })
+    input.select()
 
-  if (!isCopied) throw new Error('Unable to copy text')
+    const isSelected =
+      document.activeElement === input &&
+      input.selectionStart === 0 &&
+      input.selectionEnd === input.value.length
+
+    if (!isSelected || !document.execCommand('copy')) {
+      throw new Error('Unable to copy text')
+    }
+  } finally {
+    input.remove()
+    activeElement?.focus?.({ preventScroll: true })
+  }
 }
 
 /**
  * @callback CallbackCopy
  * @param {string} text - Text to write on clipboard
+ * @param {AbortSignal} [signal] - Cancels fallback and result handling
+ * @returns {Promise<boolean>} Whether the text was copied successfully
  */
 
 /**
@@ -61,10 +79,17 @@ const fallbackCopy = (text) => {
  */
 const useClipboard = ({ tooltipDelay = 2000 } = {}) => {
   const isMounted = useRef(true)
+  const resetTimer = useRef()
   const [state, setState] = useState()
   const [copiedText, setCopiedText] = useState()
 
-  useEffect(() => () => (isMounted.current = false), [])
+  useEffect(
+    () => () => {
+      isMounted.current = false
+      clearTimeout(resetTimer.current)
+    },
+    []
+  )
 
   const isCopied = useCallback(
     (text) => copiedText === String(text),
@@ -72,35 +97,43 @@ const useClipboard = ({ tooltipDelay = 2000 } = {}) => {
   )
 
   const copy = useCallback(
-    async (text) => {
-      const setCopiedState = () => {
-        setCopiedText(String(text))
-        setState(COPIED)
-        if (+tooltipDelay > 0) {
-          setTimeout(() => {
-            if (isMounted.current) {
-              setState(INIT)
-              setCopiedText(undefined)
-            }
-          }, +tooltipDelay)
+    async (text, signal) => {
+      if (signal?.aborted || !isMounted.current) return false
+
+      const value = String(text)
+      let copied = false
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(value)
+          copied = true
+        }
+      } catch {}
+
+      if (signal?.aborted || !isMounted.current) return false
+
+      if (!copied) {
+        try {
+          fallbackCopy(value)
+        } catch {
+          setState(ERROR)
+
+          return false
         }
       }
 
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(String(text))
-        } else {
-          fallbackCopy(text)
-        }
-        setCopiedState()
-      } catch {
-        try {
-          fallbackCopy(text)
-          setCopiedState()
-        } catch {
-          setState(ERROR)
-        }
+      if (signal?.aborted || !isMounted.current) return false
+
+      clearTimeout(resetTimer.current)
+      setCopiedText(value)
+      setState(COPIED)
+      if (+tooltipDelay > 0) {
+        resetTimer.current = setTimeout(() => {
+          setState(INIT)
+          setCopiedText(undefined)
+        }, +tooltipDelay)
       }
+
+      return true
     },
     [tooltipDelay]
   )

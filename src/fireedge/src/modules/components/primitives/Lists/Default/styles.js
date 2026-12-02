@@ -61,6 +61,11 @@ export const getStyles = ({ type, theme }) => {
       width: '100%',
     },
 
+    '& .list-item.highlighted > :not(.row-indicator)': {
+      bgcolor: 'surface.focus2',
+      borderLeftColor: theme.palette.icon.focus,
+    },
+
     '& .row-indicator': {
       borderRadius: isOrdered ? 0 : '50%',
       bgcolor: isOrdered ? 'transparent' : 'text.body',

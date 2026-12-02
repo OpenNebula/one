@@ -201,10 +201,10 @@ const UpdatePoolFromSocket =
 const UpdateFromSocket =
   ({ resource }) =>
   async (
-    { id },
+    { id, zone: requestedZone, syncPool = true },
     { cacheEntryRemoved, cacheDataLoaded, updateCachedData, getState, dispatch }
   ) => {
-    const { zone } = getState().general
+    const zone = requestedZone ?? getState().general.zone
 
     const query = { zone, resource, id }
     const socket = createWebsocket(SOCKETS.HOOKS, query)
@@ -216,14 +216,19 @@ const UpdateFromSocket =
         const value = getResourceValueFromEventState(data)
         if (!value) return
 
-        const update = updateResourceOnPool({ id, resourceFromQuery: value })
-        updateResourcePoolQueries({
-          resource,
-          id,
-          updateRecipe: update,
-          state: getState(),
-          dispatch,
-        })
+        const state = getState()
+        if (syncPool && String(state.general.zone) === String(zone)) {
+          updateResourcePoolQueries({
+            resource,
+            id,
+            updateRecipe: updateResourceOnPool({
+              id,
+              resourceFromQuery: value,
+            }),
+            state,
+            dispatch,
+          })
+        }
 
         updateCachedData((draft) => {
           Object.assign(draft, value)

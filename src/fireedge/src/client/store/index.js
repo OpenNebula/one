@@ -77,7 +77,13 @@ export const createStore = ({ initState = {}, extraMiddleware = [] }) => {
         unauthenticatedMiddleware,
         oneApi.middleware,
       ]),
-    preloadedState: initState,
+    preloadedState: {
+      ...initState,
+      [GeneralSlice.name]: {
+        ...GeneralSlice.getInitialState(),
+        ...initState[GeneralSlice.name],
+      },
+    },
   })
 
   const persistor = persistStore(store)

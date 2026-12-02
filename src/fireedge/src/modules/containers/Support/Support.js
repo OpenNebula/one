@@ -27,7 +27,6 @@ import {
 import {
   SupportAPI,
   useFunctionality,
-  useFunctionalityApi,
   useGeneralApi,
   useSupportAuth,
   useSupportAuthApi,
@@ -40,6 +39,7 @@ import { AuthenticationForm as AuthForm } from '@modules/containers/Support/Auth
 import { InformationSettings as Information } from '@modules/containers/Support/Information'
 import { DocumentationSettings as Documentation } from '@modules/containers/Support/Documentation'
 import { DetailsDrawer } from '@modules/containers/Support/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 
 /** @returns {ReactElement} Support container */
 export const Support = () => {
@@ -102,13 +102,19 @@ export const Support = () => {
  */
 function SupportTickets() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.SUPPORT)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems = [],
     containerView,
-  } = useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.SUPPORT)
 
@@ -119,6 +125,7 @@ function SupportTickets() {
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = supportTable.useData()
@@ -191,6 +198,18 @@ function SupportTickets() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedTickets={linkedResources ?? selectedTickets}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={supportTable.dataCy}
       resourceName={T.Support}
       onRefresh={refresh}
@@ -210,6 +229,7 @@ function SupportTickets() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={supportTable.dataCy}
                 columns={supportTable.columns()}
                 data={items}
@@ -229,7 +249,12 @@ function SupportTickets() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.ticket?.id}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((ticket) => {
                   const id = String(ticket?.id)
 
@@ -256,13 +281,6 @@ function SupportTickets() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedTickets={selectedTickets}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

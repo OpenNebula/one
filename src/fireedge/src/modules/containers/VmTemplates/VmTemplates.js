@@ -14,7 +14,13 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { List, Table, ResourceContainer } from '@ComponentsModule'
+import {
+  AlertNotification,
+  Button,
+  List,
+  ResourceContainer,
+  Table,
+} from '@ComponentsModule'
 
 import {
   T,
@@ -22,14 +28,12 @@ import {
   TABLE_VIEW_MODE,
   RESOURCE_NAMES,
 } from '@ConstantsModule'
-import {
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useGeneral, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
+import { RefreshDouble } from 'iconoir-react'
 import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VmTemplates/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { vmtemplateTable } from '@ModelsModule'
 import { VmTemplate } from '@ResourcesModule'
 
@@ -40,13 +44,22 @@ import { VmTemplate } from '@ResourcesModule'
  */
 export function VmTemplates() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VM_TEMPLATE)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
+  const { zone } = useGeneral()
+  const queryZone = Number(zone)
   const resourceView = getResourceView(RESOURCE_NAMES.VM_TEMPLATE)
 
   const availableActions = useMemo(
@@ -54,13 +67,12 @@ export function VmTemplates() {
     [resourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
-    data = [],
+    currentData: data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
-  } = vmtemplateTable.useData()
+  } = vmtemplateTable.useData({ zone: queryZone, showNotification: false })
 
   const vmTemplateData = useMemo(
     () => data?.filter(({ TEMPLATE = {} }) => TEMPLATE?.VROUTER !== 'YES'),
@@ -152,10 +164,41 @@ export function VmTemplates() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedTemplates={linkedResources ?? selectedTemplates}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
       dataCy={vmtemplateTable.dataCy}
       resourceName={T.Templates}
       onRefresh={refresh}
       isRefreshing={isRefreshing}
+      loadError={
+        listLoadFailed && (
+          <AlertNotification
+            type="primary"
+            status="error"
+            title={T.VmTemplateListLoadFailed}
+            description={T.ResourceListLoadFailedDescription}
+            isDismissible={false}
+            style={{ width: '100%', boxSizing: 'border-box' }}
+            action={
+              <Button
+                type="secondary"
+                title={T.Retry}
+                startIcon={<RefreshDouble />}
+                onClick={() => refresh()}
+              />
+            }
+          />
+        )
+      }
       sortOptions={vmtemplateTable.sortOptions()}
       filterOptions={filterOptions}
       searchPlaceholder={T.SearchTemplates}
@@ -178,6 +221,7 @@ export function VmTemplates() {
                 isMultiRowSelection
                 isCopyColumn
                 rowSelection={rowSelection}
+                highlightedRowId={highlightedId}
                 onRowSelectionChange={handleRowSelectionChange}
                 getRowId={(row) => row.ID}
                 onRowClick={(row) => handleSelect(row.ID)}
@@ -189,7 +233,12 @@ export function VmTemplates() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+                getItemId={(item) => item?.props?.ID}
+                highlightedItemId={highlightedId}
+              >
                 {items?.map(
                   ({
                     NAME,
@@ -228,13 +277,6 @@ export function VmTemplates() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedTemplates={selectedTemplates}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

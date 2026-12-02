@@ -17,4 +17,5 @@
       Component: OneKs
     - title: k8S Clusters
       path: /kubernetes/:id
+      listPath: /kubernetes
       Component: OneKsDetail

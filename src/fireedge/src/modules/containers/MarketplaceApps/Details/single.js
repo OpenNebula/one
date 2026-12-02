@@ -24,11 +24,11 @@ import {
   StatusTag,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   Cancel,
   CloudDownload,
@@ -76,10 +76,14 @@ const HIDDEN_ATTRIBUTES_REG =
  * @param {object} root0.selectedMarketplaceApp - Selected Marketplace App
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedMarketplaceApp = {},
   handleClose,
   actions = [],
@@ -94,15 +98,17 @@ export const SingleView = ({
     data: fetchedMarketplaceApp = {},
     isFetching: isLoadingMarketplaceApp,
   } = MarketplaceAppAPI.useGetMarketplaceAppQuery(
-    { id: selectedMarketplaceApp?.ID },
+    linkedDetail?.args ?? { id: selectedMarketplaceApp?.ID },
     {
       skip: !selectedMarketplaceApp?.ID,
-      refetchOnMountOrArgChange: true,
+      refetchOnMountOrArgChange: !linkedDetail,
     }
   )
 
-  const [refreshMarketplaceApp, { isFetching: isRefreshingMarketplaceApp }] =
+  const [fetchDetail, { isFetching: isRefreshingMarketplaceApp }] =
     MarketplaceAppAPI.useLazyGetMarketplaceAppQuery()
+  const refreshMarketplaceApp = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] =
     MarketplaceAppAPI.useRenameAppMutation()
   const [changeOwnership, { isLoading: isChangingOwnership }] =
@@ -376,6 +382,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -450,7 +457,10 @@ export const SingleView = ({
                     ].filter(Boolean)}
                   />
                 )}
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.APP}
+                  id={marketplaceApp?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -580,6 +590,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedMarketplaceApp: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

@@ -81,20 +81,33 @@ const clusterApi = oneApi.injectEndpoints({
        * @param {object} params - Request params
        * @param {string} params.id - Cluster id
        * @param {boolean} [params.decrypt] - Optional flag to decrypt contained secrets, valid only for admin
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {Cluster} Get cluster identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.CLUSTER_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(data?.CLUSTER ?? {}, RESOURCE_NAMES.CLUSTER, meta),
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: CLUSTER, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

@@ -32,14 +32,16 @@ const authSupportApi = oneApi.injectEndpoints({
        * Retrieves information for all or part of
        * the tickets on support portal.
        *
+       * @param {object} [root0] - Request options
+       * @param {boolean} [root0.showNotification] - Whether to display request errors
        * @returns {object[]} List of support tickets
        * @throws Fails when response isn't code 200
        */
-      query: () => {
+      query: ({ showNotification = true } = {}) => {
         const name = Actions.ZENDESK_LIST
         const command = { name, ...Commands[name] }
 
-        return { command }
+        return { command, showNotification }
       },
       transformResponse: (data) => {
         const tickets = data?.tickets ?? []
@@ -51,9 +53,9 @@ const authSupportApi = oneApi.injectEndpoints({
       providesTags: (tickets) =>
         tickets
           ? [
-              ...tickets.map(({ ID }) => ({
+              ...tickets.map(({ id }) => ({
                 type: SUPPORT_POOL,
-                id: `${ID}`,
+                id: `${id}`,
               })),
               SUPPORT_POOL,
             ]

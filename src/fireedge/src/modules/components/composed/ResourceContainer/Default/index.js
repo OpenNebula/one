@@ -23,13 +23,14 @@ import {
 } from 'react'
 import PropTypes from 'prop-types'
 import { Box, Chip } from '@mui/material'
-import { Cancel } from 'iconoir-react'
+import { Cancel, RefreshDouble } from 'iconoir-react'
 import { getStyles } from '@modules/components/composed/ResourceContainer/Default/styles'
 import { T, TABLE_VIEW_MODE } from '@ConstantsModule'
 import { useFunctionality, useFunctionalityApi } from '@FeaturesModule'
 import { SearchBar } from '@modules/components/composed/SearchBar/Default'
 import { FilterPanel } from '@modules/components/composed/FilterPanel'
 import { EmptyContent } from '@modules/components/composed/EmptyContent'
+import { AlertNotification } from '@modules/components/primitives/AlertNotification'
 import { Button } from '@modules/components/primitives/Buttons/Default'
 import { Checkbox } from '@modules/components/primitives/Buttons/Checkbox'
 import { cleanFilterValues, getActiveFilters } from '@UtilsModule'
@@ -41,6 +42,7 @@ export const ResourceContainer = forwardRef(
       onRefresh,
       isRefreshing,
       resourceName,
+      listPath,
       count,
       selectedCount,
       onSelectAll,
@@ -52,11 +54,14 @@ export const ResourceContainer = forwardRef(
       dataCy,
       emptyContentProps,
       unavailableMessage,
+      loadError,
+      hasLoadError,
+      details,
       children,
     },
     ref
   ) => {
-    const { translate } = useTranslation()
+    const { translate, translateText } = useTranslation()
     const {
       searchExpression,
       sortExpression,
@@ -65,7 +70,7 @@ export const ResourceContainer = forwardRef(
       containerViewKey,
       defaultContainerView,
       createPath,
-    } = useFunctionality()
+    } = useFunctionality(listPath)
     const {
       setSearchExpression,
       setSortExpression,
@@ -76,6 +81,28 @@ export const ResourceContainer = forwardRef(
     } = useFunctionalityApi()
     const [isFilterPanelOpen, setFilterPanelOpen] = useState(false)
     const translatedResourceName = translate(resourceName)
+    const listError =
+      loadError ||
+      (hasLoadError && (
+        <AlertNotification
+          type="primary"
+          status="error"
+          title={translateText(T.ResourceListLoadFailed, [
+            translateText(resourceName),
+          ])}
+          description={T.ResourceListLoadFailedDescription}
+          isDismissible={false}
+          style={{ width: '100%', boxSizing: 'border-box' }}
+          action={
+            <Button
+              type="secondary"
+              title={T.Retry}
+              startIcon={<RefreshDouble />}
+              onClick={() => onRefresh()}
+            />
+          }
+        />
+      ))
     const viewKey = containerViewKey || resourceName
 
     useLayoutEffect(() => {
@@ -121,7 +148,7 @@ export const ResourceContainer = forwardRef(
       setFilterExpression(nextValues)
     }
 
-    return (
+    const list = (
       <Box ref={ref} data-cy={dataCy} sx={(theme) => getStyles({ theme })}>
         <SearchBar
           onRefresh={onRefresh}
@@ -186,6 +213,7 @@ export const ResourceContainer = forwardRef(
             </Button>
           </Box>
         )}
+        {!unavailableMessage && listError}
         {!showEmptyContent && currentView !== TABLE_VIEW_MODE.LIST && (
           <Box className="select-all-container">
             <Checkbox
@@ -198,7 +226,7 @@ export const ResourceContainer = forwardRef(
             />
           </Box>
         )}
-        {showEmptyContent ? (
+        {showEmptyContent && (!listError || unavailableMessage) && (
           <Box className="empty-content-container">
             <EmptyContent
               {...emptyContentProps}
@@ -210,10 +238,16 @@ export const ResourceContainer = forwardRef(
               })}
             />
           </Box>
-        ) : (
-          children
         )}
+        {!showEmptyContent && children}
       </Box>
+    )
+
+    return (
+      <>
+        {list}
+        {details}
+      </>
     )
   }
 )
@@ -223,6 +257,9 @@ ResourceContainer.propTypes = {
   extraSlots: PropTypes.array,
   emptyContentProps: PropTypes.object,
   unavailableMessage: PropTypes.string,
+  loadError: PropTypes.node,
+  hasLoadError: PropTypes.bool,
+  details: PropTypes.node,
   children: PropTypes.node,
   onRefresh: PropTypes.func,
   onSelectAll: PropTypes.func,
@@ -232,6 +269,7 @@ ResourceContainer.propTypes = {
   isRefreshing: PropTypes.bool,
   searchPlaceholder: PropTypes.string,
   resourceName: PropTypes.string,
+  listPath: PropTypes.string,
   dataCy: PropTypes.string,
   count: PropTypes.number,
   selectedCount: PropTypes.number,

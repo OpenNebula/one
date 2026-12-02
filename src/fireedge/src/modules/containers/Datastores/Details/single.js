@@ -24,7 +24,6 @@ import {
   StatusTag,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { unset } from 'lodash'
 
@@ -37,6 +36,7 @@ import {
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   Network,
   RefreshDouble,
@@ -58,10 +58,14 @@ import { useHistory } from 'react-router'
  * @param {object} root0.selectedData - Selected Datastore
  * @param {Function} root0.handleClose - Handle close
  * @param {object} root0.availableActions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedData = {},
   handleClose,
   availableActions = {},
@@ -71,8 +75,9 @@ export const SingleView = ({
   const { showModal } = useModalsApi()
   const history = useHistory()
 
-  const [refresh, { data: refreshedData = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedData = {}, isFetching }] =
     DatastoreAPI.useLazyGetDatastoreQuery()
+  const refresh = (...args) => linkedDetail?.refetch() ?? fetchDetail(...args)
   const [enable, { isLoading: isEnabling }] =
     DatastoreAPI.useEnableDatastoreMutation()
   const [disable, { isLoading: isDisabling }] =
@@ -93,7 +98,7 @@ export const SingleView = ({
     DatastoreAPI.useChangeDatastoreOwnershipMutation()
 
   const data =
-    String(refreshedData?.ID) === String(selectedData?.ID)
+    !linkedDetail && String(refreshedData?.ID) === String(selectedData?.ID)
       ? refreshedData
       : selectedData
   const { ID, TEMPLATE } = data
@@ -428,6 +433,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -463,7 +469,13 @@ export const SingleView = ({
                     buttons={statusButtons}
                   />
                 )}
-                <ToggleGroup size="medium" options={toggleOptions} />
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.DATASTORE}
+                  id={ID}
+                  isOpen={isOpen}
+                  size="medium"
+                  options={toggleOptions}
+                />
               </Box>
             ),
           },
@@ -514,6 +526,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedData: PropTypes.object,
   handleClose: PropTypes.func,
   availableActions: PropTypes.object,

@@ -16,11 +16,11 @@
 /* eslint-disable react/prop-types */
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { DetailsDrawer } from '@modules/containers/BackupJobs/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { RESOURCE_NAMES, TABLE_VIEW_MODE, T } from '@ConstantsModule'
 import {
   BackupJobAPI,
   useFunctionality,
-  useFunctionalityApi,
   useGeneral,
   useViews,
 } from '@FeaturesModule'
@@ -39,9 +39,16 @@ import { BackupJobs as BackupJobsResource } from '@ResourcesModule'
  * @returns {ReactElement} Backup Jobs list and selected row(s)
  */
 export function BackupJobs() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.BACKUPJOBS)
   const { zone } = useGeneral()
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
+    useFunctionality(listPath)
 
   const { getResourceView } = useViews()
   const availableActions = useMemo(
@@ -49,10 +56,9 @@ export function BackupJobs() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = BackupJobAPI.useGetBackupJobsQuery({ zone })
@@ -111,6 +117,18 @@ export function BackupJobs() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedData={linkedResources ?? selectedData}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          availableActions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={backupJobTable.dataCy}
       resourceName={T.BackupJobs}
       onRefresh={refresh}
@@ -127,6 +145,7 @@ export function BackupJobs() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={backupJobTable.dataCy}
                 columns={backupJobTable.columns()}
                 data={items}
@@ -146,7 +165,12 @@ export function BackupJobs() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.data?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((backupjob) => (
                   <BackupJobsResource.Card
                     key={backupjob?.ID}
@@ -167,13 +191,6 @@ export function BackupJobs() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedData={selectedData}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        availableActions={availableActions}
-      />
     </ResourceContainer>
   )
 }

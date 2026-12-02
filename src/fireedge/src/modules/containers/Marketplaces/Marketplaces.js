@@ -15,14 +15,11 @@
  * ------------------------------------------------------------------------- */
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { T, RESOURCE_NAMES, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { getActionsAvailable, getTotalOfResources } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/Marketplaces/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import {
   getMarketplaceCapacityInfo,
   getMarketplaceState,
@@ -36,8 +33,15 @@ import { Marketplace } from '@ResourcesModule'
  * @returns {ReactElement} Marketplaces list and selected row(s)
  */
 export function Marketplaces() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.MARKETPLACE)
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
+    useFunctionality(listPath)
   const { getResourceView } = useViews()
 
   const availableActions = useMemo(
@@ -46,10 +50,9 @@ export function Marketplaces() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = marketplaceTable.useData()
@@ -124,6 +127,18 @@ export function Marketplaces() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedMarketplaces={linkedResources ?? selectedMarketplaces}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={marketplaceTable.dataCy}
       resourceName={T.Marketplaces}
       onRefresh={refresh}
@@ -140,6 +155,7 @@ export function Marketplaces() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={marketplaceTable.dataCy}
                 columns={marketplaceTable.columns()}
                 data={items}
@@ -159,7 +175,12 @@ export function Marketplaces() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.marketplace?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((marketplace) => {
                   const { ID } = marketplace
                   const id = String(ID)
@@ -185,14 +206,6 @@ export function Marketplaces() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedMarketplaces={selectedMarketplaces}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

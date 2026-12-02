@@ -69,14 +69,16 @@ const basicEndpoints = (builder) => ({
      *
      * @param {object} params - Request params
      * @param {string} params.id - Provider name
+     * @param {boolean} [params.showNotification] - Whether to display request errors
+     * @param {number} [params.zone] - Zone to query
      * @returns {Provider} Provider object
      * @throws Fails when response isn't code 200
      */
-    query: (params) => {
+    query: ({ showNotification, zone, ...params } = {}) => {
       const name = Actions.SHOW
       const command = { name, ...Commands[name] }
 
-      return { params, command, needStateInMeta: true }
+      return { params, command, zone, needStateInMeta: true, showNotification }
     },
     transformResponse: (data, meta) =>
       withResourceLabels(data?.DOCUMENT ?? {}, RESOURCE_NAMES.PROVIDER, meta),

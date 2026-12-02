@@ -88,20 +88,7 @@ export const getStyles = ({ theme }) => {
       borderRadius: `${theme.borderRadius.xlg}px`,
       border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
       bgcolor: 'surface.primary',
-      boxShadow: [
-        [
-          `0 ${theme.scale[100]}px`,
-          `${theme.scale[300]}px`,
-          `-${theme.scale[100]}px`,
-          'rgba(0, 0, 0, 0.09)',
-        ].join(' '),
-        [
-          `0 ${theme.scale[50]}px`,
-          `${theme.scale[100]}px`,
-          `-${theme.scale[500]}px`,
-          'rgba(0, 0, 0, 0.10)',
-        ].join(' '),
-      ].join(', '),
+      boxShadow: theme.boxShadow.md,
 
       '& .zone-title': {
         color: 'text.headings',

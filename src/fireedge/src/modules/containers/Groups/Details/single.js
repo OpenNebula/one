@@ -19,16 +19,16 @@ import {
   InfoSlot,
   ResourceActionConfirmation,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 
-import { PATH, T } from '@ConstantsModule'
+import { RESOURCE_NAMES, PATH, T } from '@ConstantsModule'
 import { GroupAPI, useModalsApi } from '@FeaturesModule'
 import { Group } from '@ResourcesModule'
 import { getTotalOfResources } from '@UtilsModule'
 import { Box, useTheme } from '@mui/material'
 import { Cancel, Edit, RefreshDouble, Trash } from 'iconoir-react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Component } from 'react'
 import { useHistory } from 'react-router'
 
@@ -37,22 +37,28 @@ import { useHistory } from 'react-router'
  * @param {boolean} root0.isOpen - Is open
  * @param {object} root0.selectedGroup - Selected Group
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedGroup = {},
   handleClose,
 }) => {
   const { palette } = useTheme()
   const history = useHistory()
   const { showModal } = useModalsApi()
-  const [refreshGroup, { data: refreshedGroup = {}, isFetching }] =
+  const [fetchDetail, { data: refreshedGroup = {}, isFetching }] =
     GroupAPI.useLazyGetGroupQuery()
+  const refreshGroup = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [remove, { isLoading: isRemoving }] = GroupAPI.useRemoveGroupMutation()
 
   const group =
-    String(refreshedGroup?.ID) === String(selectedGroup?.ID)
+    !linkedDetail && String(refreshedGroup?.ID) === String(selectedGroup?.ID)
       ? refreshedGroup
       : selectedGroup
   const { ID, NAME, USERS } = group
@@ -96,6 +102,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -111,7 +118,10 @@ export const SingleView = ({
                   gap: theme.scale[500] + 'px',
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.GROUP}
+                  id={ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -180,6 +190,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedGroup: PropTypes.object,
   handleClose: PropTypes.func,
 }

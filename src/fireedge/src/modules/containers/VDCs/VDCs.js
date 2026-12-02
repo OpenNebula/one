@@ -15,8 +15,8 @@
  * ------------------------------------------------------------------------- */
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
-import { T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import { useFunctionality, useFunctionalityApi } from '@FeaturesModule'
+import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
+import { useFunctionality } from '@FeaturesModule'
 import {
   getVdcClustersCount,
   getVdcDatastoresCount,
@@ -28,6 +28,7 @@ import {
 } from '@ModelsModule'
 import { Vdc } from '@ResourcesModule'
 import { DetailsDrawer } from '@modules/containers/VDCs/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { ReactElement, useCallback, useMemo } from 'react'
 
 /**
@@ -36,12 +37,19 @@ import { ReactElement, useCallback, useMemo } from 'react'
  * @returns {ReactElement} VDCs list
  */
 export function VDCs() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VDC)
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+    useFunctionality(listPath)
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vdcTable.useData()
@@ -99,6 +107,15 @@ export function VDCs() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedVdcs={linkedResources ?? selectedVdcs}
+          {...drawerProps}
+          handleClose={handleClose}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vdcTable.dataCy}
       resourceName={T.VDCs}
       onRefresh={refresh}
@@ -115,6 +132,7 @@ export function VDCs() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vdcTable.dataCy}
                 columns={vdcTable.columns(VDC_LIST_COLUMNS)}
                 data={items}
@@ -133,7 +151,12 @@ export function VDCs() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.vdc?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((vdc) => {
                   const { ID } = vdc
                   const id = String(ID)
@@ -159,7 +182,6 @@ export function VDCs() {
             )
         }
       })()}
-      <DetailsDrawer selectedVdcs={selectedVdcs} handleClose={handleClose} />
     </ResourceContainer>
   )
 }

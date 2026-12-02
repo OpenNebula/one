@@ -21,7 +21,6 @@ import {
   ResourceActionConfirmation,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import {
   CLUSTER_ACTIONS,
@@ -49,6 +48,7 @@ import {
 } from 'iconoir-react'
 import { getActionsAvailable, getTotalOfResources } from '@UtilsModule'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { generatePath, useHistory } from 'react-router'
 import { Cluster } from '@ResourcesModule'
 import { getLabelTags } from '@ModelsModule'
@@ -59,10 +59,14 @@ import { getLabelTags } from '@ModelsModule'
  * @param {object} root0.selectedCluster - Selected cluster
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single cluster details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedCluster = {},
   handleClose,
   actions = [],
@@ -73,8 +77,10 @@ export const SingleView = ({
   const { showModal } = useModalsApi()
   const { getResourceView } = useViews()
 
-  const [refreshCluster, { data: refreshedCluster, isFetching }] =
+  const [fetchDetail, { data: refreshedCluster, isFetching }] =
     ClusterAPI.useLazyGetClusterQuery()
+  const refreshCluster = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] =
     ClusterAPI.useRenameClusterMutation()
   const [remove, { isLoading: isRemoving }] =
@@ -85,6 +91,7 @@ export const SingleView = ({
     ProvisionAPI.useRecoverProvisionMutation()
 
   const cluster =
+    !linkedDetail &&
     String(refreshedCluster?.ID) === String(selectedCluster?.ID)
       ? refreshedCluster
       : selectedCluster
@@ -193,6 +200,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -211,7 +219,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.CLUSTER}
+                  id={ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -315,6 +326,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedCluster: PropTypes.object,
   handleClose: PropTypes.func,
   handleSelect: PropTypes.func,

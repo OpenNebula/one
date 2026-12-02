@@ -103,14 +103,16 @@ const groupApi = oneApi.injectEndpoints({
        *
        * @param {object} params - Request parameters
        * @param {string} params.id - Group id
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {Group} Get group identified by id
        * @throws Fails when response isn't code 200
        */
-      query: ({ id }) => {
+      query: ({ id, showNotification, zone } = {}) => {
         const name = Actions.GROUP_INFO
         const command = { name, ...Commands[name] }
 
-        return { params: { id }, command }
+        return { params: { id }, command, zone, showNotification }
       },
       transformResponse: (data) => {
         const group = data?.GROUP ?? {}
@@ -132,7 +134,12 @@ const groupApi = oneApi.injectEndpoints({
         return group
       },
       providesTags: (_, __, { id }) => [{ type: GROUP, id }],
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

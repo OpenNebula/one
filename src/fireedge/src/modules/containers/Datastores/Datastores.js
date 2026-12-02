@@ -17,14 +17,10 @@
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 
 import { T, TABLE_VIEW_MODE, RESOURCE_NAMES } from '@ConstantsModule'
-import {
-  useGeneral,
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useGeneral, useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { DetailsDrawer } from '@modules/containers/Datastores/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import {
   datastoreTable,
   getDatastoreCapacityInfo,
@@ -39,9 +35,16 @@ import { Datastore } from '@ResourcesModule'
  * @returns {ReactElement} Datastores list and selected row(s)
  */
 export function Datastores() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.DATASTORE)
   const { zone } = useGeneral()
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
+    useFunctionality(listPath)
 
   const { getResourceView } = useViews()
   const availableActions = useMemo(
@@ -49,10 +52,9 @@ export function Datastores() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = datastoreTable.useData({ zone })
@@ -115,6 +117,18 @@ export function Datastores() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedData={linkedResources ?? selectedData}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          availableActions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={datastoreTable.dataCy}
       resourceName={T.Datastores}
       onRefresh={refresh}
@@ -132,6 +146,7 @@ export function Datastores() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={datastoreTable.dataCy}
                 columns={datastoreTable.columns()}
                 data={items}
@@ -151,7 +166,12 @@ export function Datastores() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.data?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((datastore) => (
                   <Datastore.Card
                     key={datastore?.ID}
@@ -172,13 +192,6 @@ export function Datastores() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedData={selectedData}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        availableActions={availableActions}
-      />
     </ResourceContainer>
   )
 }

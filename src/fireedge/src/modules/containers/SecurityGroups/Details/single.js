@@ -20,7 +20,6 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
   ResourceActionConfirmation,
 } from '@ComponentsModule'
 
@@ -30,6 +29,7 @@ import { T, PATH, RESOURCE_NAMES } from '@ConstantsModule'
 
 import { Box, useTheme } from '@mui/material'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshDouble,
   Edit,
@@ -56,10 +56,14 @@ const HIDDEN_ATTRIBUTES = /^(RULE)$/
  * @param {object} root0.selectedSecurityGroup - Selected Security Group
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedSecurityGroup = {},
   handleClose,
   actions,
@@ -67,8 +71,10 @@ export const SingleView = ({
   const { palette } = useTheme()
   const history = useHistory()
   const { showModal } = useModalsApi()
-  const [refreshSecGroup, { isFetching: isRefreshingSecGroup }] =
+  const [fetchDetail, { isFetching: isRefreshingSecGroup }] =
     SecurityGroupAPI.useLazyGetSecGroupQuery()
+  const refreshSecGroup = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
 
   const [rename, { isLoading: isRenaming }] =
     SecurityGroupAPI.useRenameSecGroupMutation()
@@ -86,10 +92,10 @@ export const SingleView = ({
   const [changeOwnership, { isLoading: isChangingOwnership }] =
     SecurityGroupAPI.useChangeSecGroupOwnershipMutation()
   const { isLoading: isLoadingExtended } = SecurityGroupAPI.useGetSecGroupQuery(
-    { id: selectedSecurityGroup?.ID, extended: true },
+    linkedDetail?.args ?? { id: selectedSecurityGroup?.ID, extended: true },
     {
       skip: !selectedSecurityGroup?.ID,
-      refetchOnMountOrArgChange: true,
+      refetchOnMountOrArgChange: !linkedDetail,
     }
   )
 
@@ -242,6 +248,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -265,7 +272,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.SEC_GROUP}
+                  id={selectedSecurityGroup?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -418,6 +428,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedSecurityGroup: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

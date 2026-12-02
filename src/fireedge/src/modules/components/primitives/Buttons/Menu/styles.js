@@ -33,8 +33,7 @@ export const getStyles = ({ theme }) => ({
     borderRadius: `${theme.borderRadius.xlg}px`,
     border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
     bgcolor: 'surface.primary',
-    boxShadow:
-      '0 6px 12px -6px rgba(0, 0, 0, 0.18), 0 14px 24px -18px rgba(0, 0, 0, 0.24)',
+    boxShadow: theme.boxShadow.md,
 
     '& .MuiMenu-list': {
       display: 'grid',

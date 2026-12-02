@@ -17,14 +17,10 @@
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 
 import { T, TABLE_VIEW_MODE, RESOURCE_NAMES } from '@ConstantsModule'
-import {
-  useGeneral,
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { useGeneral, useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { DetailsDrawer } from '@modules/containers/Images/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { getImageState, getImageType, imageTable } from '@ModelsModule'
 import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
 import { Image as ImageResource } from '@ResourcesModule'
@@ -35,6 +31,13 @@ import { Image as ImageResource } from '@ResourcesModule'
  * @returns {ReactElement} Images list and selected row(s)
  */
 export function Images() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.IMAGE)
   const { zone } = useGeneral()
   const {
     searchExpression,
@@ -42,7 +45,7 @@ export function Images() {
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
 
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.IMAGE)
@@ -51,10 +54,9 @@ export function Images() {
     [resourceView?.actions]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = imageTable.useData({ zone })
@@ -144,6 +146,18 @@ export function Images() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedData={linkedResources ?? selectedData}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          availableActions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={imageTable.dataCy}
       resourceName={T.Images}
       onRefresh={refresh}
@@ -162,6 +176,7 @@ export function Images() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={imageTable.dataCy}
                 columns={imageTable.columns()}
                 data={items}
@@ -181,7 +196,12 @@ export function Images() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.data?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((image) => (
                   <ImageResource.Card
                     key={image?.ID}
@@ -202,13 +222,6 @@ export function Images() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedData={selectedData}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        availableActions={availableActions}
-      />
     </ResourceContainer>
   )
 }

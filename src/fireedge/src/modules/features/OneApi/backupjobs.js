@@ -85,14 +85,22 @@ const backupjobApi = oneApi.injectEndpoints({
        * @param {object} params - Request parameters
        * @param {string} params.id - BackupJob id
        * @param {boolean} [params.decrypt] - True to decrypt contained secrets (only admin)
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {object} Get VDC identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.BACKUPJOB_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta) =>
         withResourceLabels(
@@ -102,7 +110,12 @@ const backupjobApi = oneApi.injectEndpoints({
         ),
       providesTags: (_, __, { id }) =>
         withProfileLabelsTags([{ type: BACKUPJOB, id }]),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

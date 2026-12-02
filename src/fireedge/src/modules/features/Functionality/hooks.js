@@ -44,14 +44,14 @@ const getSavedContainerView = (savedView, defaultView) =>
     ? getValidViewMode(savedView.view, undefined)
     : undefined
 
-export const useFunctionality = () => {
+export const useFunctionality = (listPath) => {
   const { pathname } = useLocation()
 
   return useSelector((state) => {
     const functionality = state[functionalitySlice] ?? {}
     const auth = state[authSlice] ?? {}
     const general = state[generalSlice] ?? {}
-    const containerViewKey = pathname || ''
+    const containerViewKey = listPath ?? pathname ?? ''
     const defaultContainerView = getValidViewMode(
       getUserRowStyle(auth.user) ||
         SERVER_CONFIG?.rowStyle ||

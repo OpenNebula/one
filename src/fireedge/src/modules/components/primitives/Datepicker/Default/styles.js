@@ -467,8 +467,7 @@ export const getStyles = ({ theme }) => {
         bgcolor: 'surface.primary',
         borderRadius: `${theme.borderRadius.xlg}px`,
         border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
-        boxShadow:
-          '0 4px 10px -4px rgba(0, 0, 0, 0.09), 0 2px 4px -16px rgba(0, 0, 0, 0.10)',
+        boxShadow: theme.boxShadow.md,
 
         '& .react-datepicker__month-container': {
           ...calendar,

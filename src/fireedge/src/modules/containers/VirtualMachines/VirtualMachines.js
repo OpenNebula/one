@@ -16,16 +16,16 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { VirtualMachine } from '@ResourcesModule'
-import { T, TABLE_VIEW_MODE, VM_POOL_PAGINATION_SIZE } from '@ConstantsModule'
 import {
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-  ClusterAPI,
-  VmAPI,
-} from '@FeaturesModule'
+  RESOURCE_NAMES,
+  T,
+  TABLE_VIEW_MODE,
+  VM_POOL_PAGINATION_SIZE,
+} from '@ConstantsModule'
+import { useFunctionality, useViews, ClusterAPI, VmAPI } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback, useState } from 'react'
 import { DetailsDrawer } from '@modules/containers/VirtualMachines/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import {
   getHypervisor,
   getIps,
@@ -45,12 +45,19 @@ import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
  */
 export function VirtualMachines() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VM)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
 
   const viewConfig = useMemo(
@@ -58,11 +65,11 @@ export function VirtualMachines() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
   const [visibleVmIds, setVisibleVmIds] = useState([])
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vmsTable.useData({
@@ -205,6 +212,18 @@ export function VirtualMachines() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedVms={linkedResources ?? selectedVms}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          viewConfig={viewConfig}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vmsTable.dataCy}
       resourceName={T.VirtualMachines}
       onRefresh={refresh}
@@ -223,6 +242,7 @@ export function VirtualMachines() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vmsTable.dataCy}
                 columns={vmsTable.columns()}
                 data={visibleItems}
@@ -245,6 +265,7 @@ export function VirtualMachines() {
           default:
             return (
               <List
+                highlightedItemId={highlightedId}
                 isRowIndicatorDisabled={true}
                 isLoading={isRefreshing}
                 getItemId={(item) => item?.props?.ID}
@@ -294,13 +315,6 @@ export function VirtualMachines() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedVms={selectedVms}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        viewConfig={viewConfig}
-      />
     </ResourceContainer>
   )
 }

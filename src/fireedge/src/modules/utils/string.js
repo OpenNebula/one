@@ -107,3 +107,14 @@ export const toLowerCaseString = (value) => `${value ?? ''}`.toLowerCase()
  * @returns {boolean} True when both IDs are equivalent
  */
 export const isSameId = (a, b) => `${a ?? ''}` === `${b ?? ''}`
+
+/**
+ * Checks the decimal format and range of an OpenNebula resource ID.
+ *
+ * @param {string|number} [id] - Resource ID
+ * @returns {boolean} True when the ID is a non-negative signed 32-bit integer
+ */
+export const isValidResourceId = (id) =>
+  (typeof id === 'string' || typeof id === 'number') &&
+  /^(0|[1-9]\d*)$/.test(String(id)) &&
+  Number(id) <= 0x7fffffff

@@ -16,14 +16,11 @@
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VnTemplates/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { vntemplateTable } from '@ModelsModule'
 import { VnTemplate as Resource } from '@ResourcesModule'
 
@@ -34,11 +31,18 @@ import { VnTemplate as Resource } from '@ResourcesModule'
  */
 export function VnTemplates() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VN_TEMPLATE)
+  const {
     searchExpression,
     sortExpression,
     selectedItems = [],
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
 
   const availableActions = useMemo(
@@ -47,10 +51,9 @@ export function VnTemplates() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = vntemplateTable.useData()
@@ -122,6 +125,18 @@ export function VnTemplates() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedVnTemplates={linkedResources ?? selectedVnTemplates}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={vntemplateTable.dataCy}
       resourceName={T.NetworkTemplates}
       onRefresh={refresh}
@@ -139,6 +154,7 @@ export function VnTemplates() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={vntemplateTable.dataCy}
                 columns={vntemplateTable.columns()}
                 data={items}
@@ -158,7 +174,12 @@ export function VnTemplates() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.vnTemplate?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((vnTemplate) => {
                   const { ID } = vnTemplate
                   const id = String(ID)
@@ -184,14 +205,6 @@ export function VnTemplates() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedVnTemplates={selectedVnTemplates}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

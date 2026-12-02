@@ -11,6 +11,7 @@
       Component: Users
     - title: User
       path: /user/:id
+      listPath: /user
       Component: UserDetail
     - title: Create Group
       path: /group/create
@@ -25,6 +26,7 @@
       Component: Groups
     - title: Group
       path: /group/:id
+      listPath: /group
       Component: GroupDetail
     - title: Create VDC
       path: /virtual-data-center/create
@@ -36,6 +38,7 @@
       Component: VDCs
     - title: VDC
       path: /virtual-data-center/:id
+      listPath: /virtual-data-center
       Component: VDCDetail
     - title: Create ACL
       path: /acl/create

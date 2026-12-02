@@ -16,7 +16,7 @@
 
 import { lazy } from 'react'
 import { RESOURCE_NAMES } from '@ConstantsModule'
-import { getActionsAvailable } from '@UtilsModule'
+import { getActionsAvailable, getImageResourceName } from '@UtilsModule'
 import { getResourceName } from '@modules/containers/ResourceSingleView/stack'
 
 const actions = ({ resourceView }) => ({
@@ -49,6 +49,11 @@ const oneKsApplicationArgs = (_, { data }) => ({
 const supportArgs = () => undefined
 const selectSupportTicket = (tickets = [], id) =>
   tickets.find((ticket) => String(ticket?.id) === String(id))
+const imageCollection = (resource) => ({
+  belongsToCollection: (data) => getImageResourceName(data) === resource,
+})
+const isVrTemplate = (data) => data?.TEMPLATE?.VROUTER === 'YES'
+const isVmTemplate = (data) => !isVrTemplate(data)
 
 const lazyDrawer = (load) =>
   lazy(() => load().then(({ DetailsDrawer: Drawer }) => ({ default: Drawer })))
@@ -81,7 +86,8 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     () => import('@modules/containers/Backups/Details'),
     'selectedData',
     'getImage',
-    rawActions
+    rawActions,
+    imageCollection(RESOURCE_NAMES.BACKUP)
   ),
   [RESOURCE_NAMES.CLUSTER]: drawer(
     () => import('@modules/containers/Clusters/Details'),
@@ -99,7 +105,8 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     () => import('@modules/containers/Files/Details'),
     'selectedData',
     'getImage',
-    rawActions
+    rawActions,
+    imageCollection(RESOURCE_NAMES.FILE)
   ),
   [RESOURCE_NAMES.GROUP]: drawer(
     () => import('@modules/containers/Groups/Details'),
@@ -115,7 +122,8 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     () => import('@modules/containers/Images/Details'),
     'selectedData',
     'getImage',
-    rawActions
+    rawActions,
+    imageCollection(RESOURCE_NAMES.IMAGE)
   ),
   [RESOURCE_NAMES.APP]: drawer(
     () => import('@modules/containers/MarketplaceApps/Details'),
@@ -222,7 +230,10 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     () => import('@modules/containers/VmTemplates/Details'),
     'selectedTemplates',
     'getTemplate',
-    templateActions
+    templateActions,
+    {
+      belongsToCollection: isVmTemplate,
+    }
   ),
   [RESOURCE_NAMES.VN_TEMPLATE]: drawer(
     () => import('@modules/containers/VnTemplates/Details'),
@@ -234,7 +245,8 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     () => import('@modules/containers/VrTemplates/Details'),
     'selectedTemplates',
     'getVrTemplate',
-    templateActions
+    templateActions,
+    { linkedEndpoint: 'getTemplate', belongsToCollection: isVrTemplate }
   ),
   [RESOURCE_NAMES.ZONE]: drawer(
     () => import('@modules/containers/Zones/Details'),

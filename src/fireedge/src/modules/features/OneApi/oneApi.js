@@ -30,7 +30,13 @@ import { httpCodes } from 'server/utils/constants'
 const oneApi = createApi({
   reducerPath: 'oneApi',
   baseQuery: async (
-    { params = {}, command, needStateInMeta = false, showNotification = true },
+    {
+      params = {},
+      command,
+      zone,
+      needStateInMeta = false,
+      showNotification = true,
+    },
     { getState, dispatch, signal }
   ) => {
     const paramsExtensible = { ...params }
@@ -42,7 +48,7 @@ const oneApi = createApi({
       }
 
       const config = requestConfig(paramsExtensible, command, {
-        selectedZone: getState().general?.zone,
+        selectedZone: zone ?? getState().general?.zone,
         defaultZone: getState().general?.defaultZone,
       })
       const response = await http.request({ ...config, signal })
@@ -50,15 +56,15 @@ const oneApi = createApi({
 
       return { data: response.data ?? {}, meta: { state } }
     } catch (axiosError) {
-      const { message, data = {}, status, statusText } = axiosError
-      const { message: messageFromServer, data: errorFromOned } = data
+      const { data, status, statusText } = axiosError.response ?? axiosError
+      const { message: messageFromServer, data: errorFromOned } = data ?? {}
       const nestedMessage =
         typeof errorFromOned === 'string'
           ? errorFromOned
           : errorFromOned?.message
 
       const error =
-        message ||
+        axiosError.message ||
         formatError(errorFromOned?.type, {
           fallback: nestedMessage || messageFromServer,
         }) ||
@@ -73,7 +79,8 @@ const oneApi = createApi({
         return { data: {}, meta: { state } } // 204 returns no data so we need to explicitly mark this as a success
       }
 
-      status !== httpCodes.unauthorized.id &&
+      !signal.aborted &&
+        status !== httpCodes.unauthorized.id &&
         showNotification &&
         dispatch(
           enqueueSnackbar({

@@ -22,11 +22,11 @@ import {
   ResourceActionConfirmation,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import { Cancel, Lock, NoLock, RefreshDouble, Trash } from 'iconoir-react'
 import { RESOURCE_NAMES, T, VROUTER_ACTIONS } from '@ConstantsModule'
 import { useModalsApi, useViews, VrAPI } from '@FeaturesModule'
@@ -54,10 +54,14 @@ const deletePath = (source = {}, path = '') => {
  * @param {object} root0.selectedVRouter - Selected Virtual Router
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedVRouter = {},
   handleClose,
   actions = [],
@@ -68,16 +72,15 @@ export const SingleView = ({
 
   // API
   const { data: fetchedVRouter = {}, isFetching: isLoadingVRouter } =
-    VrAPI.useGetVrQuery(
-      { id: selectedVRouter?.ID },
-      {
-        skip: !selectedVRouter?.ID,
-        refetchOnMountOrArgChange: true,
-      }
-    )
+    VrAPI.useGetVrQuery(linkedDetail?.args ?? { id: selectedVRouter?.ID }, {
+      skip: !selectedVRouter?.ID,
+      refetchOnMountOrArgChange: !linkedDetail,
+    })
 
-  const [refreshVRouter, { isFetching: isRefreshingVRouter }] =
+  const [fetchDetail, { isFetching: isRefreshingVRouter }] =
     VrAPI.useLazyGetVrQuery()
+  const refreshVRouter = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] = VrAPI.useRenameVrMutation()
   const [changeOwnership, { isLoading: isChangingOwnership }] =
     VrAPI.useChangeVrOwnershipMutation()
@@ -251,6 +254,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -295,7 +299,10 @@ export const SingleView = ({
                     ].filter(Boolean)}
                   />
                 )}
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VROUTER}
+                  id={vrouter?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -388,6 +395,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedVRouter: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

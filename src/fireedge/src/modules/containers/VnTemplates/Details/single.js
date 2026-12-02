@@ -23,11 +23,11 @@ import {
   SummarySlot,
   TabSlot,
   Tag,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   Cancel,
   Edit,
@@ -66,10 +66,14 @@ const getAddressRanges = (vnTemplate) =>
  * @param {object} root0.selectedVnTemplate - Selected VN template
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedVnTemplate = {},
   handleClose,
   actions = [],
@@ -82,15 +86,17 @@ export const SingleView = ({
   // API
   const { data: fetchedVnTemplate = {}, isFetching: isLoadingVnTemplate } =
     VnTemplateAPI.useGetVNTemplateQuery(
-      { id: selectedVnTemplate?.ID },
+      linkedDetail?.args ?? { id: selectedVnTemplate?.ID },
       {
         skip: !selectedVnTemplate?.ID,
-        refetchOnMountOrArgChange: true,
+        refetchOnMountOrArgChange: !linkedDetail,
       }
     )
 
-  const [refreshVnTemplate, { isFetching: isRefreshingVnTemplate }] =
+  const [fetchDetail, { isFetching: isRefreshingVnTemplate }] =
     VnTemplateAPI.useLazyGetVNTemplateQuery()
+  const refreshVnTemplate = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] =
     VnTemplateAPI.useRenameVNTemplateMutation()
   const [changeOwnership, { isLoading: isChangingOwnership }] =
@@ -295,6 +301,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -345,7 +352,10 @@ export const SingleView = ({
                     ].filter(Boolean)}
                   />
                 )}
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.VN_TEMPLATE}
+                  id={vnTemplate?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -466,6 +476,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedVnTemplate: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

@@ -31,6 +31,7 @@ import { useTranslation } from '@ProvidersModule'
  * @param {string} root0.status - Alert status: 'information' | 'success' | 'warning' | 'error'
  * @param {string} root0.title - Alert title text
  * @param {string} root0.description - Alert description text
+ * @param {*} [root0.action] - Optional action below the description
  * @param {boolean} root0.isDismissible - Show close button (not shown for inline type)
  * @param {Function} root0.onDismiss - Callback when close button is clicked
  * @returns {Component} - AlertNotification component
@@ -42,6 +43,7 @@ export const AlertNotification = forwardRef(
       status,
       title,
       description,
+      action,
       isDismissible = true,
       onDismiss = () => {},
       ...opts
@@ -75,6 +77,7 @@ export const AlertNotification = forwardRef(
                 {translate(description)}
               </Typography>
             )}
+            {action && <Box sx={{ pt: 1 }}>{action}</Box>}
           </Box>
         </Box>
 
@@ -98,6 +101,7 @@ AlertNotification.propTypes = {
   status: PropTypes.oneOf(['information', 'success', 'warning', 'error']),
   title: PropTypes.string,
   description: PropTypes.string,
+  action: PropTypes.node,
   isDismissible: PropTypes.bool,
   onDismiss: PropTypes.func,
 }

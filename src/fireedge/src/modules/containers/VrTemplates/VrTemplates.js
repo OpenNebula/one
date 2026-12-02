@@ -17,16 +17,12 @@
 import { FormDialog, List, Table, ResourceContainer } from '@ComponentsModule'
 
 import { T, TABLE_VIEW_MODE, RESOURCE_NAMES } from '@ConstantsModule'
-import {
-  MarketplaceAppAPI,
-  useFunctionalityApi,
-  useFunctionality,
-  useViews,
-} from '@FeaturesModule'
+import { MarketplaceAppAPI, useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback, useState } from 'react'
 import { CloudDownload } from 'iconoir-react'
 import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VrTemplates/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { vrtemplateTable } from '@ModelsModule'
 import { MarketplaceApp, VrTemplate } from '@ResourcesModule'
 
@@ -36,6 +32,13 @@ import { MarketplaceApp, VrTemplate } from '@ResourcesModule'
  * @returns {ReactElement} VM Templates list and selected row(s)
  */
 export function VrTemplates() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.VROUTER_TEMPLATE)
   const [isDownloadOpen, setDownloadOpen] = useState(false)
   const {
     searchExpression,
@@ -43,7 +46,7 @@ export function VrTemplates() {
     filterExpression,
     selectedItems,
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.VROUTER_TEMPLATE)
 
@@ -52,10 +55,9 @@ export function VrTemplates() {
     [resourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isFetchingTemplates,
     refetch: refresh,
   } = vrtemplateTable.useData()
@@ -141,6 +143,18 @@ export function VrTemplates() {
   return (
     <>
       <ResourceContainer
+        details={
+          <DetailsDrawer
+            selectedTemplates={linkedResources ?? selectedTemplates}
+            {...drawerProps}
+            handleClose={handleClose}
+            handleSelect={handleSelect}
+            handleDeselect={handleDeselect}
+            actions={availableActions}
+          />
+        }
+        listPath={listPath}
+        hasLoadError={listLoadFailed}
         dataCy={vrtemplateTable.dataCy}
         resourceName={T.Templates}
         onRefresh={refresh}
@@ -171,6 +185,7 @@ export function VrTemplates() {
             case TABLE_VIEW_MODE.LIST:
               return (
                 <Table
+                  highlightedRowId={highlightedId}
                   dataCy={vrtemplateTable.dataCy}
                   columns={vrtemplateTable.columns()}
                   data={items}
@@ -190,7 +205,12 @@ export function VrTemplates() {
             case TABLE_VIEW_MODE.CARD:
             default:
               return (
-                <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+                <List
+                  highlightedItemId={highlightedId}
+                  getItemId={(item) => item?.props?.ID}
+                  isRowIndicatorDisabled={true}
+                  isLoading={isRefreshing}
+                >
                   {items?.map(
                     ({
                       NAME,
@@ -228,13 +248,6 @@ export function VrTemplates() {
               )
           }
         })()}
-        <DetailsDrawer
-          selectedTemplates={selectedTemplates}
-          handleClose={handleClose}
-          handleSelect={handleSelect}
-          handleDeselect={handleDeselect}
-          actions={availableActions}
-        />
       </ResourceContainer>
       {isDownloadOpen && (
         <FormDialog

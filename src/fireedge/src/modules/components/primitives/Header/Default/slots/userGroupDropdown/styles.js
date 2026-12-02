@@ -65,7 +65,7 @@ export const getStyles = ({ theme }) => {
       borderRadius: `${theme.borderRadius.xlg}px`,
       border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
       bgcolor: 'surface.primary',
-      boxShadow: theme.boxShadow.lg,
+      boxShadow: theme.boxShadow.md,
 
       '& .title': {
         color: 'text.headings',

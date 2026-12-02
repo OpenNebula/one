@@ -30,9 +30,15 @@ export { useResourceSingleView }
  *
  * @param {object} props - Host props
  * @param {Component} props.children - Nested content
+ * @param {object[]} [props.resourceLinkRoutes] - Resource routes in the tab manifest
+ * @param {object} [props.resourceLink] - Active direct resource link
  * @returns {Component} Resource single view host
  */
-export const ResourceSingleViewHost = ({ children }) => {
+export const ResourceSingleViewHost = ({
+  children,
+  resourceLinkRoutes,
+  resourceLink,
+}) => {
   const {
     ResourceSingleView,
     resourceSingleViewProps,
@@ -56,6 +62,8 @@ export const ResourceSingleViewHost = ({ children }) => {
       openResourceSingleView,
       popResourceSingleView,
       registerResourceSingleViewBase,
+      resourceLinkRoutes,
+      resourceLink,
       stack,
     }),
     [
@@ -67,6 +75,8 @@ export const ResourceSingleViewHost = ({ children }) => {
       openResourceSingleView,
       popResourceSingleView,
       registerResourceSingleViewBase,
+      resourceLinkRoutes,
+      resourceLink,
       stack,
     ]
   )
@@ -81,6 +91,8 @@ export const ResourceSingleViewHost = ({ children }) => {
 
 ResourceSingleViewHost.propTypes = {
   children: PropTypes.node,
+  resourceLinkRoutes: PropTypes.arrayOf(PropTypes.object),
+  resourceLink: PropTypes.object,
 }
 
 /**

@@ -15,12 +15,8 @@
  * ------------------------------------------------------------------------- */
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
-import { T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import {
   getActionsAvailable,
@@ -35,6 +31,7 @@ import {
 } from '@ModelsModule'
 import { Service } from '@ResourcesModule'
 import { DetailsDrawer } from '@modules/containers/Services/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 
 /**
  * Displays a list of Services with a split pane between the list and selected row(s).
@@ -43,14 +40,20 @@ import { DetailsDrawer } from '@modules/containers/Services/Details'
  */
 export function Services() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.SERVICE)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems = [],
     containerView,
-  } = useFunctionality()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
-  const { setSelectedItems } = useFunctionalityApi()
 
   const viewConfig = useMemo(
     () => getResourceView(Service.RID),
@@ -64,6 +67,7 @@ export function Services() {
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
     error,
@@ -159,6 +163,19 @@ export function Services() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedServices={linkedResources ?? selectedServices}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+          viewConfig={viewConfig}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={serviceTable.dataCy}
       resourceName={T.Services}
       onRefresh={refresh}
@@ -179,6 +196,7 @@ export function Services() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={serviceTable.dataCy}
                 columns={serviceTable.columns()}
                 data={items}
@@ -198,7 +216,12 @@ export function Services() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.service?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((service) => {
                   const { ID } = service
                   const id = String(ID)
@@ -224,15 +247,6 @@ export function Services() {
             )
         }
       })()}
-
-      <DetailsDrawer
-        selectedServices={selectedServices}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-        viewConfig={viewConfig}
-      />
     </ResourceContainer>
   )
 }

@@ -16,17 +16,14 @@
 
 import { List, ResourceContainer, Table } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { clusterTable } from '@ModelsModule'
 import { Cluster } from '@ResourcesModule'
 import { getActionsAvailable, getTotalOfResources } from '@UtilsModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 
 import { DetailsDrawer } from '@modules/containers/Clusters/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 
 /**
  * Displays a list of Clusters.
@@ -35,12 +32,18 @@ import { DetailsDrawer } from '@modules/containers/Clusters/Details'
  */
 export function Clusters() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.CLUSTER)
+  const {
     searchExpression,
     sortExpression,
     selectedItems = [],
     containerView,
-  } = useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
 
   const availableActions = useMemo(
@@ -50,6 +53,7 @@ export function Clusters() {
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
   } = clusterTable.useData()
@@ -109,6 +113,18 @@ export function Clusters() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedClusters={linkedResources ?? selectedClusters}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={clusterTable.dataCy}
       resourceName={T.Clusters}
       onRefresh={refresh}
@@ -127,6 +143,7 @@ export function Clusters() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={clusterTable.dataCy}
                 columns={clusterTable.columns()}
                 data={items}
@@ -146,7 +163,12 @@ export function Clusters() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.cluster?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((cluster) => {
                   const id = String(cluster?.ID)
 
@@ -173,13 +195,6 @@ export function Clusters() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedClusters={selectedClusters}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

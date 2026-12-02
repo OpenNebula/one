@@ -15,14 +15,26 @@
  * ------------------------------------------------------------------------- */
 
 import { Suspense } from 'react'
+import { useHistory } from 'react-router-dom'
 import PropTypes from 'prop-types'
-import { Box } from '@mui/material'
-import { Cancel } from 'iconoir-react'
-import { STYLE_BUTTONS, T } from '@ConstantsModule'
-import { Button, DetailsDrawer, SkeletonLoading } from '@ComponentsModule'
+import { Box, Stack } from '@mui/material'
+import { Cancel, Lock, WarningTriangle } from 'iconoir-react'
+import { RESOURCE_NAMES, STYLE_BUTTONS, T } from '@ConstantsModule'
+import {
+  Button,
+  DetailsDrawer,
+  ResourceLinkNotice,
+  SkeletonLoading,
+} from '@ComponentsModule'
+import { useTranslation } from '@ProvidersModule'
 import { getResourceSingleView } from '@modules/containers/ResourceSingleView/registry'
 import { getResourceName } from '@modules/containers/ResourceSingleView/stack'
 
+/**
+ * @param {object} props - Loading content props
+ * @param {Function} props.handleClose - Close callback
+ * @returns {object} Resource details loading content
+ */
 const ResourceSingleViewLoading = ({ handleClose }) => (
   <Box
     role="status"
@@ -75,6 +87,91 @@ ResourceSingleViewLoading.propTypes = {
 }
 
 ResourceSingleViewLoading.displayName = 'ResourceSingleViewLoading'
+
+/**
+ * @param {object} props - Error content props
+ * @param {string} props.resourceTitle - Type of resource named by the link
+ * @param {string} props.resourceId - Valid ID from the URL
+ * @param {string} props.listTitle - Resource collection title
+ * @param {boolean} props.isUnavailable - Resource is missing or inaccessible
+ * @param {Function} props.handleClose - Return to the resource list
+ * @param {Function} props.handleRetry - Retry loading the linked resource
+ * @returns {object} Resource link error content
+ */
+const ResourceSingleViewError = ({
+  resourceTitle,
+  resourceId,
+  listTitle,
+  isUnavailable,
+  handleClose,
+  handleRetry,
+}) => {
+  const history = useHistory()
+  const { translateText } = useTranslation()
+  const reference = `${translateText(resourceTitle)} #${resourceId}`
+  const listAction = {
+    title: translateText(T.GoToResourceList, [translateText(listTitle)]),
+    onClick: handleClose,
+  }
+  const actions = isUnavailable
+    ? [
+        listAction,
+        {
+          title: T.Dashboard,
+          onClick: () => history.replace(`/${RESOURCE_NAMES.DASHBOARD}`),
+        },
+      ]
+    : [{ title: T.Retry, onClick: handleRetry }, listAction]
+
+  const getDescription = () => {
+    if (isUnavailable) return T.ResourceUnavailableDescription
+
+    const [beforeReference, afterReference] = translateText(
+      T.ResourceLoadFailedDescription,
+      ['%s']
+    ).split('%s')
+
+    return (
+      <>
+        {beforeReference}
+        <span className="ref">{reference}</span>
+        {afterReference}
+      </>
+    )
+  }
+
+  return (
+    <Stack alignItems="center" spacing={2} width="100%">
+      <Box alignSelf="flex-end">
+        <Button
+          type={STYLE_BUTTONS.TYPE.SECONDARY}
+          size="small"
+          iconOnly={<Cancel width="16px" height="16px" />}
+          tooltip={T.Close}
+          aria-label={translateText(T.Close)}
+          onClick={handleClose}
+        />
+      </Box>
+      <ResourceLinkNotice
+        icon={isUnavailable ? <Lock /> : <WarningTriangle />}
+        title={isUnavailable ? T.ResourceUnavailable : T.ResourceLoadFailed}
+        description={getDescription()}
+        reference={isUnavailable ? reference : undefined}
+        status={isUnavailable ? 'information' : 'error'}
+        actions={actions}
+      />
+    </Stack>
+  )
+}
+
+ResourceSingleViewError.propTypes = {
+  resourceTitle: PropTypes.string.isRequired,
+  resourceId: PropTypes.string.isRequired,
+  listTitle: PropTypes.string.isRequired,
+  isUnavailable: PropTypes.bool.isRequired,
+  handleClose: PropTypes.func.isRequired,
+  handleRetry: PropTypes.func.isRequired,
+}
 
 /**
  * @param {object} root0 - Drawer properties
@@ -130,4 +227,8 @@ ResourceSingleViewDrawer.propTypes = {
   handleClose: PropTypes.func,
 }
 
-export { ResourceSingleViewDrawer }
+export {
+  ResourceSingleViewDrawer,
+  ResourceSingleViewError,
+  ResourceSingleViewLoading,
+}

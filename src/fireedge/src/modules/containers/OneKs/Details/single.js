@@ -22,11 +22,11 @@ import {
   StatusTag,
   Tag,
   TabSlot,
-  ToggleGroup,
 } from '@ComponentsModule'
 import { Box, useTheme } from '@mui/material'
 import { Component, useMemo } from 'react'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshCircular,
   RefreshDouble,
@@ -72,10 +72,14 @@ const isKubernetesVersionHigher = (candidate, current) => {
  * @param {object} root0.selectedData - Selected OneKs cluster
  * @param {object} root0.availableActions - Available actions
  * @param {Function} root0.handleClose - Handle close
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedData = {},
   handleClose,
   availableActions = {},
@@ -93,7 +97,7 @@ export const SingleView = ({
     isFetching,
     refetch,
   } = OneKsAPI.useGetOneKsClusterQuery(
-    { id: selectedId, expand: true },
+    linkedDetail?.args ?? { id: selectedId, expand: true },
     { skip: !isOpen || selectedId === undefined }
   )
   const { currentData: installedApplications, refetch: refetchApplications } =
@@ -293,6 +297,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -315,7 +320,13 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup size="medium" options={toggleOptions} />
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.ONEKS}
+                  id={ID}
+                  isOpen={isOpen}
+                  size="medium"
+                  options={toggleOptions}
+                />
               </Box>
             ),
           },
@@ -393,6 +404,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedData: PropTypes.object,
   availableActions: PropTypes.object,
   handleClose: PropTypes.func,

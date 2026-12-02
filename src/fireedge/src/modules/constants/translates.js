@@ -159,6 +159,9 @@ module.exports = {
   ChangeOwner: 'Change owner',
   Clear: 'Clear',
   Copy: 'Copy',
+  CopyLink: 'Copy link',
+  CopyResourceLink: 'Copy resource link',
+  CopyLinkManually: "Couldn't copy automatically. You can copy the link below.",
   Copied: 'Copied',
   ClickToCopy: 'Click to copy',
   ClickToRename: 'Click to rename',
@@ -175,6 +178,44 @@ module.exports = {
   Configuration: 'Configuration',
   Definition: 'Definition',
   CopiedToClipboard: 'Copied to clipboard',
+  LinkCopied: 'Link copied',
+  ResourceLink: 'Resource link',
+  InvalidResourceLink: 'Invalid resource link',
+  InvalidResourceLinkDescription:
+    "The resource ID in this link isn't valid. Check the link with the person who sent it.",
+  InvalidResourceLinkTypeDescription:
+    "The resource type in this link isn't valid. Check the link with the person who sent it.",
+  InvalidResourceLinkZoneDescription:
+    "The zone ID in this link isn't valid. Check the link with the person who sent it.",
+  ResourceUnavailable: 'Resource unavailable',
+  ResourceUnavailableDescription:
+    'This resource may have been removed, or you may not have permission to view it.',
+  ResourceLoadFailed: 'Unable to load this resource',
+  ResourceLoadFailedDescription:
+    "We couldn't load %s. Your link is unchanged — try again.",
+  VmTemplateListLoadFailed: 'Unable to load VM Templates',
+  ResourceListLoadFailed: 'Unable to load %s',
+  ResourceListLoadFailedDescription:
+    "The list request failed. Your other work isn't affected.",
+  GoToResourceList: 'Go to %s',
+  ResourceUnavailableInView: 'Not available in the %s',
+  ResourceUnavailableInViewDescription:
+    "%s can't be opened in this View. Your administrator controls which Views you can use.",
+  ResourceAvailableInView: 'Available in the %s',
+  ResourceAvailableInViewDescription:
+    "This resource isn't part of the %s. You can open it in the %s, which is assigned to you. Your access to the resource is checked again.",
+  SwitchTo: 'Switch to %s',
+  StayIn: 'Stay in %s',
+  ResourceLinkZoneMismatch: 'This link is for another Zone',
+  ResourceLinkZoneMismatchDescription:
+    "The link points to Zone %s. You're working in %s. Switch Zone to open it — the same ID here would be a different resource.",
+  ResourceLinkZoneUnavailable: 'Zone unavailable',
+  ResourceLinkZoneUnavailableDescription:
+    "This link points to Zone %s, which isn't available to your account. Ask the person who shared it, or your administrator.",
+  ResourceLinkZoneLoadFailed: 'Unable to load zones',
+  ResourceLinkZoneLoadFailedDescription:
+    'Try again to check the zone in this link.',
+  GoToDashboard: 'Go to Dashboard',
   Create: 'Create',
   CreateFromTemplate: 'Create from template',
   CreateDatastore: 'Create Datastore',

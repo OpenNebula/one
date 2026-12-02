@@ -16,17 +16,14 @@
 
 import { List, Table, ResourceContainer } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, TABLE_VIEW_MODE } from '@ConstantsModule'
-import {
-  useFunctionality,
-  useFunctionalityApi,
-  useViews,
-} from '@FeaturesModule'
+import { useFunctionality, useViews } from '@FeaturesModule'
 import { providerTable } from '@ModelsModule'
 import { Provider } from '@ResourcesModule'
 import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 
 import { DetailsDrawer } from '@modules/containers/Providers/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 
 /**
  * Displays a list of Providers with a split pane between the list and selected row(s).
@@ -35,13 +32,19 @@ import { DetailsDrawer } from '@modules/containers/Providers/Details'
  */
 export function Providers() {
   const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.PROVIDER)
+  const {
     searchExpression,
     sortExpression,
     filterExpression,
     selectedItems = [],
     containerView,
-  } = useFunctionality()
-  const { setSelectedItems } = useFunctionalityApi()
+  } = useFunctionality(listPath)
   const { getResourceView } = useViews()
   const resourceView = getResourceView(RESOURCE_NAMES.PROVIDER)
 
@@ -52,6 +55,7 @@ export function Providers() {
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
     error,
@@ -130,6 +134,18 @@ export function Providers() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedProviders={linkedResources ?? selectedProviders}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          actions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       dataCy={providerTable.dataCy}
       resourceName={T.Providers}
       onRefresh={refresh}
@@ -152,6 +168,7 @@ export function Providers() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 dataCy={providerTable.dataCy}
                 columns={providerTable.columns()}
                 data={items}
@@ -171,7 +188,12 @@ export function Providers() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.provider?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((provider) => {
                   const id = String(provider?.ID)
 
@@ -198,13 +220,6 @@ export function Providers() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedProviders={selectedProviders}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        actions={availableActions}
-      />
     </ResourceContainer>
   )
 }

@@ -28,6 +28,8 @@ const Notifier = () => {
 
   const { enqueueSnackbar, closeSnackbar } = useSnackbar()
 
+  useEffect(() => () => closeSnackbar(), [closeSnackbar])
+
   const storeDisplayed = (id) => {
     displayed = [...displayed, id]
   }

@@ -20,7 +20,6 @@ import {
   InfoSlot,
   SummarySlot,
   TabSlot,
-  ToggleGroup,
   ResourceActionConfirmation,
 } from '@ComponentsModule'
 
@@ -31,6 +30,7 @@ import { getLabelTags } from '@ModelsModule'
 import { T, PATH, RESOURCE_NAMES } from '@ConstantsModule'
 import { Box, useTheme } from '@mui/material'
 import PropTypes from 'prop-types'
+import { ResourceLinkActions } from '@modules/containers/ResourceSingleView/LinkActions'
 import {
   RefreshDouble,
   Edit,
@@ -52,10 +52,14 @@ import {
  * @param {object} root0.selectedTemplate - Selected VM template
  * @param {Function} root0.handleClose - Handle close
  * @param {Array} root0.actions - Available actions
+ * @param {Array} [root0.placeholderSlots] - Loading or error slots
+ * @param {object} [root0.linkedDetail] - Query for the linked resource
  * @returns {Component} - Single view details drawer
  */
 export const SingleView = ({
   isOpen = false,
+  placeholderSlots,
+  linkedDetail,
   selectedTemplate = {},
   handleClose,
   actions,
@@ -71,8 +75,10 @@ export const SingleView = ({
   const { data: vmTemplates = [], isFetching: isLoadingVMTemplates } =
     VmTemplateAPI.useGetTemplatesQuery()
 
-  const [refreshTemplate, { isFetching: isRefreshingTemplate }] =
+  const [fetchDetail, { isFetching: isRefreshingTemplate }] =
     ServiceTemplateAPI.useLazyGetServiceTemplateQuery()
+  const refreshTemplate = (...args) =>
+    linkedDetail?.refetch() ?? fetchDetail(...args)
   const [rename, { isLoading: isRenaming }] =
     ServiceTemplateAPI.useRenameServiceTemplateMutation()
   const [remove, { isLoading: isRemoving }] =
@@ -175,6 +181,7 @@ export const SingleView = ({
   return (
     <DetailsDrawer
       isOpen={isOpen}
+      placeholderSlots={placeholderSlots}
       slots={[
         [
           InfoSlot,
@@ -203,7 +210,10 @@ export const SingleView = ({
                   gap: `${theme.scale[500]}px`,
                 })}
               >
-                <ToggleGroup
+                <ResourceLinkActions
+                  resource={RESOURCE_NAMES.SERVICE_TEMPLATE}
+                  id={selectedTemplate?.ID}
+                  isOpen={isOpen}
                   size="medium"
                   options={[
                     [
@@ -324,6 +334,8 @@ SingleView.displayName = 'SingleView'
 
 SingleView.propTypes = {
   isOpen: PropTypes.bool,
+  placeholderSlots: PropTypes.array,
+  linkedDetail: PropTypes.object,
   selectedTemplate: PropTypes.object,
   handleClose: PropTypes.func,
   actions: PropTypes.array,

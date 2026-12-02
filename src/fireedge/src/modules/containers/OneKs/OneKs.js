@@ -26,7 +26,6 @@ import { PATH, RESOURCE_NAMES, TABLE_VIEW_MODE, T } from '@ConstantsModule'
 import {
   OneKsAPI,
   useFunctionality,
-  useFunctionalityApi,
   useGeneral,
   useViews,
 } from '@FeaturesModule'
@@ -39,6 +38,7 @@ import {
 import { ReactElement, useCallback, useEffect, useMemo } from 'react'
 import { useHistory, useLocation } from 'react-router-dom'
 import { DetailsDrawer } from '@modules/containers/OneKs/Details'
+import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { OneKs as OneKsResource } from '@ResourcesModule'
 
 const getDocument = (data) => data?.DOCUMENT ?? data ?? {}
@@ -112,11 +112,18 @@ const columns = [
  * @returns {ReactElement} OneKs list and selected row(s)
  */
 export function OneKs() {
+  const {
+    listPath,
+    highlightedId,
+    linkedResources,
+    drawerProps,
+    selectItems: setSelectedItems,
+  } = useLinkedResourceDetails(RESOURCE_NAMES.ONEKS)
   const history = useHistory()
   const { state: locationState } = useLocation()
   const { zone } = useGeneral()
   const { searchExpression, sortExpression, selectedItems, containerView } =
-    useFunctionality()
+    useFunctionality(listPath)
 
   const { getResourceView } = useViews()
   const availableActions = useMemo(
@@ -124,10 +131,9 @@ export function OneKs() {
     [getResourceView]
   )
 
-  const { setSelectedItems } = useFunctionalityApi()
-
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
     error,
@@ -215,6 +221,18 @@ export function OneKs() {
 
   return (
     <ResourceContainer
+      details={
+        <DetailsDrawer
+          selectedData={linkedResources ?? selectedData}
+          {...drawerProps}
+          handleClose={handleClose}
+          handleSelect={handleSelect}
+          handleDeselect={handleDeselect}
+          availableActions={availableActions}
+        />
+      }
+      listPath={listPath}
+      hasLoadError={listLoadFailed}
       resourceName="Kubernetes"
       onRefresh={refresh}
       isRefreshing={isRefreshing}
@@ -233,6 +251,7 @@ export function OneKs() {
           case TABLE_VIEW_MODE.LIST:
             return (
               <Table
+                highlightedRowId={highlightedId}
                 columns={columns}
                 data={items}
                 isLoading={isRefreshing}
@@ -251,7 +270,12 @@ export function OneKs() {
           case TABLE_VIEW_MODE.CARD:
           default:
             return (
-              <List isRowIndicatorDisabled={true} isLoading={isRefreshing}>
+              <List
+                highlightedItemId={highlightedId}
+                getItemId={(item) => item?.props?.data?.ID}
+                isRowIndicatorDisabled={true}
+                isLoading={isRefreshing}
+              >
                 {items?.map((cluster) => (
                   <OneKsResource.Card
                     key={cluster?.ID}
@@ -273,13 +297,6 @@ export function OneKs() {
             )
         }
       })()}
-      <DetailsDrawer
-        selectedData={selectedData}
-        handleClose={handleClose}
-        handleSelect={handleSelect}
-        handleDeselect={handleDeselect}
-        availableActions={availableActions}
-      />
     </ResourceContainer>
   )
 }

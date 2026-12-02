@@ -34,7 +34,7 @@ import {
   IMAGE_TYPES_FOR_BACKUPS,
   RESOURCE_NAMES,
 } from '@ConstantsModule'
-import { getImageType, http } from '@UtilsModule'
+import { getImageResourceName, getImageType, http } from '@UtilsModule'
 import {
   updateResourceOnPool,
   removeResourceOnPool,
@@ -48,22 +48,6 @@ const imageDetailAndPoolTags = (id) => [
   { type: IMAGE_POOL, id: `${id}` },
   IMAGE_POOL,
 ]
-const getImageResourceName = (image, resourceType) => {
-  if (resourceType) return resourceType
-
-  const imageType = getImageType(image)
-
-  if (IMAGE_TYPES_FOR_FILES.some((type) => type === imageType)) {
-    return RESOURCE_NAMES.FILE
-  }
-
-  if (IMAGE_TYPES_FOR_BACKUPS.some((type) => type === imageType)) {
-    return RESOURCE_NAMES.BACKUP
-  }
-
-  return RESOURCE_NAMES.IMAGE
-}
-
 const imageApi = oneApi.injectEndpoints({
   endpoints: (builder) => ({
     getImages: builder.query({
@@ -200,21 +184,29 @@ const imageApi = oneApi.injectEndpoints({
        * @param {object} params - Request params
        * @param {string|number} params.id - Image id
        * @param {boolean} [params.decrypt] - Optional flag to decrypt contained secrets, valid only for admin
+       * @param {boolean} [params.showNotification] - Whether to display request errors
+       * @param {number} [params.zone] - Zone to query
        * @returns {Image} Get Image identified by id
        * @throws Fails when response isn't code 200
        */
-      query: (params) => {
+      query: ({ showNotification, zone, ...params } = {}) => {
         const name = Actions.IMAGE_INFO
         const command = { name, ...Commands[name] }
 
-        return { params, command, needStateInMeta: true }
+        return {
+          params,
+          command,
+          zone,
+          needStateInMeta: true,
+          showNotification,
+        }
       },
       transformResponse: (data, meta, { resourceType } = {}) => {
         const image = data?.IMAGE ?? {}
 
         return withResourceLabels(
           image,
-          getImageResourceName(image, resourceType),
+          resourceType ?? getImageResourceName(image),
           meta
         )
       },
@@ -223,7 +215,12 @@ const imageApi = oneApi.injectEndpoints({
       onCacheEntryAdded: UpdateFromSocket({
         resource: 'IMAGE',
       }),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { id, syncPool = true },
+        { dispatch, queryFulfilled }
+      ) {
+        if (!syncPool) return
+
         try {
           const { data: resourceFromQuery } = await queryFulfilled
 

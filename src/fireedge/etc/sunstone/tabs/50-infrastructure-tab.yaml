@@ -14,6 +14,10 @@
     - title: Create Provider
       path: /provider/create
       Component: CreateProvider
+    - title: Provider
+      path: /provider/:id
+      listPath: /provider
+      Component: Providers
     - title: Clusters
       path: /cluster
       sidebar: true
@@ -30,6 +34,7 @@
       Component: CreateClusterCloudLogs
     - title: Cluster
       path: /cluster/:id
+      listPath: /cluster
       Component: ClusterDetail
     - title: Hosts
       path: /host
@@ -41,9 +46,14 @@
       Component: CreateHost
     - title: Host
       path: /host/:id
+      listPath: /host
       Component: HostDetail
     - title: Zones
       path: /zone
       sidebar: true
       icon: MinusPinAlt
+      Component: Zones
+    - title: Zone
+      path: /zone/:id
+      listPath: /zone
       Component: Zones

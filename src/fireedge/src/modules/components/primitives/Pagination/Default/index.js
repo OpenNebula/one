@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import { Box, Typography } from '@mui/material'
-import { forwardRef, Component, useEffect, useState, Fragment } from 'react'
+import { forwardRef, Component, useEffect, Fragment } from 'react'
 import PropTypes from 'prop-types'
 import { NavArrowLeft, NavArrowRight, MoreHoriz } from 'iconoir-react'
 import { Toggle } from '@modules/components/primitives/Buttons/Toggle/Single'
@@ -59,7 +59,6 @@ export const Pagination = forwardRef(
       onChange: onPageChange,
     })
 
-    const [currentSegment, setCurrentSegment] = useState(0)
     const currentCutoffRange = Math.max(1, Number(cutoffRange) || 1)
     const currentPageCount = Math.max(1, Number(pageCount) || 1)
     const lastIndex = currentPageCount - 1
@@ -67,20 +66,13 @@ export const Pagination = forwardRef(
       Math.max(Number(currentIndex) || 0, 0),
       lastIndex
     )
-    const displaySegment = Math.min(
-      Math.max(currentSegment, 0),
-      Math.floor(lastIndex / currentCutoffRange)
-    )
+    const displaySegment = Math.floor(displayIndex / currentCutoffRange)
 
     useEffect(() => {
       if (displayIndex !== currentIndex) {
         setCurrentIndex(displayIndex)
       }
-
-      setCurrentSegment((prev) =>
-        prev === displaySegment ? prev : displaySegment
-      )
-    }, [currentIndex, displayIndex, displaySegment, setCurrentIndex])
+    }, [currentIndex, displayIndex, setCurrentIndex])
 
     const canIncrement = displayIndex + 1 < currentPageCount
     const canDecrement = displayIndex > 0
@@ -98,13 +90,8 @@ export const Pagination = forwardRef(
             iconOnly={<NavArrowLeft width={16} height={16} />}
             onClick={() => {
               if (!canDecrement) return
-              const next = displayIndex - 1
 
-              if (next < currentCutoffRange * displaySegment) {
-                setCurrentSegment(displaySegment - 1)
-              }
-
-              setCurrentIndex(next)
+              setCurrentIndex(displayIndex - 1)
             }}
             isDisabled={!canDecrement}
             sx={{
@@ -131,12 +118,11 @@ export const Pagination = forwardRef(
                     <Button
                       type={'secondary'}
                       iconOnly={<MoreHoriz width={16} height={16} />}
-                      onClick={() => {
-                        const newIndex =
+                      onClick={() =>
+                        setCurrentIndex(
                           (displaySegment - 1) * currentCutoffRange
-                        setCurrentSegment(displaySegment - 1)
-                        setCurrentIndex(newIndex)
-                      }}
+                        )
+                      }
                       sx={{
                         width: '40px',
                         height: '40px',
@@ -168,12 +154,11 @@ export const Pagination = forwardRef(
                         <Button
                           type={'secondary'}
                           iconOnly={<MoreHoriz width={16} height={16} />}
-                          onClick={() => {
-                            const newIndex =
+                          onClick={() =>
+                            setCurrentIndex(
                               (displaySegment + 1) * currentCutoffRange
-                            setCurrentSegment(displaySegment + 1)
-                            setCurrentIndex(newIndex)
-                          }}
+                            )
+                          }
                           sx={{
                             width: '40px',
                             height: '40px',
@@ -182,13 +167,7 @@ export const Pagination = forwardRef(
                         <Button
                           type={'secondary'}
                           title={String(currentPageCount)}
-                          onClick={() => {
-                            const targetIndex = currentPageCount - 1
-                            setCurrentSegment(
-                              Math.floor(targetIndex / currentCutoffRange)
-                            )
-                            setCurrentIndex(targetIndex)
-                          }}
+                          onClick={() => setCurrentIndex(lastIndex)}
                           sx={{
                             width: '40px',
                             height: '40px',
@@ -206,13 +185,8 @@ export const Pagination = forwardRef(
             iconOnly={<NavArrowRight width={16} height={16} />}
             onClick={() => {
               if (!canIncrement) return
-              const next = displayIndex + 1
 
-              if (next >= currentCutoffRange * (displaySegment + 1)) {
-                setCurrentSegment(displaySegment + 1)
-              }
-
-              setCurrentIndex(next)
+              setCurrentIndex(displayIndex + 1)
             }}
             isDisabled={!canIncrement}
             sx={{
