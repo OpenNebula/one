@@ -131,10 +131,10 @@ class ImageTransferController
         end
 
         clean_expired_transfers
-        vm_hash = vm.to_hash
 
-        hist = vm_hash['VM']['HISTORY_RECORDS']['HISTORY']
-        host = hist.is_a?(Array) ? hist.last['HOSTNAME'] : hist['HOSTNAME']
+        history = vm.to_hash.dig('VM', 'HISTORY_RECORDS', 'HISTORY')
+        history = history.last if history.is_a?(Array)
+        host = history && history['HOSTNAME']
 
         if host.nil?
             LOGGER.error "Unable to find host for VM #{vm_id}"
@@ -146,11 +146,11 @@ class ImageTransferController
             return 500, Helper.fault_response('OneBEX Port not defined.')
         end
 
-        onebex_url = "http://#{host}:#{ONEBEX_PORT}"
-        onebex_url_ssl = ONEBEX_PORT_SSL ? "https://#{host}:#{ONEBEX_PORT_SSL}" : nil
-        transfer_endpoint = onebex_url_ssl || onebex_url
+        onebex_uri = URI("http://#{host}:#{ONEBEX_PORT}")
+        scheme, port = ONEBEX_PORT_SSL ? ['https', ONEBEX_PORT_SSL] : ['http', ONEBEX_PORT]
+        onebex_control_url = "#{scheme}://#{host}:#{port}"
 
-        export_id = get_onebex_export(URI(onebex_url), vm_id, disk_id)
+        export_id = get_onebex_export(onebex_uri, vm_id, disk_id)
 
         if export_id.nil?
             LOGGER.error "Unable to find export for VM #{vm_id} and disk #{disk_id}"
@@ -166,13 +166,14 @@ class ImageTransferController
             return 500, Helper.fault_response('Bind IP not defined.')
         end
 
-        proxy_url = "#{transfer_endpoint}/images/#{export_id}"
+        transfer_host = backup_transfer_fqdn(client, history['HID']) || host
+        proxy_url = "#{scheme}://#{transfer_host}:#{port}/images/#{export_id}"
 
-        file_size = get_onebex_size(URI(onebex_url), export_id)
+        file_size = get_onebex_size(onebex_uri, export_id)
 
         add_to_active_transfers(export_id, 'download', proxy_url, transfer_format,
                                 file_size, :image_id => image_id,
-                                :onebex_url => transfer_endpoint, :vm_id => vm_id)
+                                :onebex_url => onebex_control_url, :vm_id => vm_id)
 
         imagetransfer_data = {
             :active => 'false',
@@ -210,6 +211,28 @@ class ImageTransferController
         # puts "Active imagetransfers: #{active_transfers}"
         return 201, imagetransfer_data
     end
+
+    def self.backup_transfer_fqdn(client, host_id)
+        return unless host_id.to_s.match?(/\A[0-9]+\z/)
+
+        host = OpenNebula::Host.new_with_id(host_id.to_i, client)
+        rc = host.info
+        if OpenNebula.is_error?(rc)
+            LOGGER.warn "Unable to read VEEAM_FQDN for host #{host_id} (error #{rc.errno})"
+            return
+        end
+
+        fqdn = host['TEMPLATE/VEEAM_FQDN'].to_s.strip
+        return if fqdn.empty?
+
+        label = /[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/i
+        return fqdn if fqdn.match?(/\A#{label}(?:\.#{label})*\.?\z/)
+
+        LOGGER.warn "Invalid VEEAM_FQDN for host #{host_id}"
+        nil
+    end
+
+    private_class_method :backup_transfer_fqdn
 
     def self.create_transfer_upload(client, image_id, transfer_format)
         clean_expired_transfers
