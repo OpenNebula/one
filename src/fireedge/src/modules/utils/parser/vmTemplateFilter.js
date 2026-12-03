@@ -914,9 +914,11 @@ const transformActionsCommon = (template) => {
     delete template.MEMORY_SLOTS
   }
 
-  // cast CPU_MODEL/FEATURES
-  if (Array.isArray(template?.CPU_MODEL?.FEATURES)) {
-    template.CPU_MODEL.FEATURES = template.CPU_MODEL.FEATURES.join(', ')
+  // cast CPU_MODEL features
+  for (const attribute of ['FEATURES', 'FEATURES_DISABLED']) {
+    if (Array.isArray(template?.CPU_MODEL?.[attribute])) {
+      template.CPU_MODEL[attribute] = template.CPU_MODEL[attribute].join(', ')
+    }
   }
 
   // Delete Schedule action NAME

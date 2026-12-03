@@ -1088,7 +1088,10 @@ int VirtualMachine::insert(SqlDB * db, string& error_str)
         goto error_common;
     }
 
-    parse_cpu_model(user_obj_template.get());
+    if (parse_cpu_model(user_obj_template.get(), error_str) != 0)
+    {
+        goto error_common;
+    }
 
     // ------------------------------------------------------------------------
     // Validate RAW attribute
@@ -3308,6 +3311,26 @@ int VirtualMachine::updateconf(VirtualMachineTemplate* tmpl, string &err,
         return -1;
     }
 
+    VirtualMachineTemplate cpu_template;
+    const VectorAttribute * current_cpu = obj_template->get("CPU_MODEL");
+    const VectorAttribute * new_cpu = tmpl->get("CPU_MODEL");
+
+    if (current_cpu != nullptr || new_cpu != nullptr)
+    {
+        if (current_cpu != nullptr)
+        {
+            cpu_template.set(current_cpu->clone());
+        }
+
+        replace_vector_values(&cpu_template, tmpl, "CPU_MODEL", append);
+
+        if (VirtualMachineTemplate::validate_cpu_features(
+                cpu_template.get("CPU_MODEL"), err) != 0)
+        {
+            return -1;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Update OS, FEATURES, INPUT, GRAPHICS, VIDEO, RAW, CPU_MODEL
     // -------------------------------------------------------------------------
@@ -3328,7 +3351,17 @@ int VirtualMachine::updateconf(VirtualMachineTemplate* tmpl, string &err,
 
     replace_vector_values(obj_template.get(), tmpl, "RAW", append);
 
-    replace_vector_values(obj_template.get(), tmpl, "CPU_MODEL", append);
+    if (current_cpu != nullptr || new_cpu != nullptr)
+    {
+        VectorAttribute * merged_cpu = cpu_template.get("CPU_MODEL");
+
+        obj_template->erase("CPU_MODEL");
+
+        if (merged_cpu != nullptr)
+        {
+            obj_template->set(cpu_template.remove(merged_cpu));
+        }
+    }
 
     // -------------------------------------------------------------------------
     // Update CONTEXT: any value

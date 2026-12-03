@@ -17,6 +17,9 @@
 #include "VirtualMachineTemplate.h"
 #include "NebulaLog.h"
 
+#include <algorithm>
+#include <iterator>
+
 using namespace std;
 
 /* -------------------------------------------------------------------------- */
@@ -24,6 +27,37 @@ using namespace std;
 
 std::map<std::string, std::set<std::string> > VirtualMachineTemplate::restricted;
 std::map<std::string, std::set<std::string> > VirtualMachineTemplate::encrypted;
+
+int VirtualMachineTemplate::validate_cpu_features(const VectorAttribute * cpu_model,
+                                                   string& error)
+{
+    if (cpu_model == nullptr)
+    {
+        return 0;
+    }
+
+    vector<string> required;
+    vector<string> disabled;
+    vector<string> common;
+
+    one_util::split(cpu_model->vector_value("FEATURES"), ',', required);
+    one_util::split(cpu_model->vector_value("FEATURES_DISABLED"), ',', disabled);
+
+    sort(required.begin(), required.end());
+    sort(disabled.begin(), disabled.end());
+
+    set_intersection(required.begin(), required.end(),
+                     disabled.begin(), disabled.end(), back_inserter(common));
+
+    if (!common.empty())
+    {
+        error = "CPU feature '" + common.front() +
+                "' cannot be both required and disabled.";
+        return -1;
+    }
+
+    return 0;
+}
 
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
@@ -207,7 +241,7 @@ std::map<std::string, std::vector<std::string>> VirtualMachineTemplate::UPDATECO
     },
     {
         "CPU_MODEL",
-        { "MODEL", "FEATURES" }
+        { "MODEL", "FEATURES", "FEATURES_DISABLED" }
     },
     {
         "BACKUP_CONFIG",

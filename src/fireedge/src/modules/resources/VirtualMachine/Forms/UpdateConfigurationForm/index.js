@@ -43,8 +43,10 @@ const UpdateConfigurationForm = createForm(SCHEMA, undefined, {
     const nics = [].concat(template?.NIC ?? []).flat()
     const cpuModel = template.CPU_MODEL && { ...template.CPU_MODEL }
 
-    if (cpuModel?.FEATURES) {
-      cpuModel.FEATURES = (cpuModel.FEATURES ?? '').split(',')
+    for (const attribute of ['FEATURES', 'FEATURES_DISABLED']) {
+      if (cpuModel?.[attribute]) {
+        cpuModel[attribute] = cpuModel[attribute].split(',')
+      }
     }
     const knownTemplate = schema.cast(
       {
@@ -152,9 +154,11 @@ const UpdateConfigurationForm = createForm(SCHEMA, undefined, {
     }
 
     if (updatedFormData.CPU_MODEL) {
-      if (Array.isArray(updatedFormData.CPU_MODEL.FEATURES)) {
-        updatedFormData.CPU_MODEL.FEATURES =
-          updatedFormData.CPU_MODEL.FEATURES.join(', ')
+      for (const attribute of ['FEATURES', 'FEATURES_DISABLED']) {
+        if (Array.isArray(updatedFormData.CPU_MODEL[attribute])) {
+          updatedFormData.CPU_MODEL[attribute] =
+            updatedFormData.CPU_MODEL[attribute].join(', ')
+        }
       }
 
       updatedFormData.CPU_MODEL = omitEmptyValues(updatedFormData.CPU_MODEL)

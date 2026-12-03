@@ -596,7 +596,6 @@ int LibVirtDriver::deployment_description_kvm(
     vector<string> boots;
 
     string  cpu_model;
-    string  cpu_feature;
     string  cpu_mode;
     string  cpu_evc_mode;
 
@@ -1057,7 +1056,6 @@ int LibVirtDriver::deployment_description_kvm(
     int hpsz_kb = 0;
 
     get_attribute(vm, host, cluster, "CPU_MODEL", "MODEL", cpu_model);
-    get_attribute(vm, host, cluster, "CPU_MODEL", "FEATURES", cpu_feature);
     get_attribute(nullptr, nullptr, cluster, "EVC_MODE", cpu_evc_mode);
 
     if (!cpu_evc_mode.empty())
@@ -1087,23 +1085,43 @@ int LibVirtDriver::deployment_description_kvm(
                 file << "\t\t<model fallback='forbid'>"
                      << one_util::escape_xml(cpu_model) << "</model>\n";
             }
+
+            struct CpuFeature
+            {
+                const char * attribute;
+                const char * policy;
+            };
+
+            const CpuFeature cpu_features[] = {
+                { "FEATURES",          "require" },
+                { "FEATURES_DISABLED", "disable" }
+            };
+
+            for (const auto& f : cpu_features)
+            {
+                string f_list;
+
+                get_attribute(vm, host, cluster, "CPU_MODEL", f.attribute, f_list);
+
+                if (f_list.empty())
+                {
+                    continue;
+                }
+
+                vector<string> features;
+
+                one_util::split(f_list, ',', features);
+
+                for (const auto& feature : features)
+                {
+                    file << "\t\t<feature policy='" << f.policy << "' name="
+                         << one_util::escape_xml_attr(one_util::xml_escape(feature)) << "/>\n";
+                }
+            }
         }
         else
         {
             file << ">\n";
-        }
-
-        if ( !cpu_feature.empty() && !cpu_model.empty() )
-        {
-            vector<string> features;
-
-            one_util::split(cpu_feature, ',', features);
-
-            for (const auto& feature: features)
-            {
-                file << "\t\t<feature policy='require'"
-                     << " name=" << one_util::escape_xml_attr(feature) << "/>\n";
-            }
         }
 
         if (nodes.empty() && memory_hotplug)

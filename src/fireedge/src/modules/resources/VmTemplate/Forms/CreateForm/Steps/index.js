@@ -60,12 +60,17 @@ const Steps = createSteps([General, ExtraConfiguration, CustomVariables], {
       },
     }
 
-    // cast CPU_MODEL/FEATURES
-    if (vmTemplate?.TEMPLATE?.CPU_MODEL?.FEATURES) {
-      objectSchema[EXTRA_ID].CPU_MODEL = {
-        ...vmTemplate?.TEMPLATE?.CPU_MODEL,
-        FEATURES: (vmTemplate?.TEMPLATE?.CPU_MODEL?.FEATURES ?? '').split(','),
+    // cast CPU_MODEL features
+    if (vmTemplate?.TEMPLATE?.CPU_MODEL) {
+      const cpuModel = { ...vmTemplate.TEMPLATE.CPU_MODEL }
+
+      for (const attribute of ['FEATURES', 'FEATURES_DISABLED']) {
+        if (cpuModel[attribute]) {
+          cpuModel[attribute] = cpuModel[attribute].split(',')
+        }
       }
+
+      objectSchema[EXTRA_ID].CPU_MODEL = cpuModel
     }
 
     // cast FIRMWARE

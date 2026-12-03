@@ -79,5 +79,12 @@ export const FEATURES = {
   validation: array(string().trim()).default(() => []),
 }
 
+/** @type {Field} Disabled features field */
+export const FEATURES_DISABLED = {
+  ...FEATURES,
+  name: 'CPU_MODEL.FEATURES_DISABLED',
+  label: T.CpuFeaturesDisabled,
+}
+
 /** @type {Field[]} List of CPU_MODEL fields */
-export const CPU_MODEL_FIELDS = [MODEL, FEATURES]
+export const CPU_MODEL_FIELDS = [MODEL, FEATURES, FEATURES_DISABLED]

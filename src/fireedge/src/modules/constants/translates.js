@@ -2093,6 +2093,7 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   FirmwareSecure: 'Firmware secure',
   CpuModel: 'CPU Model',
   CpuFeature: 'CPU Features',
+  CpuFeaturesDisabled: 'CPU Features Disabled',
   CustomPath: 'Custom path',
   /* VM Template schema - OS & CPU - kernel */
   Kernel: 'Kernel',

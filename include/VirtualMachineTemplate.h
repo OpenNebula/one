@@ -78,6 +78,9 @@ public:
     // -------------------------------------------------------------------------
     static std::map<std::string, std::vector<std::string>> UPDATECONF_ATTRS;
 
+    static int validate_cpu_features(const VectorAttribute * cpu_model,
+                                     std::string& error);
+
     /**
      *  Returns a new template that contains only the attribues vaild in an
      *  update conf operation

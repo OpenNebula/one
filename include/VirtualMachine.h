@@ -2204,9 +2204,10 @@ private:
 
     /**
      *  Parse the "CPU_MODEL" attribute of the template
+     *    @param error Returns the error reason, if any
      *    @return 0 on success
      */
-    int parse_cpu_model(Template * tmpl);
+    int parse_cpu_model(Template * tmpl, std::string& error);
 
     /**
      * Parse the "NIC_DEFAULT" attribute

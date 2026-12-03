@@ -975,7 +975,7 @@ int VirtualMachine::parse_file_attribute(string       attribute,
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-int VirtualMachine::parse_cpu_model(Template * tmpl)
+int VirtualMachine::parse_cpu_model(Template * tmpl, string& error)
 {
     vector<unique_ptr<VectorAttribute>> cm_attr;
 
@@ -984,6 +984,11 @@ int VirtualMachine::parse_cpu_model(Template * tmpl)
     if ( cm_attr.empty())
     {
         return 0;
+    }
+
+    if (VirtualMachineTemplate::validate_cpu_features(cm_attr.front().get(), error) != 0)
+    {
+        return -1;
     }
 
     obj_template->set(cm_attr.begin()->release());

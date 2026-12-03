@@ -74,7 +74,9 @@ type CPUModel string
 const (
 	CPUModelVec string = "CPU_MODEL"
 
-	Model CPUModel = "MODEL"
+    Model            CPUModel = "MODEL"
+    Features         CPUModel = "FEATURES"
+    FeaturesDisabled CPUModel = "FEATURES_DISABLED"
 )
 
 // Feature define keys for the VM features
