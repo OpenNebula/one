@@ -69,7 +69,9 @@ if [ -z "$SIZE" ] && [ -n "$BRIDGE_LIST" ]; then
     DST_HOST=$(get_destination_host "$ID")
 
     if [ -n "$DST_HOST" ]; then
-        SIZE=$(ssh_exec_and_log "$DST_HOST" "if [ -d '$SRC' ]; then du -sm '$SRC' | cut -f1; fi" 2>/dev/null)
+        printf -v quoted_src '%q' "$SRC"
+        SIZE=$(ssh_monitor_and_log "$DST_HOST" \
+            "if [ -d $quoted_src ]; then du -sm -- $quoted_src | cut -f1; fi" 2>/dev/null)
     fi
 fi
 

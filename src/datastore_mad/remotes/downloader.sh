@@ -379,13 +379,13 @@ http://*|https://*)
     # -L  to follow redirects
     # -sS to hide output except on failure
     # --limit_rate to limit the bw
-    curl_args="$GLOBAL_CURL_ARGS '$(esc_sq "${FROM}")'"
+    curl_args="$GLOBAL_CURL_ARGS"
 
     if [ -n "$LIMIT_RATE" ]; then
-        curl_args="--limit-rate $LIMIT_RATE $curl_args"
+        curl_args+=' --limit-rate "$LIMIT_RATE"'
     fi
 
-    command="curl $curl_args"
+    command="curl $curl_args"' -- "$FROM"'
     ;;
 ssh://*)
     # pseudo-url for ssh transfers ssh://user@host:path
@@ -460,11 +460,11 @@ onebex://*)
     eval "$defs"
     ;;
 *)
-    if [ ! -r $FROM ]; then
+    if [ ! -r "$FROM" ]; then
         echo "Cannot read from $FROM" >&2
         exit -1
     fi
-    command="cat '$(esc_sq "$FROM")'"
+    command='cat -- "$FROM"'
     ;;
 esac
 

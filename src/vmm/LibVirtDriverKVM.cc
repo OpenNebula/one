@@ -1531,7 +1531,8 @@ int LibVirtDriver::deployment_description_kvm(
                  << "\t\t\t\t<cache mode='always'/>\n"
                  << "\t\t\t\t<sandbox mode='namespace'/>\n"
                  << "\t\t\t</binary>\n"
-                 << "\t\t\t<source dir=" << one_util::escape_xml_attr(source) << "/>\n"
+                 << "\t\t\t<source dir="
+                 << one_util::escape_xml_attr(one_util::xml_escape(source)) << "/>\n"
                  << "\t\t\t<target dir=" << one_util::escape_xml_attr(mount_tag) << "/>\n";
 
             if (readonly)

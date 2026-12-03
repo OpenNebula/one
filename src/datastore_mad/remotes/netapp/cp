@@ -19,12 +19,13 @@
 
 require 'tmpdir'
 require 'fileutils'
+require 'shellwords'
 
 require_relative '../../tm/lib/tm_action'
 require_relative '../../tm/lib/netapp'
 
 def get_image_format(src_path)
-    info_command = "qemu-img info --output=json #{src_path}"
+    info_command = "qemu-img info --output=json -- #{src_path.shellescape}"
     rc = TransferManager::Action.ssh(:cmds => info_command)
     rc.code != 0 ? nil : JSON.parse(rc.stdout)['format']
 end
@@ -49,7 +50,7 @@ def local_image?(action, path)
     return false unless File.file?(path) && File.readable?(path)
 
     rc = action.ssh({
-                        :cmds     => "file -b --mime-type #{path}",
+                        :cmds     => "file -b --mime-type -- #{path.shellescape}",
                         :host     => false,
                         :nostdout => false,
                         :silent   => true
@@ -204,7 +205,7 @@ begin
             temp_file  = File.join(tmp_dir, "temp_image_#{volume.name}.qcow2")
             image_file = temp_file
 
-            download_command = "#{downloader_command} #{src_path} #{temp_file}"
+            download_command = [downloader_command, '--', src_path, temp_file].shelljoin
             rc = cp.ssh({
                             :cmds => "DRV_ACTION='#{daction64}' #{download_command}",
                             :host => false,
@@ -221,7 +222,7 @@ begin
         # smaller than the image it has to hold. That can be a stale capacity
         # for a LUN id the kernel has seen before, so refresh it before giving
         # up, and report the actual numbers when it is still too small.
-        info_command = "qemu-img info --output=json #{image_file}"
+        info_command = "qemu-img info --output=json -- #{image_file.shellescape}"
         rc = cp.ssh({
                         :cmds     => info_command,
                         :host     => false,
@@ -247,7 +248,8 @@ begin
                   "(LUN #{lun_name} was created with #{src_size}M from IMAGE/SIZE)"
         end
 
-        convert_command = "qemu-img convert -O raw #{image_file} #{real_device_path}"
+        convert_command = ['qemu-img', 'convert', '-O', 'raw', '--',
+                           image_file, real_device_path].shelljoin
         rc = cp.ssh({
                         :cmds => convert_command,
                         :host => false,

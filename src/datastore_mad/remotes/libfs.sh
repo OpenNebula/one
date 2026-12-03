@@ -57,7 +57,7 @@ function set_up_datastore {
 #   @return string representation of the format, empty if error
 #-------------------------------------------------------------------------------
 function image_format {
-    $QEMU_IMG info $1 2>/dev/null | grep -Po '(?<=^file format: )\w+'
+    $QEMU_IMG info "$1" 2>/dev/null | grep -Po '(?<=^file format: )\w+'
 }
 
 #-------------------------------------------------------------------------------
@@ -78,7 +78,7 @@ function image_size_required {
     OUT=$($QEMU_IMG info "${1}" 2>&1)
     if [ $? -ne 0 ]; then
         if file "${1}" | grep -q 'LUKS encrypted file'; then
-            REQUIRED="$(du -sb ${2} | cut -f1)"
+            REQUIRED="$(du -sb -- "${2}" | cut -f1)"
         else
             REQUIRED=$(echo "${OUT}" | \
                 grep 'expecting at least [0-9]* bytes' | \
@@ -140,11 +140,11 @@ function set_downloader_args {
     HASHES=" "
 
     if [ -n "$1" ]; then
-        HASHES="--md5 $1"
+        printf -v HASHES -- '--md5 %q' "$1"
     fi
 
     if [ -n "$2" ]; then
-        HASHES="$HASHES --sha1 $2"
+        printf -v HASHES '%s --sha1 %q' "$HASHES" "$2"
     fi
 
     if [ "x$(echo "$3" | tr A-Z a-z)" = "xyes" ]; then
@@ -152,12 +152,12 @@ function set_downloader_args {
     fi
 
     if [ -n "$4" ]; then
-        HASHES="$HASHES --limit $4"
+        printf -v HASHES '%s --limit %q' "$HASHES" "$4"
     fi
 
-    [ -n "$HASHES" ] && echo -ne "$HASHES "
-    [ -n "$5" ]      && echo -ne "'$5' "
-    [ -n "$6" ]      && echo -ne "'$6'"
+    [ -n "$HASHES" ] && printf '%s ' "$HASHES"
+    [ -n "$5" ]      && printf -- '-- %q ' "$5"
+    [ -n "$6" ]      && printf '%q' "$6"
 }
 
 #------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ function fs_size {
             HEAD_SIZE=${NEW_HEAD_SIZE}
 
             # try first download only a part of image
-            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} -c "${HEAD_SIZE}" "${SRC}" - >"${IMAGE}" 2>/dev/null
+            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} -c "${HEAD_SIZE}" -- "${SRC}" - >"${IMAGE}" 2>/dev/null
             error=$?
             if [ $error -ne 0 ]; then
                 # better fail here ...
@@ -296,7 +296,7 @@ function fs_size {
         # with size available and we can't predict image virtual size just
         # from a part of the file
         if [ "${TYPE}" = 'raw' ] || [ "${TYPE}" = 'luks' ]; then
-            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp -c "${HEAD_SIZE}" "${SRC}" - >"${IMAGE}" 2>/dev/null
+            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp -c "${HEAD_SIZE}" -- "${SRC}" - >"${IMAGE}" 2>/dev/null
             error=$?
             if [ $error -ne 0 ]; then
                 # better fail here ...
@@ -348,7 +348,7 @@ function fs_size {
                 case ${ORIG_TYPE} in
                 "application/x-gzip"|"application/gzip")
                     if [ "${ALLOW_DOWNLOADS}" = 'yes' ]; then
-                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp "${SRC}" - >"${IMAGE}" 2>/dev/null
+                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp -- "${SRC}" - >"${IMAGE}" 2>/dev/null
                         error=$?
                         if [ $error -eq 0 ]; then
                             SIZE=$(gzip_file_size "${IMAGE}")
@@ -361,7 +361,7 @@ function fs_size {
                     ;;
                 "application/x-xz")
                     if [ "${ALLOW_DOWNLOADS}" = 'yes' ]; then
-                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp "${SRC}" - >"${IMAGE}" 2>/dev/null
+                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} --nodecomp -- "${SRC}" - >"${IMAGE}" 2>/dev/null
                         error=$?
                         if [ $error -eq 0 ]; then
                             SIZE=$(xz_file_size "${IMAGE}")
@@ -374,7 +374,7 @@ function fs_size {
                     ;;
                 "application/x-bzip2")
                     if [ "${ALLOW_DOWNLOADS}" = 'yes' ]; then
-                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} "${SRC}" - >"${IMAGE}" 2>/dev/null
+                        $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} -- "${SRC}" - >"${IMAGE}" 2>/dev/null
                         error=$?
                         if [ $error -eq 0 ]; then
                             SIZE=$(image_vsize "${IMAGE}")
@@ -392,7 +392,7 @@ function fs_size {
 
                     if [ -z "${SIZE}" ]; then
                         if [ "${ALLOW_DOWNLOADS}" = 'yes' ]; then
-                            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} "${SRC}" - >"${IMAGE}" 2>/dev/null
+                            $UTILS_PATH/downloader.sh ${DOWNLOADER_ARGS} -- "${SRC}" - >"${IMAGE}" 2>/dev/null
                             error=$?
                             if [ $error -eq 0 ]; then
                                 SIZE=$(image_vsize "${IMAGE}")
@@ -448,14 +448,14 @@ function fs_size {
 #-------------------------------------------------------------------------------
 function check_restricted {
     for path in $SAFE_DIRS ; do
-        if [ -n "`readlink -f $1 | grep -E "^$path"`" ] ; then
+        if [ -n "`readlink -f -- "$1" | grep -E "^$path"`" ] ; then
             echo 0
             return
         fi
     done
 
     for path in $RESTRICTED_DIRS ; do
-        if [ -n "`readlink -f $1 | grep -E "^$path"`" ] ; then
+        if [ -n "`readlink -f -- "$1" | grep -E "^$path"`" ] ; then
             echo 1
             return
         fi

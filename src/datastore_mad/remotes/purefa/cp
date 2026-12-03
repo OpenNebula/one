@@ -20,6 +20,7 @@
 require 'digest'
 require 'socket'
 require 'tmpdir'
+require 'shellwords'
 
 require_relative '../../tm/lib/tm_action'
 require_relative '../../tm/lib/purefa'
@@ -28,7 +29,7 @@ include TransferManager
 include OpenNebula
 
 def get_image_format(src_path)
-    info_command = "qemu-img info --output=json #{src_path}"
+    info_command = "qemu-img info --output=json -- #{src_path.shellescape}"
     rc = Action.ssh(:cmds => info_command)
     rc.code != 0 ? nil : JSON.parse(rc.stdout)['format']
 end
@@ -115,7 +116,7 @@ begin
 
         real_device_path = rc.stdout.strip
         temp_file        = File.join(tmp_dir, "temp_image_#{volume_name}.qcow2")
-        download_command = "#{downloader_command} #{src_path} #{temp_file}"
+        download_command = [downloader_command, '--', src_path, temp_file].shelljoin
         rc = cp.ssh({
                         :cmds => "DRV_ACTION='#{daction64}' #{download_command}",
                         :host => false,
@@ -126,7 +127,8 @@ begin
 
         DriverLogger.log_info "Downloaded #{src_path} to #{temp_file}"
 
-        convert_command = "qemu-img convert -O raw #{temp_file} #{real_device_path}"
+        convert_command = ['qemu-img', 'convert', '-O', 'raw', '--',
+                           temp_file, real_device_path].shelljoin
         rc = cp.ssh({
                         :cmds => convert_command,
                         :host => false,

@@ -68,28 +68,34 @@ void ImageManager::_cp(unique_ptr<image_msg_t> msg)
         log << "_cp: " << info;
     });
 
-    string  source, format;
-    int     ds_id = -1;
+    string source, format;
+    int ds_id = -1;
 
     ostringstream oss;
-    istringstream is(info);
-    is >> skipws;
+
+    if (msg->status() == "SUCCESS")
+    {
+        // CP returns "<source> <format>". Only the format is a single word.
+        source = one_util::trim(info);
+        const auto sep = source.find_last_of(" \t\r\n\v\f");
+
+        if (sep != string::npos)
+        {
+            format = source.substr(sep + 1);
+            source.erase(sep);
+        }
+    }
 
     auto image = ipool->get(msg->oid());
 
     if (!image)
     {
-        if (msg->status() == "SUCCESS")
+        if (!source.empty())
         {
-            is >> source;
+            oss << "CP operation succeeded but image no longer exists."
+                << " Source image: " << source << ", may be left in datastore";
 
-            if (!source.empty())
-            {
-                oss << "CP operation succeeded but image no longer exists."
-                    << " Source image: " << source << ", may be left in datastore";
-
-                NebulaLog::log("ImM", Log::ERROR, oss);
-            }
+            NebulaLog::log("ImM", Log::ERROR, oss);
         }
 
         return;
@@ -97,23 +103,21 @@ void ImageManager::_cp(unique_ptr<image_msg_t> msg)
 
     ds_id = image->get_ds_id();
 
-    if (msg->status() != "SUCCESS")
+    if (source.empty())
     {
         goto error;
     }
 
-    is >> source;
-
-    if (is.fail())
+    // A driver may pad the field separator. Keep any trailing space that
+    // belongs to the registered path itself (e.g. a VirtioFS directory).
+    if (source != image->get_path())
     {
-        goto error;
+        source = one_util::trim(source);
     }
 
     image->set_source(source);
 
-    is >> format;
-
-    if (is.fail() || format.empty())
+    if (format.empty())
     {
         oss << "CP operation succeeded but image FORMAT was not returned.";
         goto error_common;

@@ -135,7 +135,7 @@ http://*|https://*)
     ;;
 
 *)
-    if [ `check_restricted $SRC` -eq 1 ]; then
+    if [ `check_restricted "$SRC"` -eq 1 ]; then
         log_error "Not allowed to copy images from $RESTRICTED_DIRS"
         error_message "Not allowed to copy image file $SRC"
         exit -1

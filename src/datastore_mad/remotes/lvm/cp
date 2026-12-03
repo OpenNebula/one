@@ -38,6 +38,7 @@ require 'load_opennebula_paths'
 require 'base64'
 require 'securerandom'
 require 'rexml/document'
+require 'shellwords'
 
 require_relative '../lvm'
 
@@ -56,7 +57,8 @@ lvmimg.create(true)
 begin
     tmppath = "/var/tmp/one_img#{lvmimg.id}.#{SecureRandom.hex(4)}"
 
-    downloader = "DRV_ACTION='#{daction64}' #{__dir__}/../downloader.sh --nodecomp '#{lvmimg.path}'"
+    downloader = "DRV_ACTION='#{daction64}' #{__dir__}/../downloader.sh " \
+                 "--nodecomp -- #{lvmimg.path.shellescape}"
     download_cmd =
         if lvmds.bridge
             "#{downloader} - | ssh '#{lvmds.bridge}' dd of='#{tmppath}'"
