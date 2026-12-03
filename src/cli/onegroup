@@ -35,6 +35,7 @@ $LOAD_PATH << RUBY_LIB_LOCATION + '/cli'
 
 require 'command_parser'
 require 'one_helper/onegroup_helper'
+require 'opennebula/user'
 
 CommandParser::CmdParser.new(ARGV) do
     usage '`onegroup` <command> [<args>] [<options>]'
