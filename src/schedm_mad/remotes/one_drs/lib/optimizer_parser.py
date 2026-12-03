@@ -836,6 +836,9 @@ class OptimizerParser:
                 result["HOST_MIGRATION_THRESHOLD"] = max(-1, int(child.text))
             elif name == "DS_MIGRATION_THRESHOLD":
                 result["DS_MIGRATION_THRESHOLD"] = max(-1, int(child.text))
+            elif name == "PREDICTIVE":
+                pred = OptimizerParser._sanity_check(float(child.text))
+                result["PREDICTIVE"] = pred
         policy = next(
             (
                 child.text
@@ -844,21 +847,8 @@ class OptimizerParser:
             ),
             None,
         )
-        predictive = next(
-            (
-                OptimizerParser._sanity_check(float(child.text))
-                for child in one_drs.children
-                if child.qname.upper() == "PREDICTIVE"
-            ),
-            None,
-        )
         weights = self._get_weights(one_drs)
-
-        result |= {
-            "POLICY": policy,
-            "WEIGHTS": weights,
-            "PREDICTIVE": predictive,
-        }
+        result |= {"POLICY": policy, "WEIGHTS": weights}
         return result
 
     @staticmethod
