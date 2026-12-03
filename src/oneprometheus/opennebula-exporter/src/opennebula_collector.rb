@@ -30,7 +30,7 @@ module Prometheus
 
     # Patch base classes to clear internal stores each scrape
     # this allows for some metrics to disappear between scrapes
-    # Concurrent scrapes are not supported
+    # Concurrent scrapes are serialized (see OpenNebulaCollector#call)
     module Client
         class Registry
             def clear
@@ -94,30 +94,31 @@ module Prometheus
                                       @registry, @client, NAMESPACE)                                      
             end
 
+            # The registry is cleared and filled again by every scrape, a
+            # scrape rendered in the meantime would be (almost) empty. Collect
+            # and render under the same lock.
             def call(env)
-                collect(env) { @app.call(env) }
+                return @app.call(env) unless env['PATH_INFO'] == '/metrics'
+
+                @co_mutex.synchronize do
+                    collect
+
+                    @app.call(env)
+                end
             end
 
             protected
 
-            def collect(env)
-                response = yield
+            def collect
+                @registry.clear
 
-                @co_mutex.synchronize do
-                    @registry.clear
-
-                    @collectors.each do |c|
-                        begin
-                            c.collect
-                        rescue StandardError
-                            nil
-                        end
+                @collectors.each do |c|
+                    begin
+                        c.collect
+                    rescue StandardError
+                        nil
                     end
                 end
-
-                response
-            rescue StandardError
-                nil
             end
 
         end
