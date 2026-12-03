@@ -6,20 +6,50 @@ from dataclasses import replace
 from itertools import chain, combinations
 from typing import TYPE_CHECKING, Any, Literal, Optional, Union
 
-from pulp import (
-    LpAffineExpression as LinExpr,
-    LpMaximize as _MAX,
-    LpMinimize as _MIN,
-    LpProblem as Model,
-    LpSenses as _SENSES,
-    LpSolutionOptimal as _OPTIMAL_STATUS,
-    LpSolver as Solver,
-    LpStatus as _STATUS,
-    LpVariable as Var,
-    getSolver as _get_solver,
-    lpSum as sum_,
-    value
-)
+import pulp
+
+if pulp.__version__.startswith('4.'):
+    _HAS_PULP_4 = True
+elif pulp.__version__ == '3.3.2':
+    _HAS_PULP_4 = False
+else:
+    raise RuntimeError(
+        "'pulp==3.3.2' or 'pulp>=4,<5' required for OneDRS Optimizer"
+    )
+
+if _HAS_PULP_4:
+    from pulp import (
+        LpAffineExpression as LinExpr,
+        LpMaximize as _MAX,
+        LpMinimize as _MIN,
+        LpProblem as Model,
+        LpSenses as _SENSES,
+        LpSolver as Solver,
+        LpSolveStats as Stats,
+        LpVariable as Var,
+        getSolver as _get_solver,
+        lpSum as sum_,
+        value
+    )
+else:
+    from dataclasses import dataclass
+
+    from pulp import (
+        LpAffineExpression as LinExpr,
+        LpMaximize as _MAX,
+        LpMinimize as _MIN,
+        LpProblem as Model,
+        LpSenses as _SENSES,
+        LpSolutionIntegerFeasible as _FEASIBLE_SOLUTION,
+        LpSolutionOptimal as _OPTIMAL_SOLUTION,
+        LpSolver as Solver,
+        LpStatus as _STATUS,
+        LpStatusOptimal as _OPTIMAL_STATUS,
+        LpVariable as Var,
+        getSolver as _get_solver,
+        lpSum as sum_,
+        value
+    )
 
 from .mapper import Mapper
 from .model import (
@@ -40,6 +70,17 @@ from .model import (
 # relations. It might be slower, but the code might be simpler.
 # TODO: Use `defaultdict` for grouping. Also, consider using it for
 # inverse matches.
+
+
+if not _HAS_PULP_4:
+    @dataclass(frozen=True)
+    class Stats:
+        has_solution: bool
+        status: int
+        status_str: str
+        num_variables: int
+        num_constraints: int
+        objective: Optional[float]
 
 
 class ILPOptimizer(Mapper):
@@ -65,6 +106,7 @@ class ILPOptimizer(Mapper):
         "_narrow",
         "_model",
         "_solver",
+        "_stats",
         "_pcid_matches",
         "_vm_host_matches",
         "_host_vm_matches",
@@ -117,6 +159,7 @@ class ILPOptimizer(Mapper):
         _narrow: bool
         _model: Model
         _solver: Solver
+        _stats: Optional[Stats]
         _pcid_matches: list[PCIDeviceMatch]
         _vm_host_matches: dict[int, list[HostCapacity]]
         _host_vm_matches: dict[int, list[VMRequirements]]
@@ -400,6 +443,7 @@ class ILPOptimizer(Mapper):
             self._solver = solver
         else:
             self._solver = _get_solver(solver, **kwargs)
+        self._stats = None
 
         # Matching VMs and hosts.
         # Host and PCI device matches for the VMs inside affined VM groups.
@@ -552,12 +596,13 @@ class ILPOptimizer(Mapper):
         vm_reqs = self._vm_reqs
         vm_host_matches = self._vm_host_matches
         affined_vms = self._affined_vms
+        add_var = self._model.add_variable
         no_alloc: tuple[int, Literal[-1]]
         no_alloc_: tuple[int, Literal[-1]]
 
         for host_id in self._host_vm_matches:
             y_name = f"y_{host_id}"
-            y[host_id] = Var(name=y_name, cat="Binary")
+            y[host_id] = add_var(name=y_name, cat="Binary")
 
         # NOTE: When working with the groups of affined VMs, two cases
         # are observed:
@@ -614,14 +659,14 @@ class ILPOptimizer(Mapper):
                     host_id = host_cap.id
                     if (alloc_ := (vmg_id, host_id)) not in x_next_vmg:
                         x_name = f"x_ag_{vmg_id}_{host_id}"
-                        x_var = Var(name=x_name, cat="Binary")
+                        x_var = add_var(name=x_name, cat="Binary")
                         x_next_vmg[alloc_] = x_var
                     x_next[vm_id, host_id] = x_next_vmg[alloc_]
                     x_next_affined_idx.add((vm_id, host_id))
                 if (no_alloc := (vm_id, -1)) not in x_pend:
                     if (no_alloc_ := (vmg_id, -1)) not in x_pend_vmg:
                         x_name = f"x_ag_{vmg_id}_{-1}"
-                        x_var = Var(name=x_name, cat="Binary")
+                        x_var = add_var(name=x_name, cat="Binary")
                         x_pend_vmg[no_alloc_] = x_var
                     x_pend[no_alloc] = x_pend_vmg[no_alloc_]
             else:
@@ -629,10 +674,10 @@ class ILPOptimizer(Mapper):
                     host_id = host_cap.id
                     if (alloc := (vm_id, host_id)) not in x_next:
                         x_name = f"x_{vm_id}_{host_id}"
-                        x_next[alloc] = Var(name=x_name, cat="Binary")
+                        x_next[alloc] = add_var(name=x_name, cat="Binary")
                 if (no_alloc := (vm_id, -1)) not in x_pend:
                     x_name = f"x_{vm_id}_{-1}"
-                    x_pend[no_alloc] = Var(name=x_name, cat="Binary")
+                    x_pend[no_alloc] = add_var(name=x_name, cat="Binary")
 
         for pcid_match in self._pcid_matches:
             vm_id = pcid_match.vm_id
@@ -643,7 +688,7 @@ class ILPOptimizer(Mapper):
             pcid_address_corr = pcid_address.replace(':', '_')
             z_name = f"z_{vm_id}_{req_idx}_{host_id}_{pcid_address_corr}"
             pcid_match_idx = (vm_id, req_idx, host_id, pcid_address)
-            z[pcid_match_idx] = Var(name=z_name, cat="Binary")
+            z[pcid_match_idx] = add_var(name=z_name, cat="Binary")
 
         keep_shared_dstore = self._ns_migr_ub == 0
         for dstore_match in self._dstore_matches:
@@ -662,11 +707,11 @@ class ILPOptimizer(Mapper):
                 for dstore_id in dstore_ids:
                     xs_name_idx = f"{vm_id}_{req_id}_{host_id}_{dstore_id}"
                     xs_name = f"x_dstore_host_{xs_name_idx}"
-                    xs_var = Var(name=xs_name, cat="Binary")
+                    xs_var = add_var(name=xs_name, cat="Binary")
                     xs_next_local[vm_id, req_id, host_id, dstore_id] = xs_var
             for dstore_id in dstore_match.shared_dstores:
                 xs_name = f"x_dstore_shared_{vm_id}_{req_id}_{dstore_id}"
-                xs_var = Var(name=xs_name, cat="Binary")
+                xs_var = add_var(name=xs_name, cat="Binary")
                 xs_next_shared[vm_id, req_id, dstore_id] = xs_var
 
         for vm_id, vm_req in self._vm_reqs.items():
@@ -676,7 +721,7 @@ class ILPOptimizer(Mapper):
                 for vnet_id in nic_matches:
                     vnet_match_idx = (vm_id, nic_id, vnet_id)
                     x_name = f'x_vnet_{vm_id}_{nic_id}_{vnet_id}'
-                    x_vnet[vnet_match_idx] = Var(name=x_name, cat="Binary")
+                    x_vnet[vnet_match_idx] = add_var(name=x_name, cat="Binary")
 
     def _add_constraints(self) -> None:
         x_pend = self._x_pend
@@ -700,6 +745,7 @@ class ILPOptimizer(Mapper):
         prev_alloc = self._curr_alloc
         used_local_dstores = self._used_local_dstores
         model = self._model
+        lin_expr = LinExpr.empty if _HAS_PULP_4 else LinExpr
 
         # Each VM must be allocated to exactly one host, including the
         # imaginary host with the ID -1. The case when preemptive
@@ -804,11 +850,11 @@ class ILPOptimizer(Mapper):
         for (vm_id, req_idx, host_id, pcid_address), z_var in z.items():
             # Grouping by VM requirements.
             # TODO: Reconsider the application of `dict.setdefault`.
-            req_sum = z_req.setdefault((vm_id, req_idx), LinExpr())
+            req_sum = z_req.setdefault((vm_id, req_idx), lin_expr())
             req_sum += z_var
             # Grouping by PCI device addresses.
             # NOTE: Only `pcid_address` can be used here as well.
-            pcid_sum = z_pcid.setdefault((host_id, pcid_address), LinExpr())
+            pcid_sum = z_pcid.setdefault((host_id, pcid_address), lin_expr())
             pcid_sum += z_var
 
         # A PCI device can be assigned to a VM only if that VM is
@@ -874,7 +920,7 @@ class ILPOptimizer(Mapper):
                     )
 
         # Grouping `xs` variables by VM requirements.
-        xs_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(LinExpr)
+        xs_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(lin_expr)
         xs_next = chain(xs_next_local.items(), xs_next_shared.items())
         for (vm_id, req_id, *_), xs_var in xs_next:
             xs_dstore_req[vm_id, req_id] += xs_var
@@ -882,7 +928,7 @@ class ILPOptimizer(Mapper):
         for vm_id, vm_req in all_vm_reqs.items():
             for req_id in vm_req.storage:
                 if (vm_id, req_id) not in xs_dstore_req:
-                    xs_dstore_req[vm_id, req_id] = LinExpr()
+                    xs_dstore_req[vm_id, req_id] = lin_expr()
 
         # A VM can use exactly one datastore for each storage
         # requirement if it is allocated.
@@ -894,7 +940,7 @@ class ILPOptimizer(Mapper):
             )
 
         # Grouping by hosts and their local datastores.
-        local_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(LinExpr)
+        local_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(lin_expr)
         for idx, xs_var in xs_next_local.items():
             vm_id, req_id, host_id, dstore_id = idx
             req_size = all_vm_reqs[vm_id].storage[req_id].size
@@ -910,7 +956,7 @@ class ILPOptimizer(Mapper):
             )
 
         # Grouping by shared datastores.
-        shared_dstore_req: ddict[int, LinExpr] = ddict(LinExpr)
+        shared_dstore_req: ddict[int, LinExpr] = ddict(lin_expr)
         for (vm_id, req_id, dstore_id), xs_var in xs_next_shared.items():
             req_size = all_vm_reqs[vm_id].storage[req_id].size
             shared_dstore_req[dstore_id] += xs_var * req_size
@@ -925,7 +971,7 @@ class ILPOptimizer(Mapper):
             )
 
         # Grouping by image datastores (pending VMs only).
-        img_dstore_req: ddict[int, LinExpr] = ddict(LinExpr)
+        img_dstore_req: ddict[int, LinExpr] = ddict(lin_expr)
         for vm_id, vm_req in all_vm_reqs.items():
             if not vm_req.image_storage:
                 continue
@@ -951,14 +997,14 @@ class ILPOptimizer(Mapper):
         # Grouping `x_vnet`-variables.
         x_vnet_req: dict[tuple[int, int], LinExpr] = {}
         x_vnet_id: dict[int, LinExpr] = {}
-        x_vnet_share: ddict[tuple[int, int], LinExpr] = ddict(LinExpr)
+        x_vnet_share: ddict[tuple[int, int], LinExpr] = ddict(lin_expr)
         for (vm_id, nic_id, vnet_id), x_vnet_var in self._x_vnet.items():
             # Grouping by VM requirements.
             # TODO: Reconsider the application of `dict.setdefault`.
-            req_sum = x_vnet_req.setdefault((vm_id, nic_id), LinExpr())
+            req_sum = x_vnet_req.setdefault((vm_id, nic_id), lin_expr())
             req_sum += x_vnet_var
             # Grouping by VNet IDs.
-            vnet_id_sum = x_vnet_id.setdefault(vnet_id, LinExpr())
+            vnet_id_sum = x_vnet_id.setdefault(vnet_id, lin_expr())
             vnet_id_sum += x_vnet_var
             # Grouping by VMs and VNets if shared VNets are not allowed.
             if not all_vm_reqs[vm_id].share_vnets:
@@ -999,7 +1045,7 @@ class ILPOptimizer(Mapper):
                 # TODO: Reconsider the application of `dict.setdefault`.
                 alloc = (vm_id, host_cap.cluster_id)
                 if alloc not in x_cluster:
-                    x_cluster[alloc] = LinExpr()
+                    x_cluster[alloc] = lin_expr()
                 x_cluster[alloc] += x_next[vm_id, host_cap.id]
 
         # A storage requirement of a VM can be satisfied with a
@@ -1007,7 +1053,7 @@ class ILPOptimizer(Mapper):
         # part of a cluster which corresponds to that datastore.
         for (vm_id, req_id, dstore_id), xs_var in xs_next_shared.items():
             # TODO: Try to make this more efficient.
-            x_cluster_sum = LinExpr()
+            x_cluster_sum = lin_expr()
             for cluster_id in all_dstore_caps[dstore_id].cluster_ids:
                 if (alloc := (vm_id, cluster_id)) in x_cluster:
                     x_cluster_sum += x_cluster[alloc]
@@ -1047,7 +1093,7 @@ class ILPOptimizer(Mapper):
         # that VM is allocated to a host that is a part of a cluster
         # which corresponds to that datastore.
         for (vm_id, nic_id, vnet_id), x_vnet_var in self._x_vnet.items():
-            x_cluster_sum = LinExpr()
+            x_cluster_sum = lin_expr()
             for cluster_id in all_vnet_caps[vnet_id].cluster_ids:
                 if (alloc := (vm_id, cluster_id)) in x_cluster:
                     x_cluster_sum += x_cluster[alloc]
@@ -1114,6 +1160,7 @@ class ILPOptimizer(Mapper):
         x_next = self._x_next
         x_migr = self._x_migr
         n_migr = self._n_migr
+        lin_expr = LinExpr.empty if _HAS_PULP_4 else LinExpr
 
         # VM migrations across hosts.
         # VMs that can migrate from one host to another are the VMs that
@@ -1123,7 +1170,7 @@ class ILPOptimizer(Mapper):
         # This should be an empty set for a narrow problem.
         vm_ids = set(prev_alloc) & set(vm_host_matches)
         for vm_id in vm_ids:
-            n_migr[vm_id] = vm_n_migr = LinExpr()
+            n_migr[vm_id] = vm_n_migr = lin_expr()
             # Hosts where the VM can migrate to.
             host_ids = {host_cap.id for host_cap in vm_host_matches[vm_id]}
             host_ids.discard(prev_alloc[vm_id])
@@ -1164,7 +1211,7 @@ class ILPOptimizer(Mapper):
                 continue
             xs_migr[ls_idx] = xs_var
             if req_idx not in ns_migr:
-                ns_migr[req_idx] = LinExpr()
+                ns_migr[req_idx] = lin_expr()
             ns_migr[req_idx] += xs_var
             self._max_ns_migr_vms += 1
 
@@ -1179,7 +1226,7 @@ class ILPOptimizer(Mapper):
                 continue
             xs_migr[ss_idx] = xs_var
             if req_idx not in ns_migr:
-                ns_migr[req_idx] = LinExpr()
+                ns_migr[req_idx] = lin_expr()
             ns_migr[req_idx] += xs_var
             self._max_ns_migr_vms += 1
 
@@ -1190,12 +1237,14 @@ class ILPOptimizer(Mapper):
         all_dstores = self._dstore_caps
         aux_shared_space = self._aux_shared_space
         aux_local_space = self._aux_local_space
-        max_dstore_load = Var(name=f"max_dstore_load_{name}", lowBound=0)
+        lin_expr = LinExpr.empty if _HAS_PULP_4 else LinExpr
+        name_ = f"max_dstore_load_{name}"
+        max_dstore_load = model.add_variable(name=name_, lowBound=0)
         self._balance[name] = max_dstore_load
 
         # NOTE: The same code already exists in `self._add_constraints`.
         # Grouping by hosts and their local datastores.
-        local_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(LinExpr)
+        local_dstore_req: ddict[tuple[int, int], LinExpr] = ddict(lin_expr)
         for idx, xs_var in self._xs_next_local.items():
             vm_id, req_id, host_id, dstore_id = idx
             req_size = all_vm_reqs[vm_id].storage[req_id].size
@@ -1203,7 +1252,7 @@ class ILPOptimizer(Mapper):
 
         # NOTE: The same code already exists in `self._add_constraints`.
         # Grouping by shared datastores.
-        shared_dstore_req: ddict[int, LinExpr] = ddict(LinExpr)
+        shared_dstore_req: ddict[int, LinExpr] = ddict(lin_expr)
         for (vm_id, req_id, dstore_id), xs_var in self._xs_next_shared.items():
             req_size = all_vm_reqs[vm_id].storage[req_id].size
             shared_dstore_req[dstore_id] += xs_var * req_size
@@ -1238,13 +1287,15 @@ class ILPOptimizer(Mapper):
     def _add_dstore_usage_variable(self, name: str) -> Var:
         model = self._model
         all_vm_reqs = self._vm_reqs
-        max_dstore_load = Var(name=f"max_dstore_load_{name}", lowBound=0)
+        lin_expr = LinExpr.empty if _HAS_PULP_4 else LinExpr
+        name_ = f"max_dstore_load_{name}"
+        max_dstore_load = model.add_variable(name=name_, lowBound=0)
         self._balance[name] = max_dstore_load
 
         # TODO: Consider NaN disk usage values.
         # NOTE: Similar code already exists in `self._add_constraints`.
         # Grouping by hosts and their local datastores.
-        local_dstore_usage: ddict[tuple[int, int], LinExpr] = ddict(LinExpr)
+        local_dstore_usage: ddict[tuple[int, int], LinExpr] = ddict(lin_expr)
         for idx, xs_var in self._xs_next_local.items():
             vm_id, _, host_id, dstore_id = idx
             # NOTE: This is fine for 1 disk per VM.
@@ -1253,7 +1304,7 @@ class ILPOptimizer(Mapper):
 
         # NOTE: Similar code already exists in `self._add_constraints`.
         # Grouping by shared datastores.
-        shared_dstore_usage: ddict[int, LinExpr] = ddict(LinExpr)
+        shared_dstore_usage: ddict[int, LinExpr] = ddict(lin_expr)
         for (vm_id, _, dstore_id), xs_var in self._xs_next_shared.items():
             # NOTE: This is fine for 1 disk per VM.
             usage = all_vm_reqs[vm_id].disk_usage
@@ -1297,7 +1348,8 @@ class ILPOptimizer(Mapper):
 
         x_next = self._x_next
         host_caps = self._host_caps
-        max_host_load = Var(name=f"max_host_load_{name}", lowBound=0)
+        name_ = f"max_host_load_{name}"
+        max_host_load = model.add_variable(name=name_, lowBound=0)
         self._balance[name] = max_host_load
 
         var_sum: dict[int, LinExpr] = {}
@@ -1326,7 +1378,7 @@ class ILPOptimizer(Mapper):
 
         add_var = self._add_balance_variable
         balance_vars = self._balance
-        obj = LinExpr()
+        obj = LinExpr.empty() if _HAS_PULP_4 else LinExpr()
         sum_weights = sum(objs.values())
         for name, weight in objs.items():
             if name not in balance_vars:
@@ -1388,7 +1440,7 @@ class ILPOptimizer(Mapper):
             raise NotImplementedError()
 
     def _set_opt_placement(self) -> None:
-        if self._model.status != _OPTIMAL_STATUS:
+        if self._stats is None or not self._stats.has_solution:
             return
         # self._opt_placement = {
         #     vm_id: host_id
@@ -1468,7 +1520,22 @@ class ILPOptimizer(Mapper):
         self._create_expressions()
         self._add_constraints()
         self._set_objective()
-        self._model.solve(solver=self._solver)
+        if _HAS_PULP_4:
+            self._stats = self._model.solve(solver=self._solver)
+        else:
+            model = self._model
+            model.solve(solver=self._solver)
+            feas = model.sol_status in {_OPTIMAL_SOLUTION, _FEASIBLE_SOLUTION}
+            opt = model.status == _OPTIMAL_STATUS
+            has_solution = feas or opt
+            self._stats = Stats(
+                has_solution=has_solution,
+                status=model.status,
+                status_str=_STATUS[model.status],
+                num_variables=len(model.variables()),
+                num_constraints=len(model.constraints()),
+                objective=model.objective.value() if has_solution else None
+            )
         self._set_opt_placement()
 
     def map(self) -> None:
@@ -1483,11 +1550,15 @@ class ILPOptimizer(Mapper):
 
     def report(self, path: str = "") -> str:
         model = self._model
+        stats = self._stats
+
+        if stats is None:
+            return ''
 
         out = (
             "STATUS:\n"
-            f"  {_STATUS[model.status]}\n"
-            f"VARIABLES ({len(model.variables())}):\n"
+            f"  {stats.status_str}\n"
+            f"VARIABLES ({stats.num_variables}):\n"
         )
 
         x_all = self._x_next
@@ -1524,15 +1595,15 @@ class ILPOptimizer(Mapper):
             if var.name not in names:
                 out += f"  {var.name}={var.value()}\n"
 
-        out += f"CONSTRAINTS ({len(model.constraints)}):\n"
-        for constr in model.constraints.values():
+        out += f"CONSTRAINTS ({stats.num_constraints}):\n"
+        for constr in model.constraints():
             out += f"  {constr.name}:\n"
             out += f"    {str(constr)}  ({constr.slack})\n"
 
         out += (
             "OBJECTIVE:\n"
             f"  {_SENSES[model.sense]}\n"
-            f"    {str(model.objective).strip()} = {model.objective.value()}\n"
+            f"    {str(model.objective).strip()} = {stats.objective}\n"
         )
 
         if path:

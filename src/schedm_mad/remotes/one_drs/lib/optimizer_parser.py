@@ -25,7 +25,7 @@ from math import isinf as _is_inf, isnan as _is_nan, nan as _nan
 from typing import Any, Optional, Union
 
 import yaml
-from pulp import COIN_CMD, COINMP_DLL, GLPK_CMD
+import pulp
 from xsdata.formats.dataclass.parsers import XmlParser
 
 from lib.mapper.ilp_optimizer import ILPOptimizer
@@ -51,7 +51,16 @@ class _MissingValueError(ValueError):
 
 class OptimizerParser:
     CONFIG_FILE_PATH = "/etc/one/schedulers/one_drs.conf"
-    SOLVERS = {"GLPK": GLPK_CMD, "CBC": COIN_CMD, "COINMP": COINMP_DLL}
+    if pulp.__version__.startswith('4.'):
+        SOLVERS = {
+            "GLPK": pulp.GLPK_CMD, "PYGLPK": pulp.PYGLPK, "CBC": pulp.COIN_CMD
+        }
+    else:
+        SOLVERS = {
+            "GLPK": pulp.GLPK_CMD,
+            "CBC": pulp.COIN_CMD,
+            "COINMP": pulp.COINMP_DLL
+        }
     # pulp ships the CBC solver under a per-architecture folder; map the
     # Linux uname -m value to pulp's folder name
     ARCH_MAP = {"x86_64": "i64", "aarch64": "arm64"}
@@ -298,7 +307,10 @@ class OptimizerParser:
         default_sched = config_data.get("DEFAULT_SCHED", {})
         solver_name = default_sched.get("SOLVER", "").upper()
         solver_path = default_sched.get("SOLVER_PATH", None)
-        if solver_name not in cls.SOLVERS or not solver_path:
+        if (
+            solver_name not in cls.SOLVERS
+            or (solver_name != "PYGLPK" and not solver_path)
+        ):
             cls.log_general(
                 "WARNING",
                 f"Invalid or missing solver '{solver_name}' at '{solver_path}'. Using default.",
@@ -307,7 +319,10 @@ class OptimizerParser:
                 default_solver["SOLVER"],
                 default_solver["SOLVER_PATH"],
             )
-        solver_path = cls._resolve_solver_path(solver_path)
+        if solver_name == "PYGLPK":
+            solver_path = None
+        else:
+            solver_path = cls._resolve_solver_path(solver_path)
         solver = cls.SOLVERS[solver_name](msg=False, timeLimit=60, path=solver_path)
         if not solver.available():
             cls.log_general("ERROR", f"Solver {solver_name} is not available.")
