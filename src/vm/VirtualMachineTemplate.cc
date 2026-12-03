@@ -147,6 +147,7 @@ std::map<std::string, std::vector<std::string>> VirtualMachineTemplate::UPDATECO
             "UUID",
             "FIRMWARE",
             "FIRMWARE_FORMAT",
+            "FIRMWARE_SECURE",
         }
     },
     {
@@ -161,6 +162,7 @@ std::map<std::string, std::vector<std::string>> VirtualMachineTemplate::UPDATECO
             "VIRTIO_SCSI_QUEUES",
             "VIRTIO_BLK_QUEUES",
             "IOTHREADS",
+            "PCIHOLE64",
             "GIC",
             "RAS",
             "MIGRATE_AUTO_CONVERGE",
@@ -180,6 +182,7 @@ std::map<std::string, std::vector<std::string>> VirtualMachineTemplate::UPDATECO
             "TYPE",
             "LISTEN",
             "PASSWD",
+            "RANDOM_PASSWD",
             "KEYMAP",
             "COMMAND"
         }

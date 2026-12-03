@@ -424,15 +424,14 @@ func (vc *VMController) UpdateContext(ctx context.Context, tpl string, uType par
 	return err
 }
 
-// UpdateConf updates (appends) a set of supported configuration attributes in
-// the VM template
+// UpdateConf updates supported VM configuration attributes in replace mode.
+// Omitting attributes or entire sections can remove them from the VM template.
 func (vc *VMController) UpdateConf(tpl string) error {
 	return vc.UpdateConfContext(context.Background(), tpl)
 }
 
-// UpdateConf updates (appends) a set of supported configuration attributes in
-// the VM template
-// todo: add missing paremetr uType
+// UpdateConfContext is like UpdateConf but accepts a context.
+// TODO: Support the update type parameter.
 func (vc *VMController) UpdateConfContext(ctx context.Context, tpl string) error {
 	_, err := vc.c.Client.VMUpdateConf(ctx, vc.ID, tpl, 0)
 	return err
