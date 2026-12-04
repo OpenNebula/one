@@ -202,7 +202,7 @@ module TransferManager
 
         def start_server
             rc = system(
-                "nohup ruby #{Shellwords.escape(SERVER)} >/dev/null 2>&1 &"
+                "nohup #{Shellwords.escape(SERVER)} >/dev/null 2>&1 &"
             )
 
             raise "Error starting OneBEX server: #{SERVER}" unless rc
