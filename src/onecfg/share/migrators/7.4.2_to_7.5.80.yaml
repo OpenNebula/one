@@ -10143,7 +10143,7 @@ patches:
             value:
                 :endpoint: http://169.254.16.9:10780/api/v1
                 :chart_repo: https://opennebula.github.io/cluster-api-provider-opennebula/charts/
-                :chart_version: 0.1.0
+                :chart_version: 0.2.0
             state: ins
             extra: {}
         content: |
@@ -10181,7 +10181,7 @@ patches:
             :monitor:
               :endpoint: 'http://169.254.16.9:10780/api/v1'
               :chart_repo: 'https://opennebula.github.io/cluster-api-provider-opennebula/charts/'
-              :chart_version: '0.1.0'
+              :chart_version: '0.2.0'
 
             ################################################################################
             # Kubernetes Configuration

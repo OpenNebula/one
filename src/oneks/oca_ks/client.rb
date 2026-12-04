@@ -22,6 +22,8 @@ require 'opennebula/ods/helpers'
 require 'opennebula/ks/clusters'
 require 'opennebula/ks/applications'
 require 'opennebula/ks/nodegroups'
+require 'opennebula/ks/models'
+require 'opennebula/ks/model_deployments'
 require 'cloud/CloudClient'
 
 module OneKS
@@ -40,6 +42,8 @@ module OneKS
         include OneKS::Clusters
         include OneKS::Applications
         include OneKS::NodeGroups
+        include OneKS::Models
+        include OneKS::ModelDeployments
 
         def initialize(username: nil, password: nil, endpoint: nil, opts: {})
             super(

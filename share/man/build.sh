@@ -55,6 +55,8 @@ COMMANDS=(
     'bin/oneprovider'       'Manage OpenNebula Providers'
     'bin/oneprovision'      'Manage OpenNebula Provisions'
 
+    'bin/onellm'            'Manage registered Models and Model Deployments'
+
     'lib/onegate/onegate'   'Manage communication between VMs and OpenNebula'
 
     'bin/onelog'            'Access to OpenNebula services log files'

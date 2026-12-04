@@ -23,7 +23,9 @@ MEMORY = "512"
 NIC_DEFAULT = [
   MODEL = "virtio"
 ]
+<% unless cluster[:deployment][:sched_requirements].to_s.strip.empty? -%>
 SCHED_REQUIREMENTS = "<%= cluster[:deployment][:sched_requirements] %>"
+<% end -%>
 OS = [
   ARCH            = "x86_64",
   FIRMWARE_SECURE = "YES"

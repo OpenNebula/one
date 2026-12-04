@@ -27,7 +27,7 @@ import {
   Tag,
 } from '@ComponentsModule'
 import { RESOURCE_NAMES, T, UNITS } from '@ConstantsModule'
-import { ClusterAPI, VmAPI, VnAPI } from '@FeaturesModule'
+import { ClusterAPI, VmAPI, VnAPI, VrAPI } from '@FeaturesModule'
 import { useClipboard } from '@HooksModule'
 import {
   aggregateOwnership,
@@ -164,6 +164,14 @@ export const Info = ({ data, config }) => {
     getResourceId(deployment?.cluster) ??
     getResourceId(CLUSTER_BODY?.cluster) ??
     getResourceId(CLUSTER_BODY?.cluster_id)
+  const clusterRouterId = []
+    .concat(controlPlane?.dependencies ?? [])
+    .find((dependency) => dependency?.name === 'ClusterRouter')?.id
+  const hasClusterRouter = isValidOneKsResourceId(clusterRouterId)
+  const { data: clusterRouter = {} } = VrAPI.useGetVrQuery(
+    { id: clusterRouterId },
+    { skip: !hasClusterRouter }
+  )
   const hasTargetCluster = isValidOneKsResourceId(targetClusterId)
   const hasPublicNetwork = isValidOneKsResourceId(publicNetwork)
   const hasPrivateNetwork = isValidOneKsResourceId(privateNetwork)
@@ -236,6 +244,16 @@ export const Info = ({ data, config }) => {
         data={{ ID: targetClusterId, NAME: targetCluster?.NAME ?? '-' }}
       >
         {`#${targetClusterId} ${targetCluster?.NAME ?? '-'}`}
+      </ResourceLink>,
+    ],
+    hasClusterRouter && [
+      T.ClusterRouter,
+      <ResourceLink
+        key="oneks-cluster-router"
+        resource={RESOURCE_NAMES.VROUTER}
+        data={{ ID: clusterRouterId, NAME: clusterRouter?.NAME ?? '-' }}
+      >
+        {`#${clusterRouterId} ${clusterRouter?.NAME ?? '-'}`}
       </ResourceLink>,
     ],
     hasPublicNetwork && [

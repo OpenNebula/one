@@ -146,10 +146,33 @@ module OneKSHelper
         rc
     end
 
+    def select_family(client, families_method, default_family, label)
+        rc = client.public_send(families_method)
+        return [rc[:err_code], rc[:message]] if CloudClient.is_error?(rc)
+
+        families = Array(rc).sort_by do |family|
+            [family[:family] == default_family ? 0 : 1, family[:family].to_s]
+        end
+
+        return [-1, "No #{label.downcase} families available"] if families.empty?
+        return families.first if families.size == 1
+
+        puts "> Select a family for the #{label}:"
+        families.each_with_index do |family, index|
+            puts "    #{index}: #{family[:name]}"
+
+            description = render_indented(family[:description], '       ')
+            puts description unless description.empty?
+            puts
+        end
+
+        select_by_index(families)
+    end
+
     def resolve_flavour(family, label)
         flavours = Array(family[:flavours])
-        return if flavours.empty?
-        return flavours.first[:name] if flavours.size == 1
+        return [-1, "No #{label.downcase} flavours available"] if flavours.empty?
+        return flavours.first if flavours.size == 1
 
         puts "> Select a flavour for the #{label}:"
         flavours.each_with_index do |flavour, index|
@@ -193,6 +216,43 @@ module OneKSHelper
     end
 
     private
+
+    def select_catalogue(client, list_method, inputs_method, label)
+        types = client.public_send(list_method)
+        raise ArgumentError, types.message if CloudClient.is_error?(types)
+        raise ArgumentError, "No #{label.downcase} types available" if types.empty?
+
+        article = label.match?(/\A[aeiou]/i) ? 'an' : 'a'
+        puts "> Select #{article} #{label.downcase}:"
+
+        types.each_with_index do |type, index|
+            puts "    #{index}: #{type}"
+        end
+
+        type   = select_by_index(types)
+        inputs = client.public_send(inputs_method, type)
+        raise ArgumentError, inputs.message if CloudClient.is_error?(inputs)
+
+        { :type => type, :inputs => inputs }
+    end
+
+    def configure_catalogue(definition, credentials: false)
+        inputs = definition.fetch(:inputs)
+        values = get_user_values(inputs) || {}
+        result = { :type => definition.fetch(:type) }
+
+        inputs.each do |input|
+            name  = input[:name].to_sym
+            value = values[input[:name]]
+            next if value.nil?
+
+            target = credentials && input[:sensitive] ? (result[:credentials] ||= {}) : result
+
+            target[name] = value
+        end
+
+        result
+    end
 
     def metadata_label(key)
         key.to_s.gsub(/([a-z\d])([A-Z])/, '\\1 \\2').tr('_', ' ').upcase

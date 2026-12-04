@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+KUBECTL="${1:?kubectl path is required}"
+KUBECONFIG="${2:?kubeconfig path is required}"
+NAME=<%= name %>
+
+k() { "$KUBECTL" --kubeconfig "$KUBECONFIG" "$@"; }
+
+# Shared model resources outlive individual deployments.
+k -n onellm-system delete \
+    "llminferenceservice.serving.kserve.io/$NAME" \
+    --ignore-not-found=true --wait=false --cascade=foreground

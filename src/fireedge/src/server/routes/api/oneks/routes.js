@@ -64,6 +64,9 @@ const Commands = {
     apiPath: ApiBasePath,
     httpMethod: GET,
     auth: true,
+    params: {
+      onellm: { from: query },
+    },
   },
   [Actions.LIST_APPLICATIONS]: {
     path: `${basepath}/applications`,

@@ -43,7 +43,7 @@ const createFieldsFromOneKsOdsUserInputs = (families = []) => {
               ...userInput,
             }
 
-            if (defaultValue) {
+            if (defaultValue !== undefined) {
               odsParams.default = defaultValue
               if (!overrideDefaults) {
                 odsParams.disable = true

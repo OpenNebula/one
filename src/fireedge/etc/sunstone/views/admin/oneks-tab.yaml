@@ -9,6 +9,7 @@ resource_name: "KUBERNETES"
 
 actions:
   create_dialog: true
+  update_dialog: true
   recover: true
   upgrade: true
   edit_labels: true

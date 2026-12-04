@@ -73,6 +73,25 @@ module OneKS
                 end
             end
 
+            # Returns another root application that requires one dependency.
+            # @param applications [Array<Application>] Persisted Cluster application entries
+            # @param chart_id [String] Shared dependency chart identifier
+            # @param excluding [String, nil] Root release being removed from the result
+            # @return [Application, nil] Remaining root application using the dependency
+            def reusable_consumer(applications, chart_id, excluding: nil)
+                Array(applications).find do |application|
+                    next false if application.parent
+                    next false if application.release_name == excluding
+
+                    chart = Chart.get(application.id)
+                    next false if OpenNebula.is_error?(chart)
+
+                    chart.ordered_dependencies.any? do |dependency|
+                        dependency.id == chart_id
+                    end
+                end
+            end
+
             # Finds a duplicate or already persisted release in an installation.
             # @param entries [Array<Application>] Runtime entries proposed for installation
             # @param applications [Array<Application>] Persisted Cluster application entries
@@ -82,7 +101,12 @@ module OneKS
                 return duplicate.first if duplicate
 
                 collision = entries.find do |entry|
-                    by_release(applications, entry.release_name)
+                    existing = by_release(applications, entry.release_name)
+
+                    existing && !(
+                        entry.id == existing.id && entry.reusable? &&
+                        existing.state == 'ready'
+                    )
                 end
 
                 collision&.release_name
@@ -105,7 +129,8 @@ module OneKS
                 application = by_release(applications, release_name)
 
                 return :unknown_release unless application
-                return :parent_mismatch if parent && application.parent.to_s != parent.to_s
+                return :parent_mismatch if parent && application.parent.to_s != parent.to_s &&
+                                           !application.reusable?
                 return :stale unless application.accepts_event?(resource_version)
 
                 case state
@@ -212,6 +237,19 @@ module OneKS
         # @return [Boolean] true when the runtime state is error
         def failed?
             state == 'error'
+        end
+
+        # Checks whether the catalogue explicitly allows reusing this component.
+        def reusable?
+            chart = Chart.find(id)
+
+            !OpenNebula.is_error?(chart) && chart['reuse'] == true
+        end
+
+        # Moves a reusable component to its new owner.
+        def reparent!(new_parent)
+            @parent = new_parent
+            self
         end
 
         # Checks whether an event is newer than the persisted runtime entry.

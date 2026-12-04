@@ -213,6 +213,14 @@ const getMuiOverrides = ({
     width: 'max-content',
     minWidth: '100%',
     padding: `${basePadding}px`,
+
+    ...(type === 'line' && {
+      '&::after': {
+        content: '""',
+        flexGrow: 1,
+        borderBottom: `${theme.borderWidth.md}px solid ${theme.palette.border.primary}`,
+      },
+    }),
   },
 
   '& .MuiTabs-indicator': {

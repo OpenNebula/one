@@ -81,6 +81,8 @@ const oneKsConnection = (
 
   axios(options)
     .then((response) => {
+      if (requestData.acceptEmpty && response.status === 202 && !response.data)
+        return null
       if (!response.statusText) throw Error(response.statusText)
 
       if (`${response.config.method}`.toUpperCase() === DELETE) {

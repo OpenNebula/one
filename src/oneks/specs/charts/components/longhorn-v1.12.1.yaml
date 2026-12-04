@@ -1,24 +1,67 @@
 id: 'e3a6dcfe-abca-406a-a73b-d173b75b143a'
 repo: https://charts.longhorn.io
 chart: longhorn
-version: v1.12.1
+version: 1.12.1
+reuse: true
 
 metadata:
   name: Longhorn
-  description: Longhorn distributed block storage for the NVIDIA Run:ai same-cluster validation deployment.
+  description: Longhorn storage shared by OneLLM and LiteLLM workloads.
 
 defaultValuesContent: |-
+  global:
+    nodeSelector:
+      oneks.opennebula.io/longhorn: 'true'
   persistence:
     createStorageClass: true
     defaultClass: true
     defaultClassReplicaCount: 1
     reclaimPolicy: Delete
   defaultSettings:
+    createDefaultDiskLabeledNodes: true
+    systemManagedComponentsNodeSelector: 'oneks.opennebula.io/longhorn:true'
+    csiAllowedTopologyKeys: 'onellm.opennebula.io/storage'
     deletingConfirmationFlag: true
 installDefaults:
   releaseName: oneks-longhorn
   targetNamespace: longhorn-system
   createNamespace: true
+
+postInstall:
+  - name: Wait for Longhorn manager rollout
+    shell: k -n ${targetNamespace} rollout status daemonset/longhorn-manager --timeout=600s
+  - name: Wait for Longhorn CSI plugin
+    wait:
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: longhorn-csi-plugin
+        namespace: ${targetNamespace}
+      timeout: 600s
+  - name: Wait for Longhorn CSI plugin rollout
+    shell: k -n ${targetNamespace} rollout status daemonset/longhorn-csi-plugin --timeout=600s
+  - name: Create shared OneLLM Longhorn StorageClass
+    apply:
+      apiVersion: storage.k8s.io/v1
+      kind: StorageClass
+      metadata:
+        name: onellm-longhorn
+        labels:
+          oneks.opennebula.io/managed: 'true'
+          onellm.opennebula.io/component: storage
+      provisioner: driver.longhorn.io
+      allowVolumeExpansion: true
+      reclaimPolicy: Retain
+      volumeBindingMode: WaitForFirstConsumer
+      parameters:
+        numberOfReplicas: '1'
+        fsType: ext4
+      allowedTopologies:
+        - matchLabelExpressions:
+            - key: onellm.opennebula.io/storage
+              values:
+                - 'true'
+    retain: true
 
 preUninstall:
   - name: Enable Longhorn deletion

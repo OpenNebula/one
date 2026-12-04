@@ -71,6 +71,7 @@ export const InformationUnitController = memo(
     const {
       InputProps: fieldInputProps = {},
       disabled: fieldDisabled = false,
+      defaultUnit = DEFAULT_UNIT,
       hint,
       helperText,
       inputProps: fieldHtmlInputProps = {},
@@ -95,9 +96,16 @@ export const InformationUnitController = memo(
     }, [watch, watcher, dependencies])
 
     const [internalValue, setInternalValue] = useState(+value)
-    const [unit, setUnit] = useState(DEFAULT_UNIT)
+    const [unit, setUnit] = useState(
+      ARRAY_UNITS.includes(defaultUnit) ? defaultUnit : DEFAULT_UNIT
+    )
 
     useEffect(() => {
+      if (value === '' || value == null || Number(value) === 0) {
+        setInternalValue(value ?? '')
+
+        return
+      }
       const dataUnits = prettyBytes(value, DEFAULT_UNIT, 2, true)
       setInternalValue(dataUnits.value)
       setUnit(dataUnits.units)
@@ -112,7 +120,9 @@ export const InformationUnitController = memo(
         }
 
         const valueMB =
-          internalType === 'value'
+          (internalType === 'value' ? valueInput : internalValue) === ''
+            ? ''
+            : internalType === 'value'
             ? valueInMB(valueInput, unit)
             : valueInMB(internalValue, valueInput)
 

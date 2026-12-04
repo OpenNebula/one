@@ -103,7 +103,7 @@
     - x509
 
 :monitor:
-  :required: true
+  :required: false
   :type: object
   :keys:
     :endpoint:

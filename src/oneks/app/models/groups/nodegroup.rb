@@ -46,9 +46,10 @@ module OneKS
             )
             cluster_values[:kubernetes_version] = k8s_version if k8s_version
 
+            image_family = self.class.family_by_name(family)&.dig(:image, :family) || family
             group_values = plain_body.merge(
                 {
-                    :group_image_name    => base_shared_name('node'),
+                    :group_image_name    => base_shared_name('node', image_family),
                     :group_template_name => base_group_name('node')
                 }
             )

@@ -45,6 +45,9 @@
  * @property {string} description - Description of ODS User Input
  * @property {string|boolean|number|Array|object} default - Default value for ODS User Input
  * @property {ODSUserInputType} type - Type of ODS User Input
+ * @property {object} [selector] - Optional client input selector
+ * @property {string} [selector.type] - Selector type when a selector is defined
+ * @property {object} [selector.props] - Optional input component properties
  * @property {MatchValueType} match - Validation rule for ODS User Input
  */
 

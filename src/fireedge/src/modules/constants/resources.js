@@ -57,6 +57,9 @@ export const RESOURCE_NAMES = {
   SUPPORT: 'support',
   DASHBOARD: 'dashboard',
   ONEKS: 'kubernetes',
+  ONELLM: 'onellm',
+  ONELLM_MODEL: 'models',
+  ONELLM_DEPLOYMENT: 'deployments',
   ONEKS_APPLICATION: 'kubernetes-application',
 }
 
@@ -72,6 +75,10 @@ export const RESOURCE_ICON_NAMES = Object.freeze({
   [RESOURCE_NAMES.IMAGE]: 'BoxIso',
   [RESOURCE_NAMES.MARKETPLACE]: 'SimpleCart',
   [RESOURCE_NAMES.ONEKS]: 'XrayView',
+  [RESOURCE_NAMES.ONELLM]: 'Cpu',
+  [RESOURCE_NAMES.ONELLM_MODEL]: 'Cpu',
+  [RESOURCE_NAMES.ONELLM_DEPLOYMENT]: 'Cpu',
+  [RESOURCE_NAMES.ONELLM_DEPLOYMENT]: 'Cpu',
   [RESOURCE_NAMES.ONEKS_APPLICATION]: 'Packages',
   [RESOURCE_NAMES.PROVIDER]: 'SettingsProfiles',
   [RESOURCE_NAMES.SEC_GROUP]: 'HistoricShield',

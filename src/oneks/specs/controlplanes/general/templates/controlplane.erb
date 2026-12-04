@@ -20,7 +20,9 @@ GRAPHICS = [
 HYPERVISOR = "kvm"
 LXD_SECURITY_PRIVILEGED = "true"
 MEMORY = "<%= group[:user_inputs_values][:memory] %>"
+<% unless cluster[:deployment][:sched_requirements].to_s.strip.empty? -%>
 SCHED_REQUIREMENTS = "<%= cluster[:deployment][:sched_requirements] %>"
+<% end -%>
 CPU_MODEL=[
   MODEL="host-passthrough"
 ]

@@ -29,7 +29,12 @@ import {
   useGeneral,
   useViews,
 } from '@FeaturesModule'
-import { createLabelColumn, getVirtualOneKsState } from '@ModelsModule'
+import {
+  ONEKS_COLUMNS,
+  createLabelColumn,
+  getVirtualOneKsState,
+  getOneKsApplicationCount,
+} from '@ModelsModule'
 import {
   getTableSortOptions,
   sortTableData,
@@ -61,20 +66,7 @@ const columns = [
       return <StatusTag statusColor={color} statusName={name} />
     },
   },
-  {
-    header: T.Type,
-    id: 'type',
-    accessorFn: (row) =>
-      [].concat(row?.TEMPLATE?.CLUSTER_BODY?.control_plane ?? [])[0]?.flavour ??
-      '',
-    cell: ({ row }) => {
-      const flavour = [].concat(
-        row?.original?.TEMPLATE?.CLUSTER_BODY?.control_plane ?? []
-      )[0]?.flavour
-
-      return flavour ? <Tag title={flavour} status="default" /> : '-'
-    },
-  },
+  ONEKS_COLUMNS.find(({ id }) => id === 'type'),
   {
     header: T.KubernetesVersion,
     id: 'version',
@@ -91,6 +83,11 @@ const columns = [
     accessorFn: (row) =>
       [].concat(row?.TEMPLATE?.CLUSTER_BODY?.node_groups ?? []).filter(Boolean)
         .length,
+  },
+  {
+    header: T.Applications,
+    id: 'applications',
+    accessorFn: getOneKsApplicationCount,
   },
   { header: T.Owner, id: 'owner', accessorKey: 'UNAME', grow: false },
   { header: T.Group, id: 'group', accessorKey: 'GNAME', grow: false },
@@ -164,6 +161,7 @@ export function OneKs() {
             [].concat(CLUSTER_BODY?.control_plane ?? [])[0]?.flavour,
             CLUSTER_BODY?.kubernetes_version,
             [].concat(CLUSTER_BODY?.node_groups ?? []).filter(Boolean).length,
+            getOneKsApplicationCount(cluster),
             registrationTime && formatTime(registrationTime),
             registrationTime &&
               timeFromMilliseconds(+registrationTime).toRelative(),
@@ -233,7 +231,7 @@ export function OneKs() {
       }
       listPath={listPath}
       hasLoadError={listLoadFailed}
-      resourceName="Kubernetes"
+      resourceName={T.KubernetesClusters}
       onRefresh={refresh}
       isRefreshing={isRefreshing}
       sortOptions={getTableSortOptions(columns)}

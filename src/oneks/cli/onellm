@@ -1,0 +1,551 @@
+#!/usr/bin/env ruby
+
+# -------------------------------------------------------------------------- #
+# Copyright 2002-2026, OpenNebula Project, OpenNebula Systems                #
+#                                                                            #
+# Licensed under the Apache License, Version 2.0 (the "License"); you may    #
+# not use this file except in compliance with the License. You may obtain    #
+# a copy of the License at                                                   #
+#                                                                            #
+# http://www.apache.org/licenses/LICENSE-2.0                                 #
+#                                                                            #
+# Unless required by applicable law or agreed to in writing, software        #
+# distributed under the License is distributed on an "AS IS" BASIS,          #
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.   #
+# See the License for the specific language governing permissions and        #
+# limitations under the License.                                             #
+#--------------------------------------------------------------------------- #
+
+ONE_LOCATION = ENV['ONE_LOCATION']
+
+if !ONE_LOCATION
+    LIB_LOCATION      = '/usr/lib/one'
+    RUBY_LIB_LOCATION = '/usr/lib/one/ruby'
+    GEMS_LOCATION     = '/usr/share/one/gems'
+else
+    LIB_LOCATION      = ONE_LOCATION + '/lib'
+    RUBY_LIB_LOCATION = ONE_LOCATION + '/lib/ruby'
+    GEMS_LOCATION     = ONE_LOCATION + '/share/gems'
+end
+
+require 'load_opennebula_paths'
+
+$LOAD_PATH << RUBY_LIB_LOCATION
+$LOAD_PATH << RUBY_LIB_LOCATION + '/cli'
+$LOAD_PATH << LIB_LOCATION      + '/oneks/lib'
+
+USER_AGENT = 'CLI'
+
+require 'json'
+require 'tempfile'
+require 'command_parser'
+require 'opennebula/ks/client'
+require 'one_helper'
+require 'one_helper/onellm_model_helper'
+require 'one_helper/onellm_deployment_helper'
+
+WAIT = {
+    :name        => 'wait',
+    :large       => '--wait',
+    :description => 'Follow deployment logs after a successful deployment creation',
+    :default     => false
+}
+
+ALL_LOGS = {
+    :name        => 'all',
+    :short       => '-a',
+    :large       => '--all',
+    :description => 'Show the full deployment log history',
+    :default     => false
+}
+
+FOLLOW_LOGS = {
+    :name        => 'follow',
+    :short       => '-f',
+    :large       => '--follow',
+    :description => 'Poll deployment logs continuously',
+    :default     => false
+}
+
+DRY = {
+    :name        => 'dry',
+    :large       => '--dry',
+    :description => 'Validate and show the Kubernetes manifest without creating the deployment',
+    :default     => false
+}
+
+OUTPUT = {
+    :name        => 'output',
+    :short       => '-o file',
+    :large       => '--output file',
+    :format      => String,
+    :description => 'Save the Kubernetes manifest generated with --dry to a YAML file'
+}
+
+MANIFEST_FILE = {
+    :name        => 'manifest',
+    :short       => '-m file',
+    :large       => '--manifest file',
+    :format      => String,
+    :description => 'Load a Kubernetes manifest from YAML. Requires deployment settings via --file'
+}
+
+SHOW_MANIFEST = {
+    :name        => 'manifest',
+    :short       => '-m',
+    :large       => '--manifest',
+    :description => 'Show the Kubernetes manifest saved for the deployment',
+    :default     => false
+}
+
+RECOVER_RETRY = {
+    :name        => 'retry',
+    :large       => '--retry',
+    :description => 'Retry the failed lifecycle step (default)',
+    :default     => false
+}
+
+RECOVER_SUCCESS = {
+    :name        => 'success',
+    :large       => '--success',
+    :description => 'Resolve the current lifecycle step as successful',
+    :default     => false
+}
+
+RECOVER_FAILURE = {
+    :name        => 'failure',
+    :large       => '--failure',
+    :description => 'Resolve the current lifecycle step as failed',
+    :default     => false
+}
+
+RECOVER_DELETE_DB = {
+    :name        => 'delete_db',
+    :large       => '--delete-db',
+    :description => 'Delete the deployment record from the database, leaving Kubernetes resources',
+    :default     => false
+}
+
+CommandParser::CmdParser.new(ARGV) do
+    FORMAT = [OpenNebulaHelper::JSON, OpenNebulaHelper::YAML]
+
+    usage <<~USAGE
+        OneLLM command-line interface for registering and deploying LLMs in OpenNebula.
+
+        Usage:
+            onellm <command> <resource> [<args>] [<options>]
+
+        Run 'onellm help' to list available commands.
+        Run 'onellm <command> --help' for detailed command usage.
+    USAGE
+
+    version OpenNebulaHelper::ONE_VERSION
+
+    set :option, OneKS::Client::DEFAULT_OPTIONS
+    set :option, CommandParser::VERSION
+    set :option, CommandParser::HELP
+
+    helpers = {
+        'model'      => OneLLMModelHelper.new,
+        'deployment' => OneLLMDeploymentHelper.new
+    }
+
+    supported_resources = ['model(s)', 'deployment(s)'].join(', ')
+
+    ############################################################################
+    # Formatters for arguments
+    ############################################################################
+
+    set :format, :groupid, OpenNebulaHelper.rname_to_id_desc('GROUP') do |arg|
+        OpenNebulaHelper.rname_to_id(arg, 'GROUP')
+    end
+
+    set :format, :userid, OpenNebulaHelper.rname_to_id_desc('USER') do |arg|
+        OpenNebulaHelper.rname_to_id(arg, 'USER')
+    end
+
+    set :format, :resource, 'OneLLM resource type: model(s), deployment(s)' do |arg|
+        resource = arg.to_s.downcase
+
+        case resource
+        when 'model', 'models'
+            [0, 'model']
+        when 'deployment', 'deployments'
+            [0, 'deployment']
+        else
+            [-1, "Invalid resource type '#{arg}'. Use 'model' or 'deployment'."]
+        end
+    end
+
+    set :format, :resource_id, 'OneLLM resource ID' do |arg|
+        if arg.match?(/\A\d+\z/)
+            [0, arg.to_i]
+        else
+            [-1, "Argument '#{arg}' is not a valid ID"]
+        end
+    end
+
+    ########################################################################
+    # Commands for interacting with OneLLM Models and Model Deployments
+    ########################################################################
+
+    list_desc = <<-EOT.unindent
+        List OneLLM resources of the specified type.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # List registered Models
+            onellm list models
+
+            # List Model Deployments
+            onellm list deployments
+    EOT
+
+    command :list,
+            list_desc,
+            :resource,
+            :options => FORMAT + CLIHelper::OPTIONS + [OpenNebulaHelper::DESCRIBE] do
+        resource = args[0]
+        helper   = helpers.fetch(resource)
+
+        client = OneKSHelper.client(options)
+        helper.list(client, options)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    show_desc = <<-EOT.unindent
+        Show detailed information about a specific OneLLM resource.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # Show Model details
+            onellm show model <model_id>
+
+            # Show Model Deployment details
+            onellm show deployment <deployment_id>
+
+            # Export the persisted Kubernetes manifest
+            onellm show deployment <deployment_id> --manifest > manifest.yaml
+    EOT
+
+    command :show,
+            show_desc,
+            :resource,
+            :resource_id,
+            :options => FORMAT + [SHOW_MANIFEST] do
+        resource    = args[0]
+        resource_id = args[1]
+        helper      = helpers.fetch(resource)
+
+        raise ArgumentError, '--manifest requires show deployment without --json or --yaml' \
+            if options[:manifest] && (resource != 'deployment' || options[:json] || options[:yaml])
+
+        client = OneKSHelper.client(options)
+        if options[:manifest]
+            helper.manifest(client, resource_id)
+        else
+            helper.show(client, resource_id, options)
+        end
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    create_desc = <<-EOT.unindent
+        Create a specific OneLLM resource.
+        Supported resources: #{supported_resources}.
+
+        Without input, the CLI opens an interactive form.
+
+        Examples:
+            # Start creation in interactive mode
+            onellm create model
+            onellm create deployments
+
+            # Create from a configuration file (non-interactive)
+            onellm create model --file model.yaml
+            onellm create deployment --file deployment.json
+
+            # Override the manifest with a YAML spec file.
+            onellm create deployment --file deployment.json --manifest manifest.yaml
+
+            # Check the complete spec file without creating a model deployment
+            onellm create deployment --dry -o spec.yaml
+    EOT
+
+    command :create,
+            create_desc,
+            :resource,
+            :options => [OpenNebulaHelper::FILE, WAIT, DRY, OUTPUT, MANIFEST_FILE] do
+        resource = args[0]
+        helper   = helpers.fetch(resource)
+        file     = options[:file]
+
+        raise ArgumentError, '--manifest requires a configuration file' \
+            if options[:manifest] && !file
+
+        raise ArgumentError, '--manifest, --dry, --wait and --output require create deployment' \
+            if resource == 'model' && [:manifest, :dry, :wait, :output].any? {|key| options[key] }
+
+        raise ArgumentError, '--output requires --dry' if options[:output] && !options[:dry]
+
+        body   = ODSHelper.read_input(file, :format => :yaml)
+        client = OneKSHelper.client(options)
+
+        case resource
+        when 'model'
+            helper.create(client, body)
+        when 'deployment'
+            helper.create(client, body, options)
+        end
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    update_desc = <<-EOT.unindent
+        Update a specific OneLLM resource by ID using the provided metadata.
+        Supported resources: #{supported_resources}.
+
+        If no input is provided, the CLI opens the permitted metadata fields
+        in the default editor to apply changes interactively.
+
+        Examples:
+            # Update using the default editor
+            onellm update model <model_id>
+            onellm update deployment <deployment_id>
+
+            # Update from a metadata file
+            onellm update model <model_id> --file metadata.json
+            onellm update deployment <deployment_id> --file metadata.json
+    EOT
+
+    command :update,
+            update_desc,
+            :resource,
+            :resource_id,
+            :options => [OpenNebulaHelper::FILE] do
+        resource    = args[0]
+        resource_id = args[1]
+        helper      = helpers.fetch(resource)
+
+        body   = ODSHelper.read_input(options[:file], :format => :yaml)
+        client = OneKSHelper.client(options)
+        body ||= helper.class.update_from_editor(client, resource_id)
+        next body if helper.is_error?(body)
+
+        helper.update(client, resource_id, body)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    delete_desc = <<-EOT.unindent
+        Delete a specific OneLLM resource by ID.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # Delete a registered Model
+            onellm delete model <model_id>
+
+            # Delete a Model Deployment
+            onellm delete deployment <deployment_id>
+    EOT
+
+    command :delete,
+            delete_desc,
+            :resource,
+            :range do
+        resource     = args[0]
+        resource_ids = args[1]
+        helper       = helpers.fetch(resource)
+
+        raise ArgumentError, 'Delete accepts only one deployment ID at a time' \
+            if resource == 'deployment' && resource_ids.size != 1
+
+        client = OneKSHelper.client(options)
+        helper.delete(client, resource_ids)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    recover_desc = <<-EOT.unindent
+        Recover or manually resolve a Model Deployment lifecycle action.
+        Supported resources: deployment.
+
+        Examples:
+            # Retry a failed deployment or deletion
+            onellm recover deployment <deployment_id>
+
+            # Explicitly retry the failed action
+            onellm recover deployment <deployment_id> --retry
+
+            # Resolve the current step explicitly
+            onellm recover deployment <deployment_id> --success
+            onellm recover deployment <deployment_id> --failure
+
+            # Delete the deployment record from the database
+            onellm recover deployment <deployment_id> --delete-db
+    EOT
+
+    command :recover,
+            recover_desc,
+            :resource,
+            :range,
+            :options => [
+                RECOVER_RETRY, RECOVER_SUCCESS, RECOVER_FAILURE, RECOVER_DELETE_DB
+            ] do
+        resource     = args[0]
+        resource_ids = args[1]
+        helper       = helpers.fetch(resource)
+
+        raise ArgumentError, 'Recover is only supported for deployments' \
+            unless resource == 'deployment'
+
+        actions = {
+            :retry     => options[:retry],
+            :success   => options[:success],
+            :failure   => options[:failure],
+            :delete_db => options[:delete_db]
+        }.select {|_action, selected| selected }.keys
+
+        raise ArgumentError, 'Use only one recover action option' if actions.size > 1
+
+        action = actions.first || :retry
+        client = OneKSHelper.client(options)
+        helper.recover(client, resource_ids, action)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    logs_desc = <<-EOT.unindent
+        Show logs for a Model Deployment by ID.
+        Supported resources: deployment.
+
+        Examples:
+            # Show deployment logs
+            onellm logs deployment <deployment_id>
+
+            # Show the full deployment log history
+            onellm logs deployment <deployment_id> --all
+
+            # Follow new deployment log entries
+            onellm logs deployment <deployment_id> --follow
+
+            # Follow from the beginning of the log history
+            onellm logs deployment <deployment_id> -a -f
+    EOT
+
+    command :logs,
+            logs_desc,
+            :resource,
+            :resource_id,
+            :options => [ALL_LOGS, FOLLOW_LOGS] do
+        resource    = args[0]
+        resource_id = args[1]
+        helper      = helpers.fetch(resource)
+
+        raise ArgumentError, 'Logs are only supported for deployments' \
+            unless resource == 'deployment'
+
+        client = OneKSHelper.client(options)
+        helper.logs(client, resource_id, options)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    chmod_desc = <<-EOT.unindent
+        Change the permissions of a OneLLM resource.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # Change Model permissions
+            onellm chmod model <model_id> 640
+
+            # Change Model Deployment permissions
+            onellm chmod deployment <deployment_id> 640
+    EOT
+
+    command :chmod,
+            chmod_desc,
+            :resource,
+            :range,
+            :octet do
+        resource     = args[0]
+        resource_ids = args[1]
+        helper       = helpers.fetch(resource)
+
+        raise ArgumentError, 'Permissions must contain three octal digits' \
+            unless args[2].match?(/\A[0-7]{3}\z/)
+
+        client = OneKSHelper.client(options)
+        octet  = OpenNebulaHelper.to_octet(args[2])
+        helper.chmod(client, resource_ids, octet)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    chown_desc = <<-EOT.unindent
+        Change the owner of a OneLLM resource.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # Change the owner of a Model
+            onellm chown model <model_id> <user_id>
+
+            # Change the owner of a Model Deployment
+            onellm chown deployment <deployment_id> <user_id>
+    EOT
+
+    command :chown,
+            chown_desc,
+            :resource,
+            :range,
+            :userid do
+        resource     = args[0]
+        resource_ids = args[1]
+        owner_id     = args[2].to_i
+        helper       = helpers.fetch(resource)
+
+        client = OneKSHelper.client(options)
+        helper.chown(client, resource_ids, owner_id)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+
+    chgrp_desc = <<-EOT.unindent
+        Change the group of a OneLLM resource.
+        Supported resources: #{supported_resources}.
+
+        Examples:
+            # Change the group of a Model
+            onellm chgrp model <model_id> <group_id>
+
+            # Change the group of a Model Deployment
+            onellm chgrp deployment <deployment_id> <group_id>
+    EOT
+
+    command :chgrp,
+            chgrp_desc,
+            :resource,
+            :range,
+            :groupid do
+        resource     = args[0]
+        resource_ids = args[1]
+        group_id     = args[2].to_i
+        helper       = helpers.fetch(resource)
+
+        client = OneKSHelper.client(options)
+        helper.chgrp(client, resource_ids, group_id)
+    rescue Interrupt
+        puts
+        exit(1)
+    end
+end

@@ -171,6 +171,17 @@ export const PATH = {
       CREATE: `/${RESOURCE_NAMES.ACL}/create`,
     },
   },
+  ONELLM: {
+    MODELS: {
+      LIST: `/${RESOURCE_NAMES.ONELLM_MODEL}`,
+      CREATE: `/${RESOURCE_NAMES.ONELLM_MODEL}/create`,
+    },
+    DEPLOYMENTS: {
+      CREATE_LOGS: `/${RESOURCE_NAMES.ONELLM_DEPLOYMENT}/create_logs/:id`,
+      CREATE: `/${RESOURCE_NAMES.ONELLM_DEPLOYMENT}/create`,
+      LIST: `/${RESOURCE_NAMES.ONELLM_DEPLOYMENT}`,
+    },
+  },
   ONEKS: {
     LIST: `/${RESOURCE_NAMES.ONEKS}`,
     DETAIL: `/${RESOURCE_NAMES.ONEKS}/:id`,

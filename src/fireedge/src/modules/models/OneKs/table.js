@@ -35,6 +35,20 @@ export const ONEKS_COLUMNS = [
     },
   },
   {
+    header: T.Type,
+    id: 'type',
+    accessorFn: (row) =>
+      [].concat(row?.TEMPLATE?.CLUSTER_BODY?.control_plane ?? [])[0]?.flavour ??
+      '',
+    cell: ({ row }) => {
+      const flavour = [].concat(
+        row?.original?.TEMPLATE?.CLUSTER_BODY?.control_plane ?? []
+      )[0]?.flavour
+
+      return flavour ? <Tag title={flavour} status="default" /> : '-'
+    },
+  },
+  {
     header: T.KubernetesVersion,
     id: 'version',
     accessorFn: (row) => row?.TEMPLATE?.CLUSTER_BODY?.kubernetes_version ?? '',

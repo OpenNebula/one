@@ -84,11 +84,17 @@ const error = (next = defaultEmptyFunction, res = {}, data = '') => {
  *
  * @param {object} res - http response
  * @param {Function} next - express stepper
- * @param {any} _ - unused parameter
+ * @param {object} params - Query params
+ * @param {boolean} [params.onellm] - Filter clusters with OneLLM prerequisites
  * @param {object} userData - user data
  * @returns {Array} - List of oneks
  */
-const clusters = (res = {}, next = defaultEmptyFunction, _, userData = {}) => {
+const clusters = (
+  res = {},
+  next = defaultEmptyFunction,
+  params = {},
+  userData = {}
+) => {
   const { user, password } = userData
   const command = Commands[Actions.LIST]
 
@@ -108,6 +114,8 @@ const clusters = (res = {}, next = defaultEmptyFunction, _, userData = {}) => {
     user,
     password,
   }
+
+  if (params.onellm != null) config.query = { onellm: params.onellm }
 
   oneKsConnection(
     config,

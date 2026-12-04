@@ -1,0 +1,18 @@
+id: 'a2d39934-b1cc-4199-9136-5a16dc86a822'
+chart: oci://docker.io/envoyproxy/ai-gateway-helm
+version: v1.1.0
+
+metadata:
+  name: OneLLM Envoy AI Gateway v1.1.0
+  description: Private OneLLM Envoy AI Gateway controller dependency providing AI-aware and InferencePool routing integration.
+
+defaultValuesContent: |-
+  {}
+
+installDefaults:
+  releaseName: onellm-envoy-ai-gateway
+  targetNamespace: envoy-ai-gateway-system
+  createNamespace: true
+
+dependencies:
+  - chartId: 4c0e3f25-477d-43be-9f71-e5d0c3608cb5

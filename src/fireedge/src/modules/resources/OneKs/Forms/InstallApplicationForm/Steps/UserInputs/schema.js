@@ -16,7 +16,6 @@
 import {
   getObjectSchemaFromFields,
   schemaOdsUserInputField,
-  sentenceCase,
 } from '@UtilsModule'
 import { INPUT_TYPES, T } from '@ConstantsModule'
 import { number } from 'yup'
@@ -68,10 +67,9 @@ export const FIELDS = (application = {}) =>
 
     return {
       ...field,
-      label: sentenceCase(userInput.name),
       fieldProps: {
-        ...field.fieldProps,
         placeholder: userInput.description,
+        ...field.fieldProps,
       },
     }
   })

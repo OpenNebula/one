@@ -27,8 +27,9 @@ const VM = {
 
 const DOCUMENT = {
   name: 'DOCUMENT',
-  label: T.Service,
+  label: T.PlatformResources,
   type: INPUT_TYPES.CHECKBOX,
+  tooltip: T.PlatformResourcesTooltip,
   validation: boolean().default(() => false),
   grid: { md: 12 },
 }

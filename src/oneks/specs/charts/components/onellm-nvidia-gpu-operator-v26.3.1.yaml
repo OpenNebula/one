@@ -1,0 +1,38 @@
+id: 'da64b8e3-3b67-4d01-99d0-776d2ecb2ca3'
+repo: https://helm.ngc.nvidia.com/nvidia
+chart: gpu-operator
+version: v26.3.1
+
+metadata:
+  name: OneLLM NVIDIA GPU Operator v26.3.1
+  description: Private NVIDIA-qualified GPU Operator profile for OneLLM infrastructure.
+  documentationUrl: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/
+
+defaultValuesContent: |-
+  driver:
+    enabled: true
+  toolkit:
+    enabled: true
+    env:
+      - name: CONTAINERD_SOCKET
+        value: /run/k3s/containerd/containerd.sock
+  cdi:
+    enabled: true
+    nriPluginEnabled: false
+  devicePlugin:
+    enabled: true
+  gfd:
+    enabled: true
+  validator:
+    enabled: true
+  dcgmExporter:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+installDefaults:
+  releaseName: onellm-nvidia-gpu-operator
+  targetNamespace: gpu-operator
+  createNamespace: true
+
+dependencies: []

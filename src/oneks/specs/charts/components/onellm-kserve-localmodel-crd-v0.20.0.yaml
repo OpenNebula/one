@@ -1,0 +1,17 @@
+id: '2b764f90-8d56-4d85-8725-123473e02bbf'
+chart: oci://ghcr.io/kserve/charts/kserve-localmodel-crd
+version: v0.20.0
+
+metadata:
+  name: OneLLM KServe LocalModel CRDs v0.20.0
+  description: Private OneLLM KServe LocalModel CRD dependency for node-local model caching.
+
+defaultValuesContent: |-
+  {}
+
+installDefaults:
+  releaseName: onellm-kserve-localmodel-crd
+  targetNamespace: kserve
+  createNamespace: true
+
+dependencies: []

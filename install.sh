@@ -505,6 +505,7 @@ INSTALL_FIREEDGE_ETC_TREES=(
     src/fireedge/etc/sunstone/views/user:"$ETC_LOCATION"/fireedge/sunstone/views/user:vrouter-tab.yaml
     src/fireedge/etc/sunstone/views/cloud:"$ETC_LOCATION"/fireedge/sunstone/views/cloud
     src/fireedge/etc/sunstone/views/groupadmin:"$ETC_LOCATION"/fireedge/sunstone/views/groupadmin
+    src/fireedge/etc/sunstone/views/aioperator:"$ETC_LOCATION"/fireedge/sunstone/views/aioperator
 )
 
 INSTALL_ONEGATE_FILES=(
@@ -1117,7 +1118,7 @@ ONEKS_BIN_FILES="src/oneks/bin/oneks-server"
 
 ONEKS_ETC_FILES="src/oneks/etc/oneks-server.conf"
 
-ONEKS_CLI_BIN_FILES="src/oneks/cli/oneks"
+ONEKS_CLI_BIN_FILES="src/oneks/cli/oneks src/oneks/cli/onellm"
 
 #-----------------------------------------------------------------------------
 # OneForm files
@@ -1194,6 +1195,7 @@ MAN_FILES="share/man/oneacct.1.gz \
         share/man/oneprovider.1.gz \
         share/man/oneprovision.1.gz \
         share/man/oneform.1.gz \
+        share/man/onellm.1.gz \
         share/man/onesecgroup.1.gz \
         share/man/onevdc.1.gz \
         share/man/onevrouter.1.gz \

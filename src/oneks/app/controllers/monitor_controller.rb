@@ -110,9 +110,41 @@ module OneKS
 
         end
 
+        # Monitor callbacks use the deployment's owning Cluster encryption key.
+        module ModelDeploymentMonitor
+
+            extend ODS::DocumentController
+
+            BASE_PATH = '/model-deployments'
+            ODS_CLASS = OneKS::ModelDeployment
+            ODS_POOL  = OneKS::ModelDeploymentDocumentPool
+
+            # POST /model-deployments/:id/events
+            post(
+                'events', :schema => EncryptedApiEventSchema, :response => false
+            ) do |deployment, envelope|
+                cluster = Cluster.new_from_id(deployment.client, deployment.cluster_id)
+                next cluster if OpenNebula.is_error?(cluster)
+
+                feature = require_feature!(cluster, :monitor)
+                next feature if OpenNebula.is_error?(feature)
+
+                event = MonitorPayload.decode(
+                    envelope[:payload],
+                    cluster.monitor_key,
+                    :schema => ApiEventSchema
+                )
+                next event if OpenNebula.is_error?(event)
+
+                ApiEvents.dispatch(ModelDeploymentLCM.instance, deployment.id, **event)
+            end
+
+        end
+
         def self.registered(app)
             ClusterMonitor.register_routes(app)
             GroupMonitor.register_routes(app)
+            ModelDeploymentMonitor.register_routes(app)
         end
 
     end

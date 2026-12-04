@@ -59,6 +59,10 @@ const InstallApplicationForm = createAsyncForm(() =>
   import('@modules/resources/OneKs/Forms/InstallApplicationForm')
 )
 
+export const EditOneKsClusterForm = createAsyncForm(() =>
+  import('@modules/resources/OneKs/Forms/EditOneKsClusterForm')
+)
+
 export {
   ScaleKsGroupForm,
   CreateOneKsClusterForm,

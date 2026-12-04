@@ -222,7 +222,11 @@ export const withResourceLabels = (resourceOrArray, resourceType, meta) => {
     isPlainObject(resource)
       ? {
           ...resource,
-          LABELS: getLabelsFromIndex(index, resourceType, resource?.ID),
+          LABELS: getLabelsFromIndex(
+            index,
+            resourceType,
+            resource?.ID ?? resource?.id
+          ),
         }
       : resource
 

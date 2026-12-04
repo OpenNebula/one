@@ -42,6 +42,7 @@ const serviceView = ({ resourceView }) => ({
 const idArgs = (id) => ({ id })
 const expandedArgs = (id) => ({ id, extended: true })
 const oneKsArgs = (id) => ({ id, expand: true })
+const selectOneKsCluster = (data) => data?.DOCUMENT ?? data
 const oneKsApplicationArgs = (_, { data }) => ({
   id: data.cluster_id,
   release_name: data.release_name,
@@ -137,12 +138,25 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     'getMarketplace',
     actions
   ),
+  [RESOURCE_NAMES.ONELLM_DEPLOYMENT]: drawer(
+    () => import('@modules/containers/OneLLM/Deployments/Details'),
+    'selectedData',
+    'getOneLlmDeployment',
+    rawActions,
+    { hydrate: false }
+  ),
+  [RESOURCE_NAMES.ONELLM_MODEL]: drawer(
+    () => import('@modules/containers/OneLLM/Models/Details'),
+    'selectedData',
+    'getOneLlmModel',
+    rawActions
+  ),
   [RESOURCE_NAMES.ONEKS]: drawer(
     () => import('@modules/containers/OneKs/Details'),
     'selectedData',
     'getOneKsCluster',
     rawActions,
-    { getArgs: oneKsArgs }
+    { getArgs: oneKsArgs, select: selectOneKsCluster }
   ),
   [RESOURCE_NAMES.ONEKS_APPLICATION]: drawer(
     () => import('@modules/containers/OneKs/Details/Application'),

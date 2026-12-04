@@ -30,6 +30,8 @@ module OneKS
 
                 register FamilyController
                 register ApplicationController
+                register ModelDeploymentController
+                register ModelController
                 register MonitorController
                 register ClusterController
                 register NodeGroupController

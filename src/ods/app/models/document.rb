@@ -28,6 +28,8 @@ module OpenNebula
             DOCUMENT_ATTRS    = []
             UPDATE_ATTRS      = []
             ATTRIBUTE_CLASSES = {}
+            # Paths to document body values hidden from public serialization
+            SENSITIVE_ATTRS   = []
             RESOURCE_NAME     = 'document'
             INFO_ERROR        = /\A\[([^\]]+)\] Error getting document \[(.+)\]\.\z/
             USER_INPUTS_ATTR  = :user_inputs
@@ -222,7 +224,7 @@ module OpenNebula
                 document = to_hash.clone
                 body     = Marshal.load(Marshal.dump(@body))
 
-                redact_sensitive_inputs!(body) unless include_sensitive?(opts)
+                redact_sensitive_attrs!(body) unless include_sensitive?(opts)
 
                 document['DOCUMENT']['TEMPLATE'][self.class::TEMPLATE_TAG] = body
                 document
@@ -241,20 +243,33 @@ module OpenNebula
                 opts[:include_sensitive] == true
             end
 
-            def redact_sensitive_inputs!(template)
-                inputs = template[self.class::USER_INPUTS_ATTR]
-                values = template[self.class::USER_VALUES_ATTR]
+            def sensitive_attrs
+                self.class::SENSITIVE_ATTRS
+            end
 
-                return template unless inputs.is_a?(Array) && values.is_a?(Hash)
+            def redact_sensitive_attrs!(template)
+                attributes = sensitive_attrs.dup
+                inputs     = template[self.class::USER_INPUTS_ATTR]
 
-                inputs.each do |input|
-                    next unless input.is_a?(Hash)
+                if inputs.is_a?(Array)
+                    inputs.each do |input|
+                        next unless input.is_a?(Hash)
+                        next unless input[:sensitive] && input[:name]
 
-                    sensitive = input[:sensitive]
-                    name      = input[:name]
-                    next unless sensitive && name
+                        attributes << [self.class::USER_VALUES_ATTR, input[:name].to_sym]
+                    end
+                end
 
-                    values[name.to_sym] = REDACTED_MARK if values.key?(name.to_sym)
+                attributes.each do |attribute|
+                    path = Array(attribute)
+
+                    container = path[0...-1].reduce(template) do |value, key|
+                        value.is_a?(Hash) ? value[key] : nil
+                    end
+
+                    next unless container.is_a?(Hash) && container.key?(path.last)
+
+                    container[path.last] = REDACTED_MARK
                 end
 
                 template

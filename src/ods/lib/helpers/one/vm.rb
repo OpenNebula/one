@@ -175,6 +175,22 @@ module OpenNebula
                     Resource.wait_until_deleted(vm, :state => 6)
                 end
 
+                # Checks whether the guest agent has a command in flight.
+                # @param vm [OpenNebula::VirtualMachine, nil] Optional refreshed VM snapshot.
+                # @return [Boolean, OpenNebula::Error]
+                def self.exec_busy?(client, vm_id, vm: nil)
+                    vm ||= get(client, vm_id)
+                    return vm if OpenNebula.is_error?(vm)
+
+                    execution = vm.to_hash.dig('VM', 'TEMPLATE', 'QEMU_GA_EXEC') || {}
+                    status    = execution['STATUS'].to_s
+
+                    # oned records the command in HOTPLUG before the driver sets its status.
+                    ['PENDING', 'EXECUTING'].include?(status) ||
+                        (status.empty? && vm.lcm_state_str == 'HOTPLUG' &&
+                         !execution['COMMAND'].to_s.empty?)
+                end
+
                 # Runs a QEMU guest-agent command, optionally waiting for its result.
                 # @param client [OpenNebula::Client] OpenNebula client.
                 # @param vm_id [Integer] VM ID.

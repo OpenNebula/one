@@ -1,0 +1,22 @@
+- title: OneLLM
+  icon: Cpu
+  routes:
+    - title: Create Model
+      path: /models/create
+      Component: CreateOneLlmModel
+    - title: Models
+      path: /models
+      icon: XrayView
+      sidebar: true
+      Component: LlmModels
+    - title: Create Deployment
+      path: /deployments/create
+      Component: CreateOneLlmDeployment
+    - title: Deployment Logs
+      path: /deployments/create_logs/:id
+      Component: CreateOneLlmDeploymentLogs
+    - title: Deployments
+      path: /deployments
+      icon: XrayView
+      sidebar: true
+      Component: LlmDeployments

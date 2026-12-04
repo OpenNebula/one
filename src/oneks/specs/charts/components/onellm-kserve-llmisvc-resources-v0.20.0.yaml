@@ -1,0 +1,42 @@
+id: '8c15cf19-d8ea-491d-a7b5-db16a9feef0a'
+chart: oci://ghcr.io/kserve/charts/kserve-llmisvc-resources
+version: v0.20.0
+
+metadata:
+  name: OneLLM KServe LLMInferenceService Resources v0.20.0
+  description: Private OneLLM KServe LLMInferenceService controller dependency.
+
+defaultValuesContent: |-
+  kserve:
+    createSharedResources: true
+
+    localmodel:
+      enabled: true
+      jobNamespace: kserve-localmodel-jobs
+      disableVolumeManagement: false
+      securityContext:
+        fsGroup: 65532
+
+    controller:
+      deploymentMode: Standard
+
+      gateway:
+        disableIngressCreation: true
+
+    llmisvc:
+      createGIECRDs: true
+      controller:
+        env:
+          - name: PREVENT_WELL_KNOWN_CONFIG_DELETION
+            value: "false"
+
+installDefaults:
+  releaseName: onellm-kserve-llmisvc-resources
+  targetNamespace: kserve
+  createNamespace: true
+
+dependencies:
+  - chartId: 128274d9-6c75-407d-89b6-fbb1a8d47a93
+  - chartId: 53bf4c4d-b96a-4717-95bc-dd354221ad34
+  - chartId: a2d39934-b1cc-4199-9136-5a16dc86a822
+  - chartId: 84285b2c-120a-44ae-922d-630940a112d5

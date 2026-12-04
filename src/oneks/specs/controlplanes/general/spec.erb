@@ -202,6 +202,7 @@ kind: ONECluster
 metadata:
   annotations:
     helm.sh/resource-policy: keep
+    capone.opennebula.io/image-lookup-scope: "-3"
   labels:
     cluster.x-k8s.io/cluster-name: <%= cluster[:uuid] %>
   name: <%= cluster[:uuid] %>

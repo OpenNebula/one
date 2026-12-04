@@ -1,0 +1,17 @@
+id: '53bf4c4d-b96a-4717-95bc-dd354221ad34'
+chart: oci://ghcr.io/kserve/charts/kserve-crd
+version: v0.20.0
+
+metadata:
+  name: OneLLM KServe Serving CRDs v0.20.0
+  description: Private OneLLM KServe serving CRDs shared by LLMInferenceService resources.
+
+defaultValuesContent: |-
+  {}
+
+installDefaults:
+  releaseName: onellm-kserve-crd
+  targetNamespace: kserve
+  createNamespace: true
+
+dependencies: []

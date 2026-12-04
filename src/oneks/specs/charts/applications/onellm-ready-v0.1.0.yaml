@@ -1,0 +1,405 @@
+id: '159f4bdb-b793-45f0-8fa1-6ef99fa40742'
+chart: oci://ghcr.io/kserve/charts/kserve-runtime-configs
+version: v0.20.0
+
+metadata:
+  name: OneLLM Ready v0.1.0
+  description: Private OneLLM platform dependencies for KServe LLMInferenceService, LocalModel caching, Longhorn shared model storage, Envoy AI Gateway, NVIDIA GPUs, and Prometheus.
+
+userInputs:
+  - name: localModelCacheSize
+    label: Local Model Cache Size per Worker
+    description: Local model cache capacity allocated on each labeled worker node.
+    type: string
+    mandatory: false
+    default: 100Gi
+    match:
+      type: string
+      values:
+        regex: '\A[1-9][0-9]*(Ki|Mi|Gi|Ti)\z'
+
+defaultValuesContent: |-
+  kserve:
+    llmisvcConfigs:
+      enabled: true
+    servingruntime:
+      enabled: false
+
+installDefaults:
+  releaseName: onellm-ready
+  targetNamespace: kserve
+  createNamespace: true
+
+dependencies:
+  - chartId: e3a6dcfe-abca-406a-a73b-d173b75b143a
+  - chartId: 128274d9-6c75-407d-89b6-fbb1a8d47a93
+  - chartId: 53bf4c4d-b96a-4717-95bc-dd354221ad34
+  - chartId: 4c0e3f25-477d-43be-9f71-e5d0c3608cb5
+  - chartId: a2d39934-b1cc-4199-9136-5a16dc86a822
+  - chartId: 88db505e-0441-4a01-804e-c2a9201de81b
+  - chartId: 84285b2c-120a-44ae-922d-630940a112d5
+  - chartId: 8c15cf19-d8ea-491d-a7b5-db16a9feef0a
+  - chartId: 2b764f90-8d56-4d85-8725-123473e02bbf
+  - chartId: 9953a45c-3496-4d90-9f5f-2f7eba2c08a2
+  - chartId: da64b8e3-3b67-4d01-99d0-776d2ecb2ca3
+  - chartId: 3943011e-505c-4bfd-be6b-c1d79e1faf5b
+
+preInstall:
+  - name: Wait for KServe LLMInferenceService controller
+    wait:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: llmisvc-controller-manager
+        namespace: kserve
+      condition: Available
+      timeout: 300s
+  - name: Create OneLLM namespace
+    apply:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: onellm-system
+    retain: true
+
+  - name: Create OneLLM GatewayClass
+    apply:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: GatewayClass
+      metadata:
+        name: onellm-envoy
+        labels:
+          oneks.opennebula.io/managed: 'true'
+          onellm.opennebula.io/component: gateway
+      spec:
+        controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  - name: Wait for OneLLM GatewayClass
+    wait:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: GatewayClass
+      metadata:
+        name: onellm-envoy
+      condition: Accepted
+      timeout: 300s
+  - name: Create OneLLM Gateway
+    apply:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: onellm-gateway
+        namespace: onellm-system
+        labels:
+          oneks.opennebula.io/managed: 'true'
+          onellm.opennebula.io/component: gateway
+      spec:
+        gatewayClassName: onellm-envoy
+        listeners:
+          - name: http
+            protocol: HTTP
+            port: 80
+            allowedRoutes:
+              namespaces:
+                from: Same
+  - name: Wait for OneLLM Gateway acceptance
+    wait:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: onellm-gateway
+        namespace: onellm-system
+      condition: Accepted
+      timeout: 600s
+  - name: Wait for OneLLM Gateway programming
+    wait:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: onellm-gateway
+        namespace: onellm-system
+      condition: Programmed
+      timeout: 600s
+  - name: Wait for KServe LocalModel controller
+    wait:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: kserve-localmodel-controller-manager
+        namespace: kserve
+      condition: Available
+      timeout: 300s
+  - name: Create local model jobs namespace
+    apply:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: kserve-localmodel-jobs
+    retain: true
+  - name: Create OneLLM local models StorageClass
+    apply:
+      apiVersion: storage.k8s.io/v1
+      kind: StorageClass
+      metadata:
+        name: onellm-local-models
+      provisioner: kubernetes.io/no-provisioner
+      volumeBindingMode: WaitForFirstConsumer
+      reclaimPolicy: Retain
+    retain: true
+  - name: Create OneLLM local model node group
+    apply:
+      apiVersion: serving.kserve.io/v1alpha1
+      kind: LocalModelNodeGroup
+      metadata:
+        name: onellm-local-model-workers
+      spec:
+        storageLimit: ${localModelCacheSize}
+        persistentVolumeClaimSpec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: ${localModelCacheSize}
+          storageClassName: onellm-local-models
+          volumeMode: Filesystem
+        persistentVolumeSpec:
+          accessModes:
+            - ReadWriteOnce
+          volumeMode: Filesystem
+          capacity:
+            storage: ${localModelCacheSize}
+          local:
+            path: /models
+          storageClassName: onellm-local-models
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kserve/localmodel
+                      operator: In
+                      values:
+                        - worker
+    retain: true
+
+postInstall:
+  # Cache access is a supplementary process group, not an fsGroup ownership
+  # change. Keep the upstream runtime UID/image and external /models setup.
+  - name: Grant aggregated inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-template
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          template:
+            securityContext:
+              supplementalGroups:
+                - 65532
+  - name: Grant decode inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-decode-template
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          template:
+            securityContext:
+              supplementalGroups:
+                - 65532
+  - name: Grant prefill inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-prefill-template
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          prefill:
+            template:
+              securityContext:
+                supplementalGroups:
+                  - 65532
+  - name: Grant aggregated multi-node inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-worker-data-parallel
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          template:
+            securityContext:
+              supplementalGroups:
+                - 65532
+          worker:
+            securityContext:
+              supplementalGroups:
+                - 65532
+  - name: Grant decode multi-node inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-decode-worker-data-parallel
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          template:
+            securityContext:
+              supplementalGroups:
+                - 65532
+          worker:
+            securityContext:
+              supplementalGroups:
+                - 65532
+  - name: Grant prefill multi-node inference pods local model cache access
+    patch:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-prefill-worker-data-parallel
+        namespace: kserve
+      type: merge
+      content:
+        spec:
+          prefill:
+            template:
+              securityContext:
+                supplementalGroups:
+                  - 65532
+            worker:
+              securityContext:
+                supplementalGroups:
+                  - 65532
+
+preUninstall:
+  # Delete the runtime configurations while their controller is still running
+  # so that it can process their finalizers before its chart is removed.
+  - name: Delete aggregated runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-template
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete decode runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-decode-template
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete prefill runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-prefill-template
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete worker runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-worker-data-parallel
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete decode worker runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-decode-worker-data-parallel
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete prefill worker runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-prefill-worker-data-parallel
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete router runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-router-route
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete scheduler runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-scheduler
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete latency predictor runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-scheduler-latency-predictor
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete tracing runtime configuration before stopping controllers
+    delete:
+      apiVersion: serving.kserve.io/v1alpha2
+      kind: LLMInferenceServiceConfig
+      metadata:
+        name: kserve-config-llm-tracing
+        namespace: kserve
+      ignoreNotFound: true
+      wait: true
+      timeout: 30s
+  - name: Delete OneLLM Gateway before stopping controllers
+    delete:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: onellm-gateway
+        namespace: onellm-system
+      ignoreNotFound: true
+      wait: true
+      timeout: 600s
+  - name: Delete OneLLM GatewayClass before stopping controllers
+    delete:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: GatewayClass
+      metadata:
+        name: onellm-envoy
+      ignoreNotFound: true
+      wait: true
+      timeout: 600s

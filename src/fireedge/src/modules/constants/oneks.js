@@ -28,6 +28,7 @@
 /** @enum {string} oneKs actions */
 export const ONEKS_ACTIONS = {
   CREATE_DIALOG: 'create_dialog',
+  UPDATE_DIALOG: 'update_dialog',
   RECOVER: 'recover',
   UPGRADE: 'upgrade',
   DELETE: 'delete',

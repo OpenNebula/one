@@ -54,6 +54,7 @@ const routes = [
   'oneflow',
   'oneform',
   'oneks',
+  'onellm',
   'vm',
   'vmpool',
   'zendesk',

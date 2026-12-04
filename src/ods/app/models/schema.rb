@@ -33,12 +33,28 @@ module OpenNebula
 
             params do
                 required(:name).filled(:string)
+                optional(:label).filled(:string)
                 optional(:description).maybe(:string)
                 required(:type).filled(:string)
                 optional(:default)
                 optional(:mandatory).filled(:bool)
                 optional(:sensitive).filled(:bool)
                 optional(:match).maybe(:hash)
+                optional(:section).filled(:string)
+                optional(:order).filled(:int?)
+                optional(:selector).hash
+            end
+
+            rule(:selector) do
+                next unless key?
+
+                type = value[:type] || value['type']
+                unless type.is_a?(String) && !type.empty?
+                    key([:selector, :type]).failure('must be a filled string')
+                end
+
+                props = value.fetch(:props) { value.fetch('props', {}) }
+                key([:selector, :props]).failure('must be a hash') unless props.is_a?(Hash)
             end
 
             rule(:type) do

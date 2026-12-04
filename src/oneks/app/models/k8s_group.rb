@@ -209,8 +209,8 @@ module OneKS
         # Generate a shared name for resources that are common across groups
         # (e.g. images). The name does not include the group ID so it can be
         # reused by multiple groups
-        def base_shared_name(suffix)
-            "#{base_name}-#{suffix}"
+        def base_shared_name(suffix, family_name = family)
+            "#{SERVER_CONF[:base_name]}-#{family_name}-#{suffix}".downcase
         end
 
         def expected_size
@@ -558,7 +558,10 @@ module OneKS
             def validate_spec(spec)
                 family_name = default_family(spec[:family]).to_s
                 family      = family_by_name(family_name)
-                raise(ArgumentError, "Family '#{family_name}' not found") unless family
+                return OpenNebula::Error.new(
+                    "Family '#{family_name}' not found",
+                    OpenNebula::Error::ENOTDEFINED
+                ) unless family
 
                 spec = spec.merge(:family => family_name)
 
@@ -598,6 +601,11 @@ module OneKS
                 return rc if OpenNebula.is_error?(rc)
 
                 template
+            rescue ArgumentError => e
+                OpenNebula::Error.new(
+                    "Error validating group specification: #{e.message}",
+                    OpenNebula::Error::ENOTDEFINED
+                )
             end
 
             # Builds a specification hash from input attributes
@@ -649,6 +657,9 @@ module OneKS
                 rc = load_families
                 return rc if OpenNebula.is_error?(rc)
 
+                rc = validate_family_references
+                return rc if OpenNebula.is_error?(rc)
+
                 rc = ensure_requirements
                 return rc if OpenNebula.is_error?(rc)
 
@@ -677,6 +688,23 @@ module OneKS
                 end
 
                 @families
+            end
+
+            # Validates references between loaded family definitions.
+            # @return [true, OpenNebula::Error] true if every reference exists
+            def validate_family_references
+                @families.each_value do |family|
+                    image_family = family.dig(:image, :family)
+                    next if image_family.nil? || @families.key?(image_family)
+
+                    return OpenNebula::Error.new(
+                        "Image family '#{image_family}' referenced by " \
+                        "#{self::COMPONENT_NAME} family '#{family[:family]}' not found",
+                        OpenNebula::Error::EACTION
+                    )
+                end
+
+                true
             end
 
             # Returns all loaded families
@@ -720,13 +748,14 @@ module OneKS
                     OpenNebula::Error::ENO_EXISTS
                 ) unless family
 
-                ui, = FamilyHelper.build_inputs_for_flavour(family, flavour_name)
-                flavour = family[:flavours]&.find {|f| f[:name] == flavour_name }
+                flavour = Array(family[:flavours]).find {|f| f[:name] == flavour_name }
 
                 return OpenNebula::Error.new(
                     "Flavour #{flavour_name} not found in family #{family_name}",
                     OpenNebula::Error::ENO_EXISTS
                 ) unless flavour
+
+                ui, = FamilyHelper.build_inputs_for_flavour(family, flavour_name)
 
                 if exclude_defaults
                     ui = ui.select do |input|

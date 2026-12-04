@@ -32,6 +32,7 @@ require 'securerandom'
 require 'shellwords'
 require 'set'
 require 'uri'
+require 'net/http'
 require 'digest'
 require 'xmlrpc/marshal'
 
@@ -49,7 +50,15 @@ OneHelper::Image.extend(OneKS::OneHelperExtensions::Image)
 OneHelper::Template.extend(OneKS::OneHelperExtensions::Template)
 
 # Models
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'engine')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'engines', 'vllm')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'orchestrator')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'orchestrators', 'kserve')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'model_deployment')
 require_relative File.join(APP_ROOT, 'app', 'models', 'deployment')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'source')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'sources', 'hugging_face')
+require_relative File.join(APP_ROOT, 'app', 'models', 'llm', 'model')
 require_relative File.join(APP_ROOT, 'app', 'models', 'k8s_dependency')
 require_relative File.join(APP_ROOT, 'app', 'models', 'k8s_group')
 require_relative File.join(APP_ROOT, 'app', 'models', 'dependencies', 'seed_vm')
@@ -66,6 +75,7 @@ require_relative File.join(APP_ROOT, 'app', 'models', 'schemas')
 require_relative File.join(APP_ROOT, 'app', 'models', 'pools')
 
 # Services
+require_relative File.join(APP_ROOT, 'app', 'services', 'model_deployment_lcm')
 require_relative File.join(APP_ROOT, 'app', 'services', 'cluster_readiness')
 require_relative File.join(APP_ROOT, 'app', 'services', 'cluster_lcm')
 require_relative File.join(APP_ROOT, 'app', 'services', 'group_lcm')
@@ -74,6 +84,7 @@ require_relative File.join(APP_ROOT, 'app', 'services', 'vm_watchdog')
 # API lifecycle event dispatcher depends on the loaded workflows
 require_relative File.join(APP_ROOT, 'lib', 'api_events')
 require_relative File.join(APP_ROOT, 'lib', 'fakes', 'application_fake')
+require_relative File.join(APP_ROOT, 'lib', 'fakes', 'model_deployment_fake')
 
 # Controllers
 require_relative File.join(APP_ROOT, 'app', 'controllers', 'schemas')

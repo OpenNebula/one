@@ -39,6 +39,7 @@ module OpenNebula
 
                 def handle(workflow, resource, args, dependencies)
                     result = workflow.execute_handler(handler, resource, args, dependencies)
+                    return result if OpenNebula.is_error?(result)
                     return result if result.is_a?(EventResult::Result)
 
                     raise ArgumentError,
@@ -68,6 +69,8 @@ module OpenNebula
                         child_job = @workflow.build_job(resource) if resource.active_job
                         child_job = nil if OpenNebula.is_error?(child_job)
                         event_result = event.handle(@workflow, resource, args, dependencies)
+                        next event_result if OpenNebula.is_error?(event_result)
+
                         value        = event_result.value
                         context      = resource.active_job
 

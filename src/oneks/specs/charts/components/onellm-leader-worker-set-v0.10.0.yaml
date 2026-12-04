@@ -1,0 +1,17 @@
+id: '84285b2c-120a-44ae-922d-630940a112d5'
+chart: oci://registry.k8s.io/lws/charts/lws
+version: 0.10.0
+
+metadata:
+  name: OneLLM LeaderWorkerSet Operator v0.10.0
+  description: Private OneLLM LeaderWorkerSet dependency for coordinated multi-pod and multi-node LLM workloads.
+
+defaultValuesContent: |-
+  {}
+
+installDefaults:
+  releaseName: onellm-leader-worker-set
+  targetNamespace: lws-system
+  createNamespace: true
+
+dependencies: []

@@ -16,6 +16,22 @@
 
 module OneKS
 
+    # Independent serving deployments used by the deployment lifecycle.
+    class ModelDeploymentDocumentPool < ODS::Pool
+
+        DOCUMENT_CLASS = OneKS::ModelDeployment
+        DOCUMENT_TYPE = OneKS::ModelDeployment::DOCUMENT_TYPE
+
+    end
+
+    # The ModelDocumentPool is a set of registered Model documents
+    class ModelDocumentPool < ODS::Pool
+
+        DOCUMENT_CLASS = OneKS::Model
+        DOCUMENT_TYPE  = OneKS::Model::DOCUMENT_TYPE
+
+    end
+
     # The ClusterDocumentPool is a set of Kubernetes cluster document elements
     class ClusterDocumentPool < ODS::Pool
 

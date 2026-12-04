@@ -17,7 +17,7 @@
 import { T } from '@ConstantsModule'
 import { Component, forwardRef } from 'react'
 import PropTypes from 'prop-types'
-import { BoxIso, ServerConnection } from 'iconoir-react'
+import { BoxIso, ServerConnection, Packages } from 'iconoir-react'
 import {
   Card,
   IconSlot,
@@ -26,7 +26,11 @@ import {
   TimeSlot,
   TitleSlot,
 } from '@ComponentsModule'
-import { getLabelTags, getVirtualOneKsState } from '@ModelsModule'
+import {
+  getLabelTags,
+  getVirtualOneKsState,
+  getOneKsApplicationCount,
+} from '@ModelsModule'
 
 /**
  * @param {object} root0 - Params
@@ -94,6 +98,11 @@ export const OneKsCard = forwardRef(
                   Icon: BoxIso,
                   label: T.NodeGroups,
                   value: nodeGroups.length,
+                },
+                {
+                  Icon: Packages,
+                  label: T.Applications,
+                  value: getOneKsApplicationCount(data),
                 },
               ],
             },

@@ -16,6 +16,90 @@
 
 module OneKS
 
+    # Public serving definition shared by request and persisted document schemas.
+    class ModelDeploymentSchema < ODS::Schema
+
+        config.validate_keys = true
+
+        MEMORY_QUANTITY = /\A
+            (?:[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)
+            (?:[KMGTPE]i|[numkKMGTPE]|[eE][+-]?\d+)?
+            \z/x
+
+        json do
+            required(:name).filled(:string)
+            optional(:description).maybe(:string)
+            required(:model_id).filled(:integer, :gteq? => 0)
+            required(:cluster_id).filled(:integer, :gteq? => 0)
+            required(:orchestrator).hash do
+                required(:type).filled(:string)
+            end
+            required(:engine).hash do
+                required(:type).filled(:string)
+                optional(:gpu_memory_utilization).value do
+                    (int? | float?) & gt?(0) & lteq?(1)
+                end
+            end
+            required(:roles).hash do
+                required(:main).hash do
+                    required(:replicas).filled(:integer, :included_in? => [1])
+                    required(:resources).hash do
+                        required(:cpu).value { int? | float? }
+                        required(:memory).filled(:string, :format? => MEMORY_QUANTITY)
+                        required(:gpu).filled(:integer, :gteq? => 0)
+                    end
+                end
+            end
+        end
+
+        rule(:name) do
+            next if ODS::RequestHelper.rfc1123_name?(value)
+
+            key.failure(ODS::RequestHelper::RFC1123_ERROR)
+        end
+
+        rule('roles.main.resources.cpu') do
+            key.failure('must be positive') unless value.positive? && value.finite?
+        end
+
+    end
+
+    # Persisted ModelDeployment fields; runtime configuration is immutable.
+    class ModelDeploymentDocumentSchema < ModelDeploymentSchema
+
+        # Durable ODS job/error context contains framework-owned nested attributes.
+        config.validate_keys = false
+
+        json do
+            required(:manifest).filled(:string)
+            required(:state).filled(:string, :included_in? => ModelDeployment.states.map(&:to_s))
+            required(:registration_time).filled(:integer, :gteq? => 0)
+            optional(:url).maybe(:string)
+            optional(:error).maybe(:hash)
+            optional(:active_job).maybe(:hash)
+        end
+
+    end
+
+    # Registered Model document schema
+    class ModelSchema < ODS::Schema
+
+        json do
+            required(:name).filled(:string)
+            optional(:description).maybe(:string)
+            optional(:publisher).maybe(:string)
+            required(:source).filled(:hash)
+            required(:registration_time).filled(:integer, :gteq? => 0)
+        end
+
+        rule(:name) do
+            next if ODS::RequestHelper.rfc1123_name?(value)
+
+            key.failure(ODS::RequestHelper::RFC1123_ERROR)
+        end
+
+    end
+
     # Schema for snapshots reported by the Kubernetes cluster monitor
     class ObservationsSchema < Dry::Validation::Contract
 
@@ -172,6 +256,7 @@ module OneKS
                 required(:name).filled(:string)
             end
             optional(:authSecret).filled(:string)
+            optional(:reuse).filled(:bool)
             optional(:userInputs).array(:hash)
             optional(:deploymentConstraints).array(
                 :string,

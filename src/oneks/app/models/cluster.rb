@@ -296,6 +296,24 @@ module OneKS
             features[feature.to_sym] == true
         end
 
+        def onellm_ready?
+            return false unless running? && feature_enabled?(:monitor)
+            return false unless Array(node_groups).any? do |group|
+                group[:family] == ModelDeployment::Orchestrator::GROUP_FAMILY
+            end
+
+            entries = Array(applications).map do |entry|
+                entry.is_a?(Application) ? entry : Application.json_create(entry)
+            end
+
+            platform = entries.find do |entry|
+                entry.id == ModelDeployment::Orchestrator::KServe::CHART_ID && !entry.parent
+            end
+
+            !!(platform && Application.install_complete?(entries, platform.release_name) &&
+                !Application.failed_entry(entries, platform.release_name))
+        end
+
         # Expand cluster references to include control plane and groups
         def expand_references!(plain: true)
             documents = group_documents
@@ -315,6 +333,9 @@ module OneKS
 
         # Delete the cluster document
         def delete(force: false)
+            rc = check_model_deployments
+            return rc if OpenNebula.is_error?(rc)
+
             references = groups
 
             return OpenNebula::Error.new(
@@ -508,6 +529,9 @@ module OneKS
 
         # Deprovision the cluster (delete flow)
         def deprovision(actor:, force: false)
+            rc = check_model_deployments
+            return rc if OpenNebula.is_error?(rc)
+
             return self.class.lcm.delete_done(id, :actor => actor) if state == :DONE
 
             if force && RECOVER_STATES.key?(state) && active_job&.children&.any?
@@ -569,7 +593,12 @@ module OneKS
                 OpenNebula::Error::EACTION
             ) unless RECOVER_ACTIONS.include?(action)
 
-            return self.class.lcm.delete_from_db(id, :actor => actor) if action == :delete_db
+            if action == :delete_db
+                rc = check_model_deployments
+                return rc if OpenNebula.is_error?(rc)
+
+                return self.class.lcm.delete_from_db(id, :actor => actor)
+            end
 
             if warning? && !active_job
                 return OpenNebula::Error.new(
@@ -890,8 +919,8 @@ module OneKS
         # NodeGroups accessors
         #------------------------------------------------------
 
-        # Retrieve the leader VM of the cluster
-        def leader
+        # Retrieve the leader VM. Include pending guest execs when checking command availability.
+        def leader(include_pending_exec: false)
             return OpenNebula::Error.new(
                 'Control plane group not found',
                 OpenNebula::Error::EACTION
@@ -906,7 +935,11 @@ module OneKS
                 vm = OneHelper::VirtualMachine.get(@client, record[:id])
                 next false if OpenNebula.is_error?(vm)
 
-                vm.state_str == 'ACTIVE' && vm.lcm_state_str == 'RUNNING'
+                next false unless vm.state_str == 'ACTIVE'
+                next true if vm.lcm_state_str == 'RUNNING'
+                next false unless include_pending_exec && vm.lcm_state_str == 'HOTPLUG'
+
+                OneHelper::VirtualMachine.exec_busy?(@client, record[:id], :vm => vm)
             end
 
             return leader[:id] if leader
@@ -915,6 +948,12 @@ module OneKS
                 'No ready VMs are currently available in the control plane',
                 OpenNebula::Error::EACTION
             )
+        end
+
+        def control_plane_exec_busy?(leader_id = leader(:include_pending_exec => true))
+            return leader_id if OpenNebula.is_error?(leader_id)
+
+            OneHelper::VirtualMachine.exec_busy?(@client, leader_id)
         end
 
         # Retrieve all VM groups (control plane + node groups)
@@ -1214,6 +1253,20 @@ module OneKS
         end
 
         private
+
+        # Check every owner's deployments before deleting the cluster or its resources
+        def check_model_deployments
+            client = self.class.lcm.pool.impersonate(nil)
+            ids    = ModelDeployment.ids_by_cluster(client, id)
+            return ids if OpenNebula.is_error?(ids)
+            return if ids.empty?
+
+            OpenNebula::Error.new(
+                "Cannot delete Cluster #{id} with existing Model Deployments: " \
+                "#{ids.join(', ')}. Delete them first",
+                OpenNebula::Error::EACTION
+            )
+        end
 
         def node_group_document(group_id)
             group = node_group(group_id)

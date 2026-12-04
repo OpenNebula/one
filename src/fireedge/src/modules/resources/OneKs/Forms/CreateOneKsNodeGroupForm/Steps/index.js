@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import General from '@modules/resources/OneKs/Forms/CreateOneKsNodeGroupForm/Steps/General'
-// import Family from '@modules/resources/OneKs/Forms/CreateOneKsClusterForm/Steps/Family'
+import Family from '@modules/resources/OneKs/Forms/CreateOneKsClusterForm/Steps/Family'
 import Flavours from '@modules/resources/OneKs/Forms/CreateOneKsClusterForm/Steps/Flavours'
 import UserInputs from '@modules/resources/OneKs/Forms/CreateOneKsClusterForm/Steps/UserInputs'
 
@@ -23,12 +23,14 @@ import { createSteps, castNumericStrings } from '@UtilsModule'
 /**
  * Create steps for NodeGroup Create Form:
  * 1. General: Name of the node group
- * 2. Flavours: Select oneks flavours
- * 3. User Inputs: Configure user inputs
+ * 2. Family: Select oneks family
+ * 3. Flavours: Select oneks flavours
+ * 4. User Inputs: Configure user inputs
  */
 const Steps = createSteps(
   (formProps) => [
     () => General(),
+    () => Family(formProps, 'nodegroup'),
     () => Flavours(formProps, 'nodegroup'),
     () => UserInputs(formProps, 'nodegroup'),
   ],
@@ -36,6 +38,7 @@ const Steps = createSteps(
     transformBeforeSubmit: (formData) => ({
       name: formData?.general?.NAME,
       description: formData?.general?.DESCRIPTION,
+      family: formData?.family?.FAMILY,
       flavour: formData?.flavours?.FLAVOUR,
       user_inputs_values: castNumericStrings(formData?.user_inputs),
     }),

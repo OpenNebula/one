@@ -19,6 +19,8 @@ module OneKS
     # Dispatches API callbacks through a resource lifecycle workflow.
     module ApiEvents
 
+        COMP = 'API'
+
         # Schema for a Kubernetes node readiness callback.
         class NodeReadyEventSchema < Dry::Validation::Contract
 
@@ -55,6 +57,34 @@ module OneKS
 
         end
 
+        # Schema for a terminal ModelDeployment failure reported by the monitor.
+        class DeploymentFailedEventSchema < Dry::Validation::Contract
+
+            json do
+                required(:error_msg).filled(:string)
+            end
+
+        end
+
+        # Schema for a ready ModelDeployment reported by the monitor.
+        class InferenceReadyEventSchema < Dry::Validation::Contract
+
+            json do
+                required(:url).filled(:string)
+                optional(:resource_version).filled(:integer, :gteq? => 0)
+            end
+
+        end
+
+        # Schema for a ModelDeployment deletion observation reported by the monitor.
+        class ResourcesDeletedEventSchema < Dry::Validation::Contract
+
+            json do
+                required(:resource_version).filled(:integer, :gteq? => 0)
+            end
+
+        end
+
         PAYLOAD_SCHEMAS = {
             ClusterLCM => {
                 :app_state_changed => AppStateChangedEventSchema,
@@ -62,6 +92,11 @@ module OneKS
             },
             GroupLCM => {
                 :node_ready => NodeReadyEventSchema
+            },
+            ModelDeploymentLCM => {
+                :inference_ready => InferenceReadyEventSchema,
+                :resources_deleted => ResourcesDeletedEventSchema,
+                :deployment_failed => DeploymentFailedEventSchema
             }
         }
 
@@ -76,6 +111,12 @@ module OneKS
 
             payload = validate_payload(lcm, event, payload)
             return payload if OpenNebula.is_error?(payload)
+
+            Log.debug(
+                COMP,
+                "Dispatching event #{event_name} to " \
+                "#{lcm.class.name} (ID=#{resource_id})"
+            )
 
             lcm.dispatch_event(resource_id, event, **payload)
         end
@@ -93,8 +134,11 @@ module OneKS
             return result.to_h if result.success?
 
             OpenNebula::Error.new(
-                "Invalid #{event} event payload: #{result.errors.to_h}",
-                ODS::ResponseHelper::VALIDATION_EC
+                {
+                    'message' => "Invalid #{event} event payload",
+                    'context' => result.errors.to_h
+                },
+                OpenNebula::Error::ENOTDEFINED
             )
         end
 

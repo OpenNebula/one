@@ -570,6 +570,7 @@ class OneKSClusterHelper < ODSHelper
 
         k8s_version = resolve_k8s_version(family)
         flavour     = resolve_flavour(family, 'Cluster')
+        return flavour if is_error?(flavour)
 
         user_inputs = resolve_inputs(
             client, :get_cluster_inputs, family[:family], flavour[:name]
@@ -619,7 +620,9 @@ class OneKSClusterHelper < ODSHelper
             -1, "Cluster #{cluster[:ID]} is missing #{missing.join(' and ')}"
         ] unless missing.empty?
 
-        deployment
+        deployment.merge(
+            :family => body.dig(:control_plane, :family)
+        ).compact
     rescue StandardError => e
         [-1, e.message]
     end

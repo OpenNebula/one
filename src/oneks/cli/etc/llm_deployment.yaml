@@ -1,0 +1,68 @@
+---
+
+:ID:
+  :desc: ONE identifier for the OneLLM Model Deployment
+  :size: 6
+  :adjust: true
+
+:NAME:
+  :desc: Name of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:OWNER:
+  :desc: Owner of the OneLLM Model Deployment
+  :size: 15
+  :adjust: true
+  :left: true
+
+:GROUP:
+  :desc: Group of the OneLLM Model Deployment
+  :size: 15
+  :adjust: true
+  :left: true
+
+:MODEL_ID:
+  :desc: Registered Model ID of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:K8SCLUSTER ID:
+  :desc: K8s Cluster ID of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:ENGINE:
+  :desc: Engine of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:ORCHESTRATOR:
+  :desc: Orchestrator of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:STATE:
+  :desc: State of the OneLLM Model Deployment
+  :size: 20
+  :adjust: true
+  :left: true
+
+:REGTIME:
+  :desc: Registration time of the OneLLM Model Deployment
+  :size: 15
+
+:default:
+- :ID
+- :OWNER
+- :GROUP
+- :NAME
+- :STATE
+- :MODEL_ID
+- :K8SCLUSTER ID
+- :REGTIME

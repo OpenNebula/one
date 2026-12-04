@@ -191,6 +191,12 @@ module OneKS
             }
 
             applications = Application.release_group(cluster.applications, release_name)
+            reused = reusable_dependencies(chart).filter_map do |dependency|
+                release = dependency.install_defaults.fetch('releaseName')
+                entry   = Application.by_release(cluster.applications, release)
+
+                release if entry && entry.id == dependency.id && entry.state == 'ready'
+            end
 
             # Persists new releases or resets failed ones before retrying the installation
             if applications.empty?
@@ -199,6 +205,11 @@ module OneKS
                     :release_name     => release_name,
                     :target_namespace => target_namespace
                 )
+
+                applications.reject! do |application|
+                    reused.include?(application.release_name)
+                end
+
                 cluster.applications = Array(cluster.applications) + applications
 
                 rc = cluster.update
@@ -221,7 +232,8 @@ module OneKS
             rc = K8s.apply_application(
                 cluster,
                 :chart => resolved_chart,
-                :installation => installation
+                :installation => installation,
+                :skip_releases => reused
             )
             return fail_application_install(
                 cluster, applications, rc.message
@@ -250,8 +262,37 @@ module OneKS
             return ODS::Job.success if
                 Application.release_group(cluster.applications, release_name).empty?
 
+            chart = Chart.get(chart_id)
+            return ODS::Job.fail(chart.message) if OpenNebula.is_error?(chart)
+
+            # Shared dependencies are removed with their last consumer. Retained
+            # volume cleanup is the administrator's responsibility.
+            skip_releases = reusable_dependencies(chart).filter_map do |dependency|
+                release = dependency.install_defaults.fetch('releaseName')
+                entry   = Application.by_release(cluster.applications, release)
+                next unless entry
+
+                consumer = Application.reusable_consumer(
+                    cluster.applications,
+                    dependency.id,
+                    :excluding => release_name
+                )
+                next unless consumer
+
+                entry.reparent!(consumer.release_name)
+                release
+            end
+
+            unless skip_releases.empty?
+                rc = cluster.update
+                return ODS::Job.fail(rc.message) if OpenNebula.is_error?(rc)
+            end
+
             rc = K8s.delete_application(
-                cluster, :chart_id => chart_id, :release_name => release_name
+                cluster,
+                :chart_id      => chart_id,
+                :release_name  => release_name,
+                :skip_releases => skip_releases
             )
             return ODS::Job.fail(rc.message) if OpenNebula.is_error?(rc)
 
@@ -697,6 +738,13 @@ module OneKS
         end
 
         private
+
+        # Returns the transitive dependencies that may be shared between releases.
+        def reusable_dependencies(chart)
+            chart.ordered_dependencies.select do |dependency|
+                dependency['reuse'] == true
+            end
+        end
 
         # Reconciles the aggregate state of every cluster without an active job.
         def reconcile_cluster_states

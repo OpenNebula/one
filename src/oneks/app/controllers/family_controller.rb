@@ -33,8 +33,14 @@ module OneKS
 
             # GET /clusters/families/:family
             get ':family' do
-                OneKS::ControlPlane.family_by_name(
+                family = OneKS::ControlPlane.family_by_name(
                     params[:family], :except => [:templates]
+                )
+                next family if family
+
+                OpenNebula::Error.new(
+                    "Control plane family #{params[:family]} not found",
+                    OpenNebula::Error::ENO_EXISTS
                 )
             end
 
@@ -63,7 +69,15 @@ module OneKS
 
             # GET /nodegroups/families/:family
             get ':family' do
-                OneKS::NodeGroup.family_by_name(params[:family], :except => [:templates])
+                family = OneKS::NodeGroup.family_by_name(
+                    params[:family], :except => [:templates]
+                )
+                next family if family
+
+                OpenNebula::Error.new(
+                    "NodeGroup family #{params[:family]} not found",
+                    OpenNebula::Error::ENO_EXISTS
+                )
             end
 
             # GET /nodegroups/families/:family/:flavour/inputs[?exclude_defaults=true]

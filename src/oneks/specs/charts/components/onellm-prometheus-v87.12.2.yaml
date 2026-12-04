@@ -1,0 +1,51 @@
+id: '3943011e-505c-4bfd-be6b-c1d79e1faf5b'
+repo: https://prometheus-community.github.io/helm-charts
+chart: kube-prometheus-stack
+version: v87.12.2
+
+metadata:
+  name: OneLLM Prometheus v87.12.2
+  description: Private persistent Prometheus profile with unrestricted cluster monitor discovery for OneLLM.
+  documentationUrl: https://prometheus.io/docs/introduction/overview/
+
+defaultValuesContent: |-
+  grafana:
+    enabled: false
+  alertmanager:
+    enabled: false
+  prometheus:
+    ingress:
+      enabled: false
+    service:
+      type: ClusterIP
+    prometheusSpec:
+      retention: 15d
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: onellm-longhorn
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 10Gi
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 2Gi
+      serviceMonitorSelectorNilUsesHelmValues: false
+      serviceMonitorSelector: {}
+      serviceMonitorNamespaceSelector: {}
+      podMonitorSelectorNilUsesHelmValues: false
+      podMonitorSelector: {}
+      podMonitorNamespaceSelector: {}
+
+installDefaults:
+  releaseName: onellm-prometheus
+  targetNamespace: monitoring
+  createNamespace: true
+
+dependencies: []

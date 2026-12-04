@@ -1,0 +1,172 @@
+---
+# This file describes the information and actions available in the VM tab
+
+# Resource
+
+resource_name: "VM"
+
+# Actions - Which buttons are visible to operate over the resources
+
+actions:
+  backup: true  
+  chgrp: false
+  chown: false
+  create_app_dialog: true # reference to create_dialog in marketplace-app-tab.yaml
+  create_dialog: true
+  deploy: false
+  edit_labels: false
+  hold: true
+  live-migrate: true
+  lock: true
+  migrate: true
+  poweroff-hard: true
+  poweroff: true
+  rdp: true
+  reboot-hard: true
+  reboot: true
+  recover: true
+  release: true
+  resched: true
+  restore: false
+  resume: true
+  save_as_template: false
+  ssh: true
+  stop: true
+  suspend: true
+  terminate-hard: true
+  terminate: true
+  undeploy-hard: true
+  undeploy: true
+  unlock: true
+  unresched: true
+  update-user-template: true
+  vnc: true
+  spice: true
+
+# Filters - List of criteria to filter the resources
+
+filters:
+  state: true
+  owner: true
+  group: true
+  type: true
+  locked: true
+  ips: true
+  hostname: true
+  cluster: true
+
+
+# Info Tabs - Which info tabs are used to show extended information
+
+info-tabs:
+
+  info:
+    enabled: true
+    information_panel:
+      enabled: true
+      actions:
+        rename: true
+    permissions_panel:
+      enabled: true
+      actions:
+        chmod: false
+    ownership_panel:
+      enabled: true
+      actions:
+        chown: false
+        chgrp: false
+    capacity_panel:
+      enabled: true
+      actions:
+        resize: true
+    lxc_panel:
+      enabled: true
+      actions:
+        copy: true
+        add: false
+        edit: false
+        delete: false
+    monitoring_panel:
+      enabled: true
+      actions:
+        copy: true
+    attributes_panel:
+      enabled: true
+      actions:
+        copy: true
+        add: true
+        edit: false
+        delete: false
+
+  vm_group:
+    enabled: true
+    actions:
+      vmgroup-add: true
+      vmgroup-del: true
+
+  storage:
+    enabled: true
+    actions:
+      disk-attach-image: true
+      disk-attach-volatile: true
+      disk-detach: true
+      disk-snapshot-create: true
+      disk-snapshot-delete: true
+      disk-snapshot-rename: true
+      disk-snapshot-revert: true
+      disk-resize: true
+      disk-saveas: true
+
+  network:
+    enabled: true
+    actions:
+      nic-attach: true
+      nic-attach-alias: true
+      nic-detach: true
+      nic-update: true
+      sg-attach: true
+      sg-detach: true
+      
+  pci:
+    enabled: true
+    actions:
+      pci-attach: true
+      pci-detach: true      
+
+  snapshot:
+    enabled: true
+    actions:
+      snapshot-create: true
+      snapshot-revert: true
+      snapshot-delete: true
+
+  backup:
+    enabled: true
+    actions:
+      backup-cancel: true
+
+  history:
+    enabled: true
+
+  sched_actions:
+    enabled: true
+    actions:
+      sched-add: true
+      sched-update: true
+      sched-delete: true
+      charter_create: true
+
+  configuration:
+    enabled: true
+    actions:
+      update_configuration: true
+
+  template:
+    enabled: true
+
+  exec:
+    enabled: true
+    actions:
+      exec: true
+      exec-retry: true
+      exec-cancel: true

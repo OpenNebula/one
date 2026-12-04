@@ -1,0 +1,61 @@
+---
+
+:ID:
+  :desc: ONE identifier for the OneLLM Model
+  :size: 6
+  :adjust: true
+
+:NAME:
+  :desc: Name of the OneLLM Model
+  :size: 20
+  :adjust: true
+  :left: true
+
+:OWNER:
+  :desc: Owner of the OneLLM Model
+  :size: 15
+  :adjust: true
+  :left: true
+
+:GROUP:
+  :desc: Group of the OneLLM Model
+  :size: 15
+  :adjust: true
+  :left: true
+
+:SIZE:
+  :desc: Size of the OneLLM Model
+  :size: 10
+  :adjust: true
+
+:SOURCE:
+  :desc: Source of the OneLLM Model
+  :size: 20
+  :adjust: true
+  :left: true
+
+:REPOSITORY:
+  :desc: Reference of the OneLLM Model
+  :size: 20
+  :adjust: true
+  :left: true
+
+:REVISION:
+  :desc: Revision of the OneLLM Model
+  :size: 20
+  :adjust: true
+  :left: true
+
+:REGTIME:
+  :desc: Registration time of the OneLLM Model
+  :size: 15
+
+:default:
+- :ID
+- :OWNER
+- :GROUP
+- :NAME
+- :REPOSITORY
+- :SOURCE
+- :SIZE
+- :REGTIME

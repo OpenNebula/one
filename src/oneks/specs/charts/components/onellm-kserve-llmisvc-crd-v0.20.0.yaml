@@ -1,0 +1,17 @@
+id: '128274d9-6c75-407d-89b6-fbb1a8d47a93'
+chart: oci://ghcr.io/kserve/charts/kserve-llmisvc-crd
+version: v0.20.0
+
+metadata:
+  name: OneLLM KServe LLMInferenceService CRDs v0.20.0
+  description: Private OneLLM KServe LLMInferenceService and Gateway API Inference Extension CRD dependency.
+
+defaultValuesContent: |-
+  {}
+
+installDefaults:
+  releaseName: onellm-kserve-llmisvc-crd
+  targetNamespace: kserve
+  createNamespace: true
+
+dependencies: []

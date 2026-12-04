@@ -61,9 +61,9 @@ export function CreateOneKsCluster() {
         }
       )
 
-      enqueueSuccess(T.SuccessClusterCreated, newClusterId)
+      enqueueSuccess(T.SuccessK8sClusterCreated, newClusterId)
     } catch (error) {
-      enqueueError(T.ErrorClusterOperation)
+      enqueueError(T.ErrorK8sClusterOperation)
     }
   }
 

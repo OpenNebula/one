@@ -1,0 +1,39 @@
+id: 'e0889858-6b05-5e52-9480-69580effb1fb'
+chart: oci://registry-1.docker.io/cloudpirates/postgres
+version: 0.22.0
+
+metadata:
+  name: LiteLLM PostgreSQL
+  description: Persistent PostgreSQL database for the LiteLLM application.
+
+defaultValuesContent: |-
+  fullnameOverride: litellm-postgresql
+  replicaCount: 1
+  auth:
+    username: litellm
+    database: litellm
+  persistence:
+    storageClass: longhorn
+    size: 10Gi
+    accessModes:
+      - ReadWriteOnce
+  persistentVolumeClaimRetentionPolicy:
+    enabled: true
+    whenDeleted: Delete
+    whenScaled: Retain
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+installDefaults:
+  releaseName: litellm-postgresql
+  targetNamespace: litellm-postgresql
+  createNamespace: true
+
+postInstall:
+  - name: Wait for PostgreSQL readiness
+    shell: k -n ${targetNamespace} rollout status statefulset/litellm-postgresql --timeout=600s
+
+dependencies:
+  - chartId: e3a6dcfe-abca-406a-a73b-d173b75b143a

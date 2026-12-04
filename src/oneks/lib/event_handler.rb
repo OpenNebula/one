@@ -56,7 +56,9 @@ module OneKS
 
         # Adds an allocated VM to its locked workflow owner.
         def add_vm(group, event:, **_opts)
-            validate_vm_event!(group, event)
+            rc = validate_vm_event!(group, event)
+            return rc if OpenNebula.is_error?(rc)
+
             return ODS::EventResult.ignore(:registered) \
                 if group.vm_registered?(event[:vm_id])
 
@@ -73,7 +75,9 @@ module OneKS
 
         # Applies an OpenNebula state change to a locked group.
         def update_vm_state(group, event:, **_opts)
-            validate_vm_event!(group, event)
+            rc = validate_vm_event!(group, event)
+            return rc if OpenNebula.is_error?(rc)
+
             event_type = vm_event_type(event[:state], event[:lcm])
 
             return apply_vm_done(group, event) if event_type == :done
@@ -177,16 +181,20 @@ module OneKS
                 event[key].is_a?(Integer) && event[key] >= 0
             end
 
-            raise ArgumentError,
-                  'Invalid VM event: cluster_id, group_id and vm_id must be integers' \
-                unless valid
+            return OpenNebula::Error.new(
+                'Invalid VM event: cluster_id, group_id and vm_id must be non-negative integers',
+                OpenNebula::Error::ENOTDEFINED
+            ) unless valid
 
-            raise ArgumentError, "Event group #{event[:group_id]} does not match #{group.id}" \
-                unless group.id.to_i == event[:group_id]
+            return OpenNebula::Error.new(
+                "Event group #{event[:group_id]} does not match #{group.id}",
+                OpenNebula::Error::ENOTDEFINED
+            ) unless group.id.to_i == event[:group_id]
 
-            raise ArgumentError,
-                  "Group #{group.id} does not belong to Cluster #{event[:cluster_id]}" \
-                unless group.cluster_id.to_i == event[:cluster_id]
+            return OpenNebula::Error.new(
+                "Group #{group.id} does not belong to Cluster #{event[:cluster_id]}",
+                OpenNebula::Error::ENOTDEFINED
+            ) unless group.cluster_id.to_i == event[:cluster_id]
         end
 
         def apply_vm_failure(group, event)

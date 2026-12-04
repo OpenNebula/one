@@ -1,0 +1,98 @@
+id: '0b27b206-0292-5778-b0ea-86f7c3708a87'
+repo: https://helm.openwebui.com/
+chart: open-webui
+version: 18.5.0
+
+metadata:
+  name: Open WebUI
+  description: Open WebUI with SQLite and persistent Longhorn storage.
+  documentationUrl: https://docs.openwebui.com/
+  about:
+    - description: |-
+        Open WebUI provides a web interface for OneLLM model endpoints.
+
+defaultValuesContent: |-
+  fullnameOverride: "${resourceNamePrefix}"
+  workload:
+    kind: Deployment
+  replicaCount: 1
+  strategy:
+    type: Recreate
+  image:
+    repository: ghcr.io/open-webui/open-webui
+    tag: v0.13.5
+    pullPolicy: IfNotPresent
+  ollama:
+    enabled: false
+  pipelines:
+    enabled: false
+  tika:
+    enabled: false
+  terminals:
+    enabled: false
+  websocket:
+    enabled: true
+    manager: ''
+    redis:
+      enabled: false
+  persistence:
+    enabled: true
+    provider: local
+    storageClass: longhorn
+    size: 5Gi
+    accessModes:
+      - ReadWriteOnce
+  service:
+    type: LoadBalancer
+    port: 80
+  ingress:
+    enabled: false
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 4Gi
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 90
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+  extraEnvVars:
+    - name: WEBUI_SECRET_KEY_FILE
+      value: /app/backend/data/.webui_secret_key
+    - name: WEBUI_SECRET_KEY_LENGTH
+      value: '32'
+    - name: WEBUI_AUTH
+      value: 'True'
+    - name: UVICORN_WORKERS
+      value: '1'
+    - name: ENABLE_DB_MIGRATIONS
+      value: 'True'
+installDefaults:
+  releaseName: openwebui
+  targetNamespace: openwebui
+  createNamespace: true
+
+postInstall:
+  - name: Wait for Open WebUI readiness
+    shell: k -n ${targetNamespace} rollout status deployment/${resourceNamePrefix} --timeout=900s
+
+dependencies:
+  - chartId: e3a6dcfe-abca-406a-a73b-d173b75b143a

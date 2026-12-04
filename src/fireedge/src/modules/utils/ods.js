@@ -30,7 +30,38 @@ import {
   ODS_USER_INPUT_TYPES,
   ODSUserInput,
 } from '@ConstantsModule'
-import { Field, arrayToOptions } from '@modules/utils/schema'
+import {
+  Field,
+  applyInputSelector,
+  arrayToOptions,
+} from '@modules/utils/schema'
+import { sentenceCase } from '@modules/utils/string'
+import {
+  formatDateByPattern,
+  timeFromMilliseconds,
+} from '@modules/utils/modeling'
+
+/**
+ * Formats a persisted ODS error with its timestamp in year-month-day order.
+ *
+ * @param {object} error - Persisted error with message and epoch-seconds timestamp
+ * @returns {string} Error message prefixed with its date and time, when available
+ */
+export const formatOdsError = (error) => {
+  if (!error?.message) return ''
+
+  const timestamp = Number(error.timestamp)
+  const time =
+    Number.isFinite(timestamp) && timestamp > 0
+      ? formatDateByPattern(
+          timeFromMilliseconds(timestamp),
+          'yyyy-MM-dd HH:mm:ss',
+          ''
+        )
+      : ''
+
+  return time ? `[${time}] ${error.message}` : String(error.message)
+}
 
 /**
  * Groups the user inputs in a tab using the fireedge configuration from the driver configuration.
@@ -218,7 +249,7 @@ const odsUserInputValidation = (type, odsUserInput) => {
     const option = odsUserInput.default
     yupValidator = yupValidator.default(() => option)
     defaultValue = odsUserInput.default
-  } else if (odsUserInput.default) {
+  } else if (odsUserInput.default != null) {
     yupValidator = yupValidator.default(() => odsUserInput.default)
     defaultValue = odsUserInput.default
   }
@@ -241,7 +272,10 @@ export const schemaOdsUserInputField = (odsUserInput = {}) => {
   const { validation, inputType, defaultValue, disable } =
     odsUserInputValidation(type, odsUserInput)
 
-  const odsUserInputLabel = T[odsUserInput.name] ?? odsUserInput.name
+  const odsUserInputLabel =
+    odsUserInput.label ??
+    T[odsUserInput.name] ??
+    sentenceCase(odsUserInput.name)
   const config = {
     name: odsUserInput.name,
     label: odsUserInputLabel,
@@ -391,7 +425,7 @@ export const schemaOdsUserInputField = (odsUserInput = {}) => {
     }
   }
 
-  if (defaultValue) {
+  if (defaultValue !== undefined) {
     config.defaultValue = defaultValue
   }
 
@@ -403,5 +437,5 @@ export const schemaOdsUserInputField = (odsUserInput = {}) => {
     }
   }
 
-  return config
+  return applyInputSelector(config, odsUserInput.selector)
 }

@@ -346,11 +346,13 @@ class OneKSGroupHelper < ODSHelper
     def ask_group_body(client)
         # Inputs processed in prompt order
         name   = ask_required_value('Nodegroup name')
-        family = resolve_family(client, :get_nodegroup_family, DEFAULT_FAMILY)
+        family = select_family(client, :list_nodegroup_families, DEFAULT_FAMILY, 'Nodegroup')
         return family if is_error?(family)
 
-        flavour         = resolve_flavour(family, 'Nodegroup')
-        user_inputs     = resolve_inputs(
+        flavour = resolve_flavour(family, 'Nodegroup')
+        return flavour if is_error?(flavour)
+
+        user_inputs = resolve_inputs(
             client, :get_nodegroup_inputs, family[:family], flavour[:name]
         )
         return user_inputs if is_error?(user_inputs)

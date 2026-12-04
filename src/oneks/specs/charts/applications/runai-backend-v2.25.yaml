@@ -23,23 +23,28 @@ metadata:
 
 userInputs:
   - name: domain
+    label: Run:ai Domain
     description: Fully qualified domain name used to access the Run:ai control plane.
     type: string
     mandatory: true
   - name: adminUsername
+    label: Administrator Username
     description: Username for the initial Run:ai administrator account.
     type: string
     mandatory: true
   - name: registryEmail
+    label: NVIDIA Registry Email
     description: Email address stored in the NVIDIA registry pull secret.
     type: string
     mandatory: true
   - name: adminPassword
+    label: Administrator Password
     description: Password for the initial Run:ai administrator account.
     type: string
     mandatory: true
     sensitive: true
   - name: ngcApiKey
+    label: NVIDIA NGC API Key
     description: NVIDIA NGC API key used to pull Run:ai images and charts.
     type: string
     mandatory: true

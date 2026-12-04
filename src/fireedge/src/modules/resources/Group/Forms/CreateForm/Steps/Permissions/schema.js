@@ -91,8 +91,9 @@ const VIEW_CLUSTER = {
 
 const VIEW_DOCUMENT = {
   name: 'view.DOCUMENT',
-  label: T.Services,
+  label: T.PlatformResources,
   type: INPUT_TYPES.CHECKBOX,
+  tooltip: T.PlatformResourcesTooltip,
   validation: boolean().default(() => false),
   grid: { md: 12 },
 }
@@ -266,8 +267,9 @@ const CREATE_CLUSTER = {
 
 const CREATE_DOCUMENT = {
   name: 'create.DOCUMENT',
-  label: T.Services,
+  label: T.PlatformResources,
   type: INPUT_TYPES.CHECKBOX,
+  tooltip: T.PlatformResourcesTooltip,
   validation: boolean().default(() => true),
   grid: { md: 12 },
 }

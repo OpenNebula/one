@@ -31,6 +31,7 @@ import {
   INPUT_TYPES,
   RESTRICTED_ATTRIBUTES_TYPE,
   T,
+  UNITS,
   USER_INPUT_TYPES,
   UserInputObject,
   // eslint-disable-next-line no-unused-vars
@@ -208,6 +209,31 @@ export const OPTION_SORTERS = {
   unsort: () => null,
 }
 
+const INPUT_SELECTORS = {
+  integer: {
+    dataType: 'number',
+    type: INPUT_TYPES.TEXT,
+    htmlType: 'number',
+    fieldProps: { inputProps: { step: 1 } },
+    validation: (schema) => schema.integer(),
+  },
+  float: {
+    dataType: 'number',
+    type: INPUT_TYPES.TEXT,
+    htmlType: 'number',
+    fieldProps: { inputProps: { step: 'any' } },
+  },
+  size: {
+    dataType: 'number',
+    type: INPUT_TYPES.UNITS,
+    fieldProps: {
+      defaultUnit: UNITS.GB,
+      inputProps: { min: 0, max: undefined, step: 'any' },
+    },
+    validation: (schema) => schema.integer(),
+  },
+}
+
 const SEMICOLON_CHAR = ';'
 
 const requiredSchema = (mandatory, schema) =>
@@ -241,6 +267,53 @@ const parseUserInputValue = (value) => {
 // ----------------------------------------------------------
 // Function (to export)
 // ----------------------------------------------------------
+
+/**
+ * Applies a compatible input selector while preserving field constraints.
+ *
+ * @param {Field} field - Form field
+ * @param {object} [selector] - Optional selector definition
+ * @param {string} [selector.type] - Selector type
+ * @param {object} [selector.props] - Input component properties merged into fieldProps
+ * @returns {Field} Field with the selector, or unchanged when unknown or incompatible
+ */
+export const applyInputSelector = (field, selector) => {
+  const { dataType, ...config } = INPUT_SELECTORS[selector?.type] ?? {}
+  if (
+    !dataType ||
+    field.validation?.type !== dataType ||
+    field.type === INPUT_TYPES.AUTOCOMPLETE ||
+    field.optionsOnly
+  ) {
+    return field
+  }
+
+  const props = selector.props ?? {}
+  const InputProps = {
+    ...field.fieldProps?.InputProps,
+    ...config.fieldProps?.InputProps,
+    ...props.InputProps,
+  }
+
+  return {
+    ...field,
+    ...config,
+    validation: config.validation?.(field.validation) ?? field.validation,
+    fieldProps: {
+      ...field.fieldProps,
+      ...config.fieldProps,
+      ...props,
+      inputProps: {
+        ...field.inputProps,
+        ...field.fieldProps?.inputProps,
+        ...config.fieldProps?.inputProps,
+        ...props.inputProps,
+      },
+      ...(Object.keys(InputProps).length > 0 && { InputProps }),
+      ...(field.fieldProps?.disabled && { disabled: true }),
+    },
+  }
+}
 
 /**
  * Get field properties to represent an user input defined by OpenNebula.

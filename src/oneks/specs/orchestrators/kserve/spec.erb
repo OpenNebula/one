@@ -1,0 +1,76 @@
+---
+apiVersion: serving.kserve.io/v1alpha1
+kind: LocalModelNamespaceCache
+metadata:
+  name: <%= cache_name.to_json %>
+  namespace: onellm-system
+  labels:
+    app.kubernetes.io/managed-by: onellm
+spec:
+  sourceModelUri: <%= model_uri.to_json %>
+  modelSize: <%= model_size.to_json %>
+  nodeGroups:
+    - onellm-local-model-workers
+  serviceAccountName: <%= cache_name.to_json %>
+---
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: <%= name.to_json %>
+  namespace: onellm-system
+  finalizers:
+    - oneks.opennebula.io/model-deployment-monitor
+  labels:
+    oneks.opennebula.io/model-deployment-id: <%= deployment_id.to_json %>
+  annotations:
+    serving.kserve.io/nodegroup: onellm-local-model-workers
+spec:
+  model:
+    uri: <%= model_uri.to_json %>
+    name: <%= name.to_json %>
+  replicas: <%= replicas.to_json %>
+  router:
+    gateway:
+      refs:
+        - name: onellm-gateway
+          namespace: onellm-system
+    route:
+      http: {}
+  template:
+<% if gpu.to_i > 0 -%>
+    runtimeClassName: nvidia
+<% end -%>
+    nodeSelector:
+      kserve/localmodel: worker
+    containers:
+      - name: main
+        image: <%= runtime.fetch(:image).to_json %>
+        command: <%= runtime.fetch(:command).to_json %>
+        args: <%= runtime.fetch(:args).to_json %>
+        securityContext:
+<% if gpu.to_i > 0 -%>
+          runAsUser: 2000
+          runAsGroup: 0
+<% else -%>
+          runAsNonRoot: false
+<% end -%>
+<% unless runtime.fetch(:env).empty? -%>
+        env:
+<% runtime.fetch(:env).each do |key, value| -%>
+          - name: <%= key.to_json %>
+            value: <%= value.to_json %>
+<% end -%>
+<% end -%>
+        resources:
+          requests:
+            cpu: <%= cpu.to_json %>
+            memory: <%= memory.to_json %>
+<% if gpu.to_i > 0 -%>
+            nvidia.com/gpu: <%= gpu.to_json %>
+<% end -%>
+          limits:
+            cpu: <%= cpu.to_json %>
+            memory: <%= memory.to_json %>
+<% if gpu.to_i > 0 -%>
+            nvidia.com/gpu: <%= gpu.to_json %>
+<% end -%>

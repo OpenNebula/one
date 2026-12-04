@@ -197,8 +197,11 @@ module OneKS
                 schema = ChartSchema.new.call(attributes)
 
                 return OpenNebula::Error.new(
-                    "Invalid chart '#{path}' schema: #{schema.errors.to_h}",
-                    OpenNebula::Error::EACTION
+                    {
+                        'message' => "Invalid chart '#{path}' schema",
+                        'context' => schema.errors.to_h
+                    },
+                    OpenNebula::Error::ENOTDEFINED
                 ) if schema.failure?
 
                 values = attributes.fetch('defaultValuesContent', '')
@@ -254,9 +257,11 @@ module OneKS
                     validation = schema.call(input)
 
                     return OpenNebula::Error.new(
-                        "Invalid chart '#{path}' user input #{input['name']}: " \
-                        "#{validation.errors.to_h}",
-                        OpenNebula::Error::EACTION
+                        {
+                            'message' => "Invalid chart '#{path}' user input #{input['name']}",
+                            'context' => validation.errors.to_h
+                        },
+                        OpenNebula::Error::ENOTDEFINED
                     ) unless validation.success?
 
                     name = input['name']
@@ -545,10 +550,7 @@ module OneKS
         # @return [Hash, OpenNebula::Error] Validated values or validation error
         def user_input_values(values)
             return OpenNebula::Error.new(
-                {
-                    'message' => 'Error validating chart user inputs',
-                    'context' => 'user_input_values must be an object'
-                },
+                'Error validating chart user inputs: user_input_values must be an object',
                 OpenNebula::Error::ENOTDEFINED
             ) unless values.is_a?(Hash)
 

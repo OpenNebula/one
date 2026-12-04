@@ -28,8 +28,10 @@ module OneKS
             ODS_CLASS = OneKS::Cluster
             ODS_POOL  = OneKS::ClusterDocumentPool
 
-            # GET /clusters
-            list :raw => true
+            # GET /clusters[?onellm=true]
+            list :raw => true do |cluster|
+                params['onellm'] != 'true' || cluster.onellm_ready?
+            end
 
             # GET /clusters/:id[?expand=true]
             show :raw => true, :params_schema => ShowParamsSchema do |cluster, args|
@@ -138,7 +140,8 @@ module OneKS
 
             # POST /clusters/deployment/validate
             post 'validate', :schema => DeploymentSchema do |deployment|
-                rc = ClusterDeployment.validate(@client, deployment)
+                family = deployment.delete(:family)
+                rc     = ClusterDeployment.validate(@client, deployment, family)
                 next rc if OpenNebula.is_error?(rc)
 
                 { :valid => true }
@@ -153,11 +156,12 @@ module OneKS
                     ODS::ResponseHelper::OPERATION_EC
                 ) unless OneKS::ClusterReadiness.enabled?
 
-                rc = ClusterDeployment.validate(@client, deployment)
+                family = deployment.delete(:family)
+                rc     = ClusterDeployment.validate(@client, deployment, family)
                 next rc if OpenNebula.is_error?(rc)
 
                 stream_events(:event_name => 'check_cluster', :heartbeat_interval => 15) do |events|
-                    OneKS::ClusterReadiness.run(@client, deployment, :stream => events)
+                    OneKS::ClusterReadiness.run(@client, deployment, family, :stream => events)
                 end
             end
 

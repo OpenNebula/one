@@ -76,12 +76,13 @@ module OneKS
                 :name                   => conf[:name],
                 :description            => conf[:description],
                 :family                 => name,
+                :image                  => conf[:image],
                 :supported_k8s_versions => Array(conf[:supported_k8s_versions]),
                 :user_inputs            => Array(conf[:user_inputs]),
                 :flavours               => build_flavours(conf[:flavours]),
                 :templates              => load_family_templates(families_dir, name),
                 :dependencies           => build_dependencies(conf[:dependencies])
-            }
+            }.compact
         rescue StandardError => e
             OpenNebula::Error.new(
                 "Error reading family '#{name}': #{e.message}",
@@ -208,6 +209,16 @@ module OneKS
             missing << :user_inputs unless data[:user_inputs].is_a?(Array)
             missing << :flavours    if data.key?(:flavours) && !data[:flavours].is_a?(Hash)
             missing << :supported_k8s_versions unless data[:supported_k8s_versions]
+
+            if data.key?(:image)
+                image = data[:image]
+                missing << :image unless image.is_a?(Hash)
+                if image.is_a?(Hash)
+                    family       = image[:family]
+                    valid_family = family.is_a?(String) && !family.strip.empty?
+                    missing << :'image.family' unless valid_family
+                end
+            end
 
             return if missing.empty?
 

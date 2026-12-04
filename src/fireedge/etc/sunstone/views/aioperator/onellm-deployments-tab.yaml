@@ -1,0 +1,35 @@
+---
+resource_name: "DEPLOYMENTS"
+actions:
+  create_dialog: true
+  edit_labels: false
+  update_dialog: true
+  recover: true
+  delete: true
+filters:
+  id: true
+  name: true
+  state: true
+  model_id: true
+  cluster_id: true
+  engine: true
+  orchestrator: true
+  replicas: true
+  owner: true
+  group: true
+  created: true
+  labels: true
+info-tabs:
+  info:
+    enabled: true
+    information_panel:
+      enabled: true
+    permissions_panel:
+      enabled: true
+      actions:
+        chmod: true
+    ownership_panel:
+      enabled: true
+      actions:
+        chown: true
+        chgrp: true

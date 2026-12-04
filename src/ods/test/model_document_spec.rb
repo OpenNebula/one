@@ -20,10 +20,22 @@ RSpec.describe ODS::Document do
         klass.const_set(:TEMPLATE_TAG, 'BODY')
         klass.const_set(
             :DOCUMENT_ATTRS,
-            [:name, :settings, :items, :user_inputs, :user_inputs_values].freeze
+            [
+                :name,
+                :settings,
+                :api_token,
+                :credentials,
+                :items,
+                :user_inputs,
+                :user_inputs_values
+            ].freeze
         )
         klass.const_set(:UPDATE_ATTRS, [:name, :settings, :user_inputs_values].freeze)
         klass.const_set(:ATTRIBUTE_CLASSES, { :items => attr_class }.freeze)
+        klass.const_set(
+            :SENSITIVE_ATTRS,
+            [:api_token, [:credentials, :token]]
+        )
         klass.const_set(:RESOURCE_NAME, 'widget')
         klass
     end
@@ -32,6 +44,8 @@ RSpec.describe ODS::Document do
         document_class.allocate.tap do |item|
             item.instance_variable_set(:@body, {
                                            'name' => 'old', 'settings' => { 'one' => 1 },
+                'api_token' => 'top-level-secret',
+                'credentials' => { 'token' => 'document-secret', 'user' => 'demo' },
                 'items' => [{ 'id' => 1 }],
                 'user_inputs' => [
                     { 'name' => 'password', 'type' => 'string', 'sensitive' => true },
@@ -134,7 +148,7 @@ RSpec.describe ODS::Document do
         expect(document.update(:name => 'new').message).to eq('rename failed')
     end
 
-    it 'redacts sensitive values without mutating the stored body' do
+    it 'redacts declared and user input sensitive values without mutating the body' do
         document.info(:raw => true)
 
         public_body = document.to_h.dig('DOCUMENT', 'TEMPLATE', 'BODY')
@@ -145,8 +159,15 @@ RSpec.describe ODS::Document do
         expect(public_body.dig(:user_inputs_values, :password))
             .to eq(ODS::Document::REDACTED_MARK)
         expect(public_body.dig(:user_inputs_values, :public)).to eq('visible')
+        expect(public_body[:api_token]).to eq(ODS::Document::REDACTED_MARK)
+        expect(public_body.dig(:credentials, :token)).to eq(ODS::Document::REDACTED_MARK)
+        expect(public_body.dig(:credentials, :user)).to eq('demo')
         expect(private_body.dig(:user_inputs_values, :password)).to eq('secret')
+        expect(private_body[:api_token]).to eq('top-level-secret')
+        expect(private_body.dig(:credentials, :token)).to eq('document-secret')
         expect(document.user_inputs_values[:password]).to eq('secret')
+        expect(document.api_token).to eq('top-level-secret')
+        expect(document.credentials[:token]).to eq('document-secret')
     end
 
     it 'returns a plain representation of declared accessors' do

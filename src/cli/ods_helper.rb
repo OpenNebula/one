@@ -257,14 +257,18 @@ class ODSHelper < OpenNebulaHelper::OneHelper
         answers
     end
 
-    # Read and parse JSON input from a file or STDIN.
+    # Read and parse input from a file or STDIN in the selected format.
     #
     # If a file path is provided, the content is read from that file.
     # Otherwise, STDIN is used. If no input is available, nil is returned.
     #
-    # @param file [String, nil] path to the JSON input file
+    # @param file [String, nil] path to the input file
+    # @param format [Symbol] :json or :yaml (a single YAML or JSON object)
     # @return [Hash, Array, nil]
-    def self.read_json_input(file = nil)
+    def self.read_input(file = nil, format: :json)
+        raise ArgumentError, "Unsupported input format: #{format}" \
+            unless [:json, :yaml].include?(format)
+
         content = nil
 
         if file
@@ -279,23 +283,56 @@ class ODSHelper < OpenNebulaHelper::OneHelper
             content = stdin unless stdin.empty?
         end
 
-        return if content.nil? || content.strip.empty?
+        return if content.nil?
 
-        JSON.parse(content, :symbolize_names => true)
+        case format
+        when :json
+            return if content.strip.empty?
+
+            JSON.parse(content, :symbolize_names => true)
+        when :yaml
+            raise ArgumentError, 'Input must contain one YAML object' \
+                unless YAML.parse_stream(content).children.size == 1
+
+            body = YAML.safe_load(content, :symbolize_names => true)
+            raise ArgumentError, 'Input must contain a YAML object' unless body.is_a?(Hash)
+
+            body
+        end
+    rescue Psych::Exception
+        STDERR.puts 'Input must contain valid YAML content'
+        exit(-1)
     rescue JSON::ParserError => e
-        STDERR.puts "Invalid JSON - #{e.message}"
+        STDERR.puts "Invalid JSON content - #{e.message}"
         exit(-1)
     end
 
-    # Open the editor with JSON content and return the edited file path.
+    # Read JSON input using the shared input reader.
+    # @param file [String, nil] path to the input file
+    # @return [Hash, Array, nil]
+    def self.read_json_input(file = nil)
+        read_input(file, :format => :json)
+    end
+
+    # Open the editor with content in the selected format and return its file path.
     # @param prefix  [String]
     # @param content [Object]
+    # @param format  [Symbol] :json or :yaml
     # @return [String, nil]
-    def self.open_json_editor(prefix, content)
+    def self.open_editor(prefix, content, format: :json)
+        text = case format
+               when :json
+                   JSON.pretty_generate(content)
+               when :yaml
+                   YAML.dump(JSON.parse(JSON.generate(content)))
+               else
+                   raise ArgumentError, "Unsupported editor format: #{format}"
+               end
+
         tmp  = Tempfile.new(prefix)
         path = tmp.path
 
-        tmp.write(JSON.pretty_generate(content))
+        tmp.write(text)
         tmp.flush
 
         editor_path = ENV['EDITOR'] || OpenNebulaHelper::EDITOR_PATH
@@ -309,6 +346,14 @@ class ODSHelper < OpenNebulaHelper::OneHelper
         tmp.close
 
         path
+    end
+
+    # Open the shared editor in JSON format.
+    # @param prefix  [String]
+    # @param content [Object]
+    # @return [String, nil]
+    def self.open_json_editor(prefix, content)
+        open_editor(prefix, content, :format => :json)
     end
 
     def self.update_from_editor(client, resource_id, get_method)
@@ -387,6 +432,7 @@ class ODSHelper < OpenNebulaHelper::OneHelper
                 raise ArgumentError
             end
 
+            raise ArgumentError if match&.dig(:type) == 'integer' && !answer.is_a?(Integer)
             raise ArgumentError if min && answer < min
             raise ArgumentError if max && answer > max
 
@@ -394,6 +440,20 @@ class ODSHelper < OpenNebulaHelper::OneHelper
         rescue StandardError
             puts '    Invalid number, please try again.'
             retry
+        end
+    end
+
+    # Prompt for yes/no confirmation
+    def ask_confirmation(question, default = false)
+        loop do
+            print "#{question} [#{default ? 'Y/n' : 'y/N'}] "
+            raw = STDIN.readline.strip.downcase
+
+            return default if raw.empty?
+            return true if ['y', 'yes'].include?(raw)
+            return false if ['n', 'no'].include?(raw)
+
+            puts '    Please answer yes or no.'
         end
     end
 
@@ -516,6 +576,8 @@ class ODSHelper < OpenNebulaHelper::OneHelper
         when 'number'
             number = Integer(raw, :exception => false) || Float(raw, :exception => false)
             raise ArgumentError, 'Input must be a number.' unless number
+            raise ArgumentError, 'Input must be an integer.' \
+                if match&.dig(:type) == 'integer' && !number.is_a?(Integer)
 
             min = match&.dig(:values, :min)
             max = match&.dig(:values, :max)

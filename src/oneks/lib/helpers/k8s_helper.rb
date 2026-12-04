@@ -126,6 +126,32 @@ module OneKS
                 )
             end
 
+            # Requests foreground deletion without waiting for finalizers or dependants.
+            # Target contains resource references and optional namespace/label/field selectors.
+            def delete_resources(client, leader, target)
+                return OpenNebula::Error.new(
+                    'Invalid Kubernetes resource deletion arguments', OpenNebula::Error::EACTION
+                ) if leader.nil? || !target.is_a?(Hash) || Array(target[:resources]).empty?
+
+                command = [KUBECTL_PATH, '--kubeconfig', KUBECONFIG_PATH,
+                           'delete', *target.fetch(:resources),
+                           '--ignore-not-found=true', '--wait=false', '--cascade=foreground']
+                command += ['--namespace', target[:namespace]] if target[:namespace]
+                command += ['--selector', target[:selector]] if target[:selector]
+                command += ['--field-selector', target[:field_selector]] if target[:field_selector]
+
+                rc = OneHelper::VirtualMachine.exec(
+                    client, leader, Shellwords.join(command), :timeout => K8S_TIMEOUT
+                )
+                return rc if OpenNebula.is_error?(rc)
+
+                true
+            rescue StandardError => e
+                OpenNebula::Error.new(
+                    "Error deleting Kubernetes resources: #{e.message}", OpenNebula::Error::EACTION
+                )
+            end
+
             # Scale Kubernetes node group on the VM
             # @param client [OpenNebula::Client] OpenNebula client
             # @param leader [Integer] VM ID of the cluster leader
@@ -151,11 +177,15 @@ module OneKS
             end
 
             # Sends one complete application plan through a single VM Exec
-            def apply_application(cluster, chart:, installation:)
+            def apply_application(cluster, chart:, installation:, skip_releases: [])
                 leader = cluster.leader
                 return leader if OpenNebula.is_error?(leader)
 
-                plan = ApplicationPlan.compile(:chart => chart, :installation => installation)
+                plan = ApplicationPlan.compile(
+                    :chart => chart,
+                    :installation => installation,
+                    :skip_releases => skip_releases
+                )
                 return plan if OpenNebula.is_error?(plan)
 
                 launch_application_script(cluster.client, leader, plan.fetch(:script))
@@ -167,7 +197,7 @@ module OneKS
             end
 
             # Checks the runtime releases and launches their deletion plan
-            def delete_application(cluster, chart_id:, release_name:)
+            def delete_application(cluster, chart_id:, release_name:, skip_releases: [])
                 leader = cluster.leader
                 return leader if OpenNebula.is_error?(leader)
 
@@ -175,7 +205,8 @@ module OneKS
                 script      = ApplicationPlan.delete_script(
                     :release_name => release_name,
                     :chart_id => chart_id,
-                    :target_namespace => application.target_namespace
+                    :target_namespace => application.target_namespace,
+                    :skip_releases => skip_releases
                 )
                 return script if OpenNebula.is_error?(script)
 
@@ -292,17 +323,36 @@ module OneKS
                 !rc[:stdout].to_s.empty?
             end
 
-            # Retry only submissions rejected because the leader is still running
-            # an earlier asynchronous application plan. The guest command has not
-            # started in this case, so retrying cannot execute it twice.
+            def control_plane_busy_error
+                OpenNebula::Error.new(
+                    'The Kubernetes control plane is busy running another command. ' \
+                    'Try again once it finishes.',
+                    ODS::ResponseHelper::CONFLICT_EC
+                )
+            end
+
+            # Retry busy submissions unless the caller requires immediate rejection.
             def exec(client, leader, command, opts = {})
-                deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + K8S_TIMEOUT
-                busy = "Command failed on VM #{leader}: [one.vm.exec] Could not execute command, " \
-                       'a command is already being executed'
+                retry_busy = opts.fetch(:retry_busy, true)
+                deadline   = Process.clock_gettime(Process::CLOCK_MONOTONIC) + K8S_TIMEOUT
+                prefix     = "Command failed on VM #{leader}: [one.vm.exec] " \
+                             'Could not execute command,'
+                busy       = "#{prefix} a command is already being executed"
+                not_ready  = "#{prefix} VM must be in running"
 
                 loop do
                     rc = OneHelper::VirtualMachine.exec(client, leader, command, opts)
-                    return rc unless OpenNebula.is_error?(rc) && rc.message == busy
+                    return rc unless OpenNebula.is_error?(rc)
+
+                    unless retry_busy
+                        return control_plane_busy_error if rc.message == busy ||
+                            (rc.message == not_ready &&
+                             OneHelper::VirtualMachine.exec_busy?(client, leader) == true)
+
+                        return rc
+                    end
+
+                    return rc unless rc.message == busy
 
                     remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
 

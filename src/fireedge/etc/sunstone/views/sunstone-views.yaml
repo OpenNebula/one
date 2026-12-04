@@ -47,3 +47,7 @@ views:
   user:
     name: groups.view.user.name
     description: groups.view.user.description
+  aioperator:
+    name: groups.view.aioperator.name
+    description: groups.view.aioperator.description
+

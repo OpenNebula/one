@@ -16,6 +16,169 @@
 
 module OneKS
 
+    # Independent ModelDeployment request contracts.
+    module ModelDeploymentController
+
+        # Pagination follows the Cluster log endpoint.
+        class LogsParamsSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            params do
+                required(:id).filled(:integer)
+                optional(:page).filled(:integer, :gteq? => 1)
+                optional(:per_page).filled(:integer, :gteq? => 1)
+                optional(:all).filled(:bool)
+            end
+
+        end
+
+        # Creation body excludes all server-managed fields.
+        class PostModelDeploymentSchema < ModelDeploymentSchema
+
+            json do
+                optional(:manifest).filled(:string)
+            end
+
+            rule(:manifest) do
+                next unless key?
+
+                rc = ModelDeployment.validate_manifest(value)
+                key.failure(rc.message) if OpenNebula.is_error?(rc)
+            end
+
+        end
+
+        # Metadata-only updates; serving configuration remains immutable.
+        class PatchModelDeploymentSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            json do
+                optional(:name).filled(:string)
+                optional(:description).maybe(:string)
+            end
+
+            rule(:name) do
+                next unless key?
+                next if ODS::RequestHelper.rfc1123_name?(value)
+
+                key.failure(ODS::RequestHelper::RFC1123_ERROR)
+            end
+
+            rule do
+                base.failure('at least one metadata attribute must be provided') if values.empty?
+            end
+
+        end
+
+        # Explicit lifecycle recovery decisions; omitted action defaults to retry.
+        class RecoverModelDeploymentSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            params do
+                optional(:action).filled(
+                    :string, :included_in? => ['retry', 'success', 'failure', 'delete-db']
+                )
+            end
+
+        end
+
+        # Engine catalogue path parameters.
+        class EngineInputsParamsSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            params do
+                required(:type).filled(:string, :included_in? => ModelDeployment::Engine::TYPES)
+            end
+
+        end
+
+        # Orchestrator catalogue path parameters.
+        class OrchestratorInputsParamsSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            params do
+                required(:type).filled(
+                    :string, :included_in? => ModelDeployment::Orchestrator::TYPES
+                )
+            end
+
+        end
+
+    end
+
+    # Global Model registry controller
+    module ModelController
+
+        # Path parameters for Model source input definitions.
+        class SourceInputsParamsSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            params do
+                required(:source).filled(:string)
+            end
+
+        end
+
+        # Schema for Model POST requests
+        class PostModelSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            json do
+                required(:name).filled(:string)
+                optional(:description).maybe(:string)
+                optional(:publisher).maybe(:string)
+                required(:source).hash do
+                    required(:type).filled(:string)
+                    required(:reference).filled(:string)
+                    required(:revision).filled(:string)
+                    optional(:credentials).hash do
+                        required(:token).filled(:string)
+                    end
+                end
+            end
+
+            rule(:name) do
+                next if ODS::RequestHelper.rfc1123_name?(value)
+
+                key.failure(ODS::RequestHelper::RFC1123_ERROR)
+            end
+
+        end
+
+        # Schema for Model PATCH requests
+        class PatchModelSchema < Dry::Validation::Contract
+
+            config.validate_keys = true
+
+            json do
+                optional(:name).filled(:string)
+                optional(:description).maybe(:string)
+                optional(:publisher).maybe(:string)
+            end
+
+            rule(:name) do
+                next unless key?
+                next if ODS::RequestHelper.rfc1123_name?(value)
+
+                key.failure(ODS::RequestHelper::RFC1123_ERROR)
+            end
+
+            rule(:name, :description, :publisher) do
+                base.failure('at least one Model attribute must be provided') \
+                    if values.empty?
+            end
+
+        end
+
+    end
+
     # Chart catalogue and Cluster application controllers
     module ApplicationController
 
@@ -180,7 +343,9 @@ module OneKS
         # Schema for Cluster deployment validation/check requests
         class DeploymentSchema < Dry::Validation::Contract
 
-            params(ClusterDeployment::SCHEMA)
+            params(ClusterDeployment::SCHEMA) do
+                optional(:family).filled(:string)
+            end
 
         end
 
@@ -189,7 +354,7 @@ module OneKS
 
             params do
                 optional(:name).filled(:string)
-                optional(:description).filled(:string)
+                optional(:description).maybe(:string)
             end
 
             rule(:name) do

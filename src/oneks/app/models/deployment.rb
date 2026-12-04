@@ -47,7 +47,7 @@ module OneKS
             # OneKS resource is created.
             # @param client [OpenNebula::Client] OpenNebula client
             # @param deployment [Hash] Deployment placement section
-            # @param family [Hash, nil] Control plane family definition
+            # @param family [Hash, String, nil] Control plane family definition or name
             # @return [true, OpenNebula::Error] true if the deployment is valid
             def validate(client, deployment, family = nil)
                 return OpenNebula::Error.new(

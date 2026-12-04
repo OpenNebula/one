@@ -11,7 +11,7 @@ module OneKS
     class ApplicationFake
 
         COMP     = 'APF'
-        INTERVAL = 5
+        INTERVAL = 1
 
         def self.configure(k8s)
             fake = new

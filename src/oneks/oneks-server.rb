@@ -28,7 +28,6 @@ module OneKS
         COMP = 'SRV'
 
         set :monitor_fake_enabled, false
-        set :application_fake_enabled, false
 
         # Builds and starts all the components owned by the OneKS server process
         def self.bootstrap_server
@@ -52,6 +51,7 @@ module OneKS
             # Obtain the lifecycle managers and create the VM state watcher
             cluster_lcm = OneKS::ClusterLCM.instance
             group_lcm   = OneKS::GroupLCM.instance
+            model_lcm   = OneKS::ModelDeploymentLCM.instance
             vm_watchdog = OneKS::VMWatchdog.new(
                 group_lcm, :auth => settings.cloud_auth
             )
@@ -60,22 +60,27 @@ module OneKS
             # them to the LCM and scheduler
             c_pool = OneKS::ClusterDocumentPool.new(:auth => settings.cloud_auth)
             g_pool = OneKS::K8sGroupDocumentPool.new(:auth => settings.cloud_auth)
+            m_pool = OneKS::ModelDeploymentDocumentPool.new(:auth => settings.cloud_auth)
 
             cluster_lcm.configure(c_pool, scheduler)
             group_lcm.configure(g_pool, scheduler)
+            model_lcm.configure(m_pool, scheduler)
 
             scheduler.register(cluster_lcm)
             scheduler.register(group_lcm)
+            scheduler.register(model_lcm)
 
-            # Configure application callbacks before lifecycle workers can submit plans
-            ApplicationFake.configure(K8s) if settings.application_fake_enabled
+            if settings.monitor_fake_enabled
+                ApplicationFake.configure(K8s)
+                ModelDeploymentFake.configure(:auth => settings.cloud_auth)
 
-            # Configure the monitor before indexing existing VMs through the watchdog
-            MonitorFake.configure(
-                vm_watchdog,
-                :cloud_auth => settings.cloud_auth,
-                :endpoint   => "http://127.0.0.1:#{settings.port}/api/v1"
-            ) if settings.monitor_fake_enabled
+                # Configure the monitor before indexing existing VMs through the watchdog
+                MonitorFake.configure(
+                    vm_watchdog,
+                    :cloud_auth => settings.cloud_auth,
+                    :endpoint   => "http://127.0.0.1:#{settings.port}/api/v1"
+                )
+            end
 
             # Subscribe to VM changes before lifecycle workers start processing jobs
             rc = vm_watchdog.start(g_pool)
@@ -84,6 +89,7 @@ module OneKS
             # Recover persisted jobs before starting scheduler worker threads
             cluster_lcm.catch_up
             group_lcm.catch_up
+            model_lcm.catch_up
 
             scheduler.start
 
@@ -127,8 +133,7 @@ module OneKS
             # Replace external Kubernetes operations with local development fakes
             K8s.singleton_class.prepend(OneKS::K8sFake)
             VMWatchdog.prepend(OneKS::VMWatchdogFake)
-
-            set :application_fake_enabled, OneKS::Features.enabled[:monitor]
+            ModelDeployment::Orchestrator::KServe.prepend(OneKS::KServeFake)
 
             # Enable periodic encrypted pod, observation and readiness reports
             set :monitor_fake_enabled, OneKS::Features.enabled[:monitor]

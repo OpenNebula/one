@@ -49,7 +49,7 @@ module OneKS
 
         attr_writer :application_fake
 
-        def apply_application(cluster, chart:, installation:)
+        def apply_application(cluster, chart:, installation:, **_opts)
             valid = !chart.nil? && !installation[:release_name].to_s.empty? &&
                     !installation[:target_namespace].to_s.empty? &&
                     [true, false].include?(installation[:create_namespace]) &&
@@ -68,7 +68,7 @@ module OneKS
             )
         end
 
-        def delete_application(cluster, chart_id:, release_name:)
+        def delete_application(cluster, chart_id:, release_name:, **_opts)
             valid = !chart_id.to_s.empty? && !release_name.to_s.empty?
             return false unless valid
             return true unless @application_fake
@@ -295,7 +295,9 @@ module OneKS
                     OpenNebula::Error::EACTION
                 ) if content.nil? || content.strip.empty?
 
-                image = OneHelper::Image.find(client, name)
+                image = OneHelper::Image.find(
+                    client, name, :filter => OpenNebula::Pool::INFO_MINE
+                )
                 return image if OpenNebula.is_error?(image)
 
                 unless image

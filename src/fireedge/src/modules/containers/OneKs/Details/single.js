@@ -15,6 +15,7 @@
  * ------------------------------------------------------------------------- */
 
 import {
+  AlertNotification,
   DetailsDrawer,
   getLabelMenuButtonProps,
   InfoSlot,
@@ -31,13 +32,23 @@ import {
   RefreshCircular,
   RefreshDouble,
   ArrowUpCircle,
+  Edit,
   Cancel,
   Trash,
 } from 'iconoir-react'
 import { ONEKS_ACTIONS, RESOURCE_NAMES, T } from '@ConstantsModule'
-import { createActions, getPermissionOctet } from '@UtilsModule'
-import { getLabelTags, getVirtualOneKsState } from '@ModelsModule'
-import { OneKsAPI } from '@FeaturesModule'
+import {
+  createActions,
+  formatOdsError,
+  getPermissionOctet,
+  timeFromMilliseconds,
+} from '@UtilsModule'
+import {
+  getLabelTags,
+  getVirtualOneKsState,
+  getOneKsApplicationCount,
+} from '@ModelsModule'
+import { OneKsAPI, useModalsApi } from '@FeaturesModule'
 import { OneKs as OneKsResource } from '@ResourcesModule'
 
 const getDocument = (data) => data?.DOCUMENT ?? data ?? {}
@@ -85,6 +96,7 @@ export const SingleView = ({
   availableActions = {},
 }) => {
   const { palette } = useTheme()
+  const { showModal } = useModalsApi()
   const openRecoverForm = OneKsResource.Forms.useRecoverKsFormModal()
   const openUpgradeKsClusterForm =
     OneKsResource.Forms.useUpgradeKsClusterFormModal()
@@ -100,11 +112,6 @@ export const SingleView = ({
     linkedDetail?.args ?? { id: selectedId, expand: true },
     { skip: !isOpen || selectedId === undefined }
   )
-  const { currentData: installedApplications, refetch: refetchApplications } =
-    OneKsAPI.useGetOneKsClusterApplicationsQuery(
-      { id: selectedId, all: true, showNotification: false },
-      { skip: !isOpen || selectedId === undefined }
-    )
   const { data: families = [], isLoading: isLoadingFamilies } =
     OneKsAPI.useGetOneKsFamiliesQuery()
   const [recover, { isLoading: isRecovering }] =
@@ -128,6 +135,7 @@ export const SingleView = ({
 
   const { ID, TEMPLATE = {}, PERMISSIONS = {} } = data || {}
   const { CLUSTER_BODY = {} } = TEMPLATE
+  const clusterError = formatOdsError(CLUSTER_BODY?.error)
   const [controlPlane = {}] = [].concat(CLUSTER_BODY?.control_plane ?? [])
   const { color: stateColor, name: stateName } = getVirtualOneKsState(data)
 
@@ -141,13 +149,34 @@ export const SingleView = ({
     isChangingPermissions ||
     isChangingOwnership
 
-  const refreshCurrentData = async () =>
-    ID !== undefined && (await Promise.all([refetch(), refetchApplications()]))
+  const refreshCurrentData = () => ID !== undefined && refetch()
 
   const handleRename = async (newName) => {
     await updateDocument({ id: ID, template: { name: newName } })
     await refreshCurrentData()
   }
+
+  const handleUpdate = () =>
+    showModal({
+      dialogProps: { title: T.Update, dataCy: 'modal-update-oneks' },
+      form: OneKsResource.Forms.EditOneKsClusterForm({
+        initialValues: {
+          name: CLUSTER_BODY.name ?? data.NAME,
+          description: CLUSTER_BODY.description ?? '',
+        },
+      }),
+      onSubmit: async ({ name, description }) => {
+        try {
+          await updateDocument({
+            id: ID,
+            template: { name, description },
+          }).unwrap()
+          await refreshCurrentData()
+        } catch {
+          return false
+        }
+      },
+    })
 
   const handleRecover = () =>
     openRecoverForm({
@@ -252,6 +281,20 @@ export const SingleView = ({
           isDisabled: isActionsDisabled,
         }),
       },
+      ...createActions({
+        filters: { [ONEKS_ACTIONS.UPDATE_DIALOG]: false, ...availableActions },
+        actions: [
+          {
+            accessor: ONEKS_ACTIONS.UPDATE_DIALOG,
+            startIcon: <Edit width="16px" height="16px" />,
+            onClick: handleUpdate,
+            value: 'edit',
+            'data-cy': 'action-update_dialog',
+            tooltip: T.Update,
+            isDisabled: isActionsDisabled,
+          },
+        ],
+      }),
       {
         startIcon: <RefreshDouble width="16px" height="16px" />,
         onClick: refreshCurrentData,
@@ -311,6 +354,15 @@ export const SingleView = ({
             labels: [
               [T.Owner, data?.UNAME],
               [T.Group, data?.GNAME],
+              [
+                `${T.Created} ${
+                  CLUSTER_BODY.registration_time == null
+                    ? '-'
+                    : timeFromMilliseconds(
+                        +CLUSTER_BODY.registration_time
+                      ).toRelative()
+                }`,
+              ],
             ],
             Toolbar: () => (
               <Box
@@ -352,13 +404,6 @@ export const SingleView = ({
                 T.ControlPlane,
               ],
               [
-                String(
-                  [].concat(CLUSTER_BODY?.node_groups ?? []).filter(Boolean)
-                    .length
-                ),
-                T.NodeGroups,
-              ],
-              [
                 <Tag
                   key={'oneks-kubernetes-version'}
                   title={CLUSTER_BODY?.kubernetes_version ?? '-'}
@@ -367,17 +412,36 @@ export const SingleView = ({
                 T.KubernetesVersion,
               ],
               [
-                Array.isArray(installedApplications)
-                  ? String(
-                      installedApplications.filter(({ parent }) => !parent)
-                        .length
-                    )
-                  : '-',
-                T.InstalledApplications,
+                String(
+                  [].concat(CLUSTER_BODY?.node_groups ?? []).filter(Boolean)
+                    .length
+                ),
+                T.NodeGroups,
               ],
+              [String(getOneKsApplicationCount(data)), T.InstalledApplications],
             ],
           },
         ],
+        ...(clusterError
+          ? [
+              [
+                AlertNotification,
+                {
+                  type: 'primary',
+                  status: 'error',
+                  description: String(clusterError),
+                  isDismissible: false,
+                  style: { width: '100%', boxSizing: 'border-box' },
+                },
+                {
+                  overflowY: 'visible',
+                  '& > [role="alert"] .alert-content': {
+                    alignItems: 'center',
+                  },
+                },
+              ],
+            ]
+          : []),
         [
           TabSlot,
           {

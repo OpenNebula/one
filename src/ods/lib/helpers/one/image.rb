@@ -133,13 +133,14 @@ module OpenNebula
                     name
                 end
 
-                # Finds an image by name and optional datastore ID.
+                # Finds an image by name, optional datastore ID and pool filter.
                 # @param client [OpenNebula::Client] OpenNebula client.
                 # @param name [String] Image name.
                 # @param ds_id [Integer, nil] Datastore filter.
+                # @param filter [Integer] Pool filter; defaults to owned/group images.
                 # @return [OpenNebula::Image, nil, OpenNebula::Error] image, none, or an API error.
-                def self.find(client, name, ds_id: nil)
-                    image_pool = OpenNebula::ImagePool.new(client, -1)
+                def self.find(client, name, ds_id: nil, filter: -1)
+                    image_pool = OpenNebula::ImagePool.new(client, filter)
 
                     rc = image_pool.info
                     return rc if OpenNebula.is_error?(rc)

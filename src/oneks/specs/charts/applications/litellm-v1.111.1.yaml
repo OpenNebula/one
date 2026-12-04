@@ -1,0 +1,113 @@
+id: 'c2b44a26-62c9-5101-89d8-6687f8a90066'
+chart: oci://ghcr.io/berriai/litellm/chart/litellm
+version: 1.111.1
+
+metadata:
+  name: LiteLLM
+  description: LiteLLM monolith with PostgreSQL and persistent Longhorn storage
+  documentationUrl: https://docs.litellm.ai/docs/proxy/quick_start
+  about:
+    - description: LiteLLM monolith with PostgreSQL and persistent Longhorn storage.
+
+defaultValuesContent: |-
+  fullnameOverride: ${resourceNamePrefix}
+  image:
+    tag: v1.111.1
+  monolith:
+    enabled: true
+  masterKey:
+    secretName: ''
+    secretKey: master-key
+    generate: true
+  database:
+    writer:
+      passwordSecret:
+        name: ${resourceNamePrefix}-database
+        urlKey: uri
+  migrationJob:
+    enabled: true
+  billingMetrics:
+    enabled: false
+  liteadmin:
+    enabled: false
+  lens:
+    enabled: false
+  gateway:
+    replicaCount: 1
+    numWorkers: 1
+    strategy:
+      type: Recreate
+    hpa:
+      enabled: false
+    keda:
+      enabled: false
+    pdb:
+      enabled: false
+    metricsServer:
+      enabled: false
+    serviceMonitor:
+      enabled: false
+    collector:
+      enabled: false
+    ingress:
+      enabled: false
+    service:
+      type: LoadBalancer
+      port: 4000
+    config:
+      proxy_config:
+        model_list: []
+        general_settings:
+          master_key: os.environ/LITELLM_MASTER_KEY
+          store_model_in_db: true
+    extraEnv:
+      - name: STORE_MODEL_IN_DB
+        value: 'True'
+      - name: UI_USERNAME
+        value: admin
+      - name: UI_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: ${resourceNamePrefix}-masterkey
+            key: master-key
+
+installDefaults:
+  releaseName: litellm
+  targetNamespace: litellm
+  createNamespace: true
+
+preInstall:
+  - name: Ensure the LiteLLM namespace exists
+    shell: |-
+      if [ "${createNamespace}" = 'true' ]; then
+        k get namespace "${targetNamespace}" >/dev/null 2>&1 || k create namespace "${targetNamespace}"
+      fi
+  - name: Copy the PostgreSQL connection Secret
+    shell: |-
+      k -n litellm-postgresql get secret litellm-postgresql \
+        -o go-template='apiVersion: v1
+      kind: Secret
+      metadata:
+        name: ${resourceNamePrefix}-database
+        namespace: "${targetNamespace}"
+      type: Opaque
+      data:
+        uri: "{{index .data "uri"}}"
+      ' | k apply -f -
+
+postInstall:
+  - name: Wait for LiteLLM readiness
+    shell: k -n ${targetNamespace} rollout status deployment/${resourceNamePrefix} --timeout=600s
+
+preUninstall:
+  - name: Remove the LiteLLM database credential copy
+    delete:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: ${resourceNamePrefix}-database
+        namespace: ${targetNamespace}
+      ignoreNotFound: true
+
+dependencies:
+  - chartId: e0889858-6b05-5e52-9480-69580effb1fb

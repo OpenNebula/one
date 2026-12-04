@@ -17,6 +17,7 @@ import PropTypes from 'prop-types'
 import { memo, useCallback, useMemo } from 'react'
 import { useController, useFormContext, useWatch } from 'react-hook-form'
 import { Table } from '@modules/components/primitives/Tables'
+import { Label } from '@modules/components/primitives/Labels/Default'
 import { Legend } from '@modules/components/composed/Forms/FormStepper/Legend'
 import { ErrorHelper } from '@modules/components/composed/Forms/FormControl/ErrorHelper'
 import { generateKey } from '@UtilsModule'
@@ -56,7 +57,12 @@ export const TableController = memo(
       disabled: dependencies == null,
       defaultValue: Array.isArray(dependencies) ? [] : undefined,
     })
-    const { filter, dataCy: fieldDataCy, ...tableProps } = fieldProps
+    const {
+      filter,
+      dataCy: fieldDataCy,
+      isRequired = false,
+      ...tableProps
+    } = fieldProps
     const tableDataCy = fieldDataCy ?? model.dataCy
     const tableData = useMemo(
       () =>
@@ -124,8 +130,16 @@ export const TableController = memo(
       <>
         {!!label && (
           <Legend
-            title={label}
-            tooltip={tooltip}
+            title={
+              isRequired ? (
+                <Label isRequired tooltip={tooltip}>
+                  {label}
+                </Label>
+              ) : (
+                label
+              )
+            }
+            tooltip={isRequired ? undefined : tooltip}
             disableDivider
             disableGutters
             titleProps={{

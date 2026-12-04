@@ -24,21 +24,21 @@ module.exports = {
   ApplicationInstallabilityPending:
     'Wait for the application compatibility check to finish.',
   ApplicationNotInstallable:
-    'This application cannot be installed in the selected cluster.',
+    'This application cannot be installed in the selected K8s Cluster.',
   ApplicationCatalogueUnavailable:
     'The application catalogue is currently unavailable.',
   ApplicationMonitoringUnavailable:
     'Application monitoring is disabled or unavailable',
   ApplicationMonitoringUnavailableConcept:
-    'Enable the monitoring feature on this cluster to view installed applications.',
+    'Enable the monitoring feature on this K8s Cluster to view installed applications.',
   ApplicationInstallationRequiresMonitoring:
-    'Enable the monitoring feature on this cluster to install applications.',
+    'Enable the monitoring feature on this K8s Cluster to install applications.',
   ReleaseName: 'Release name',
   Dependencies: 'Dependencies',
   Uninstall: 'Uninstall',
   UninstallApplication: 'Uninstall application',
   UninstallApplicationConfirmation:
-    'Uninstall this application from the cluster?',
+    'Uninstall this application from the K8s Cluster?',
   TargetNamespace: 'Target namespace',
   CreateNamespace: 'Create namespace if it does not exist',
   SuccessApplicationInstallStarted: 'Application installation started',
@@ -254,7 +254,7 @@ module.exports = {
   CurrentZone: 'Current Zone',
   Delete: 'Delete',
   DeleteAllImages: 'Delete all images',
-  DeleteDb: 'Delete database',
+  DeleteDb: 'Delete from database',
   DeleteScheduleAction: 'Delete schedule action: %s',
   DeleteSeveralTemplates: 'Delete several Templates',
   DeleteSeveralVirtualNetworks: 'Delete several Virtual Networks',
@@ -1496,6 +1496,9 @@ module.exports = {
   BulkActions: 'Bulk actions',
   DeleteSelected: 'Delete selected',
   Inspect: 'Inspect',
+  PlatformResources: 'Platform Resources',
+  PlatformResourcesTooltip:
+    'Controls permissions for OpenNebula documents used by platform services, including OneFlow, OneForm, OneKS, OneLLM, and other document-based components. Applies to all document types, not to the infrastructure resources they manage.',
   Service: 'Service',
   ServiceData: 'Service Data',
   Services: 'Services',
@@ -2935,6 +2938,9 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   RFC1123Tooltip: `
     This field must follow the RFC 1123 standard for hostnames. It must be lowercase alphanumeric or hyphens, and start/end with an alphanumeric character. Maximum 63 characters allowed.
   `,
+  ModelDescriptionTooltip: `
+    Describe what this model is intended for.
+  `,
   CacheMaxSize:
     'Maximum percentage of disk (cache path), to be allocated for caching.',
   CacheUpstreams:
@@ -3236,6 +3242,9 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   'groups.view.groupadmin.name': 'Admin group view',
   'groups.view.groupadmin.description':
     'View used by the admin users of the group',
+  'groups.view.aioperator.name': 'AI Operator view',
+  'groups.view.aioperator.description':
+    'View used by AI operators with OneKS and OneLLM sections',
 
   /* User */
   'users.actions.add.to.group': 'Add to group',
@@ -3519,6 +3528,94 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   /* Drivers */
   Synchronize: 'Synchronize',
   Source: 'Source',
+  Sources: 'Sources',
+
+  /* OneLLM */
+  BasicModelConfiguration: 'Basic Model Configuration',
+  ModelSourceTooltip:
+    'Provider hosting the model. The selected source determines the configuration fields in the next step.',
+  ModelSourceConfiguration: '%s Configuration',
+  SourceConfiguration: 'Source Configuration',
+  BasicDeploymentConfiguration: 'Basic Deployment Configuration',
+  DeploymentLocation: 'Deployment Location',
+  DeploymentCapacity: 'Deployment Capacity',
+  KubernetesManifestConfiguration: 'Kubernetes Manifest Configuration',
+  CreateDeployment: 'Create Deployment',
+  NoDeploymentsYet: 'No deployments yet',
+  NoDeploymentsFound: 'No deployments found',
+  AddDeploymentDescription: 'Deploy a registered model on a K8s Cluster.',
+  NoOneLlmClusters: 'No K8s Clusters ready for model deployment',
+  OneLlmClusterRequirements:
+    'None of the K8s Clusters you can access meets the OneLLM deployment requirements. Create a K8s Cluster or prepare an existing one with all of the following:',
+  OneLlmClusterRunningRequirement: 'K8s Cluster in RUNNING state.',
+  OneLlmClusterMonitorRequirement: 'K8s Cluster monitoring enabled.',
+  OneLlmClusterWorkersRequirement:
+    'At least one RUNNING worker NodeGroup of family onellm with ready VMs.',
+  OneLlmClusterApplicationRequirement:
+    'OneLLM Ready application with installation complete and no failed components.',
+  Engine: 'Engine',
+  Orchestrator: 'Orchestrator',
+  DeploymentConfiguration: 'Deployment configuration',
+  Manifest: 'Manifest',
+  AdvancedConfiguration: 'Advanced Configuration',
+  EnableAdvancedYamlConfiguration: 'Enable advanced YAML configuration',
+  DeploymentAdvancedDescription:
+    'OneLLM uses the settings from the previous steps to generate the Kubernetes manifest for your deployment. You can optionally edit the YAML to enable advanced or custom capabilities.',
+  DeploymentManifestWarning:
+    'Changing internal names, namespaces or labels may prevent OneLLM from managing this Deployment correctly.',
+  DeploymentManifestRequired: 'Generate a non-empty YAML manifest to continue.',
+  DeploymentManifestOutdated:
+    'The form settings have changed. Open Advanced Configuration and enable advanced YAML configuration to regenerate the manifest.',
+  DeploymentPreviewFailed:
+    'Could not generate the YAML manifest. Review the previous steps and retry.',
+  DeploymentDescriptionTooltip:
+    'Describe what this deployment is intended for.',
+  DeploymentModelTooltip: 'Registered model to be deployed.',
+  DeploymentClusterTooltip:
+    'K8s Cluster where the model will be deployed. Only clusters with an OneLLM worker group and OneLLM Ready application installed are shown.',
+  DeploymentEngineTooltip: 'Inference engine used to serve the model.',
+  DeploymentOrchestratorTooltip:
+    'Orchestrator responsible for deploying and managing the model workload.',
+  DeploymentCpuTooltip: 'Number of CPU cores allocated to the model workload.',
+  DeploymentGpuTooltip: 'Number of GPUs allocated to the model workload.',
+  DeploymentInputsUnavailable:
+    'Engine and orchestrator inputs are required to continue.',
+  SuccessDeploymentStarted: 'Deployment has started',
+  DeploymentDeleteConfirmation:
+    'Delete the selected deployments and start cleaning up their serving resources?',
+  DeploymentRecoverDescription:
+    'Choose a recovery action for the following resources.',
+  DeploymentCreationLogs:
+    'The model deployment is being created. Follow its status and logs here, or continue in the background.',
+  SuccessDeploymentRetried: 'Deployment retry started',
+  ErrorDeploymentRetry: 'Error retrying deployment',
+  DeploymentRecoverRetryTooltip:
+    'Retry the last failed deployment or cleanup operation.',
+  DeploymentRecoverSuccessTooltip:
+    'Resolve the current deployment operation as successful.',
+  DeploymentRecoverFailureTooltip:
+    'Resolve the current deployment operation as failed.',
+  DeploymentRecoverDeleteDbTooltip:
+    'Remove the deployment record from the OpenNebula database and abandon its current operation. Kubernetes resources are left untouched.',
+  MemoryQuantity:
+    'Enter a positive Kubernetes memory quantity, for example 8Gi.',
+  DeploymentMemoryTooltip: 'Memory allocated to the model workload.',
+  Model: 'Model',
+  GPU: 'GPU',
+  Models: 'Models',
+  CreateModel: 'Create Model',
+  NoModelsYet: 'No models yet',
+  AddModelForDeployment:
+    'Create a model to make it available for a deployment.',
+  NoModelsFound: 'No models found',
+  TryDifferentSearch: 'Try a different search or adjust your filters.',
+  ModelSourceInputsUnavailable:
+    'Unable to load the selected source inputs. Select a source or retry.',
+  SuccessModelCreated: 'Model successfully added',
+  Deployments: 'Deployments',
+  Repository: 'Repository',
+  Revision: 'Revision',
+  Publisher: 'Publisher',
 
   /* Connection Values */
   ConnectionValues: 'Connection Values',
@@ -3572,13 +3669,19 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   NodeGroups: 'Node Groups',
   Events: 'Events',
   Replicas: 'Replicas',
+  TotalReplicas: 'Total Replicas',
   KubernetesVersion: 'K8s version',
-  KubernetesClusters: 'Kubernetes Clusters',
+  KubernetesClusters: 'K8s Clusters',
+  K8SCluster: 'K8s Cluster',
+  ClusterRouter: 'Cluster Router',
+  CreateK8sCluster: 'Create K8s Cluster',
+  SuccessK8sClusterCreated: 'K8s Cluster created - #%s',
+  ErrorK8sClusterOperation: 'Error performing operation on K8s Cluster',
   Upgrade: 'Upgrade',
   UpgradeK8sCluster: 'Upgrade K8s Cluster',
   CreationTime: 'Creation Time',
   WarningDeleteOneKsCluster:
-    'Deleting this cluster will permanently destroy all associated resources including node groups, workloads, persistent volumes, and configurations. This action is irreversible.',
+    'Deleting this K8s Cluster will permanently destroy all associated resources including node groups, workloads, persistent volumes, and configurations. This action is irreversible.',
   WarningScalingOneKsCluster:
     'Changes will trigger a rolling update. Existing pods will be rescheduled to new nodes.',
   AddNodeGroup: 'Add Node Group',
@@ -3592,37 +3695,37 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   VmIds: 'VM IDs',
   NoNodeGroups: 'No Node Groups',
   NoNodeGroupsDescription:
-    'This cluster does not currently have any Node Groups.',
+    'This K8s Cluster does not currently have any Node Groups.',
   NoNodeGroupsUntilClusterRunning:
-    'This cluster does not currently have any Node Groups. Node Groups can be added once the cluster is running.',
+    'This K8s Cluster does not currently have any Node Groups. Node Groups can be added once the K8s Cluster is running.',
   NoNodeGroupSelected: 'No Node Group selected',
   SelectNodeGroupConcept: 'Select a Node Group to view its virtual machines.',
   SelectPublicVirtualNetworks: 'Select a public virtual network',
   SelectPrivateVirtualNetworks: 'Select a private virtual network',
   'oneks.form.create.general.help.paragraph':
-    'Please, provide the general information for the Kubernetes cluster. Define a name and optionally add a description.',
+    'Please, provide the general information for the K8s Cluster. Define a name and optionally add a description.',
   'oneks.form.create.public.help.paragraph':
-    'Please, select one virtual network in the virtual networks table. The public network acts as a gateway to the Internet and provides external connectivity for the cluster.',
+    'Please, select one virtual network in the virtual networks table. The public network acts as a gateway to the Internet and provides external connectivity for the K8s Cluster.',
   'oneks.form.create.private.help.paragraph':
-    'Please, select one virtual network in the virtual networks table. This network provides isolation from the public Internet and is used for internal communication between cluster nodes.',
+    'Please, select one virtual network in the virtual networks table. This network provides isolation from the public Internet and is used for internal communication between K8s Cluster nodes.',
   'oneks.form.create.family.help.paragraph':
-    'Please, select a cluster family. The family defines the purpose of the control plane and its overall configuration for this Kubernetes cluster.',
+    'Please, select a K8s Cluster family. The family defines the purpose of the control plane and its overall configuration for this K8s Cluster.',
   'oneks.form.create.family.error':
     'Select one family configuration to continue.',
   'oneks.form.create.flavour.help.parapraph':
-    'Please, select a flavour. The flavour defines the specific configuration that will be used to deploy the control plane nodes for this cluster.',
+    'Please, select a flavour. The flavour defines the specific configuration that will be used to deploy the control plane nodes for this K8s Cluster.',
   'oneks.form.create.flavours.error':
     'Select one flavour configuration to continue.',
   'oneks.form.create.userinputs.help.paragraph':
-    'This section shows the resources and settings used to deploy the control plane nodes in the Kubernetes cluster.',
+    'This section shows the resources and settings used to deploy the control plane nodes in the K8s Cluster.',
   'oneks.form.create.kubernetes_version.info':
     'Select one kubernetes version to continue.',
   'oneks.form.upgrade.kubernetes_version.help':
-    'Select a Kubernetes version to upgrade the cluster. The selected version must be higher than the current version, downgrades are not supported.',
+    'Select a Kubernetes version to upgrade the K8s Cluster. The selected version must be higher than the current version, downgrades are not supported.',
   'oneks.form.upgrade.kubernetes_version.up_to_date':
-    'This cluster is already updated to the highest supported Kubernetes version: %s.',
+    'This K8s Cluster is already updated to the highest supported Kubernetes version: %s.',
   'oneks.logs.create.logs':
-    'Your cluster will appear in the clusters list with "Creating" status. The control plane nodes will be provisioned according to the selected flavour. This process typically takes 5–10 minutes.',
+    'Your K8s Cluster will appear in the K8s Clusters list with "Creating" status. The control plane nodes will be provisioned according to the selected flavour. This process typically takes 5–10 minutes.',
   'oneks.form.create_nodegroup.general.help.paragraph':
     'Please, provide the general information for the NodeGroup. Define a name and optionally add a description to help identify and manage this group of worker nodes later.',
   'oneks.form.create_nodegroup.userinputs.help.paragraph':
@@ -3633,22 +3736,21 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
     'Please, select a flavour. The flavour defines the specific configuration that will be used to deploy the worker nodes in this NodeGroup.',
   KubeconfigNotAvailableYet: 'Kubeconfig not available yet',
   'oneks.tab.info.kubeconfig.help.paragraph':
-    'The K8S cluster must be running to display the kubeconfig.',
+    'The K8s Cluster must be running to display the kubeconfig.',
   'oneks.tab.info.nodegroups.help.paragraph':
-    'The K8S cluster must be running to display the Node Groups.',
+    'The K8s Cluster must be running to display the Node Groups.',
   SuccessNodeGroupCreated: 'Node group created',
   ErrorNodeGroupCreation: 'Error creating node group: %s',
   SuccessNodeGroupDeleted: 'Node group deleted',
   ErrorNodeGroupDeletion: 'Error deleting node group',
   SuccessNodeGroupScaled: 'Node group scaled',
   ErrorNodeGroupScaling: 'Error scaling node group',
-  CreatingNodeGroupCluster: 'Creating node group cluster',
-  AddingNodeGroupCluster: 'Adding node group cluster',
-  ScalingNodeGroupCluster: 'Scaling node group cluster',
-  RecoverOneKsCluster: 'Recover OneKs Cluster',
-  RecoverSeveralOneKsClusters: 'Recover several OneKs Clusters',
-  SuccessOneKsRetried: 'OneKs cluster retried',
-  ErrorOneKsRetried: 'Error retrying OneKs cluster',
+  CreatingNodeGroupCluster: 'Creating node group K8s Cluster',
+  AddingNodeGroupCluster: 'Adding node group K8s Cluster',
+  ScalingNodeGroupCluster: 'Scaling node group K8s Cluster',
+  RecoverSeveralOneKsClusters: 'Recover several K8s Clusters',
+  SuccessOneKsRetried: 'K8s Cluster retried',
+  ErrorOneKsRetried: 'Error retrying K8s Cluster',
   SuccessNodeGroupRecovered: 'Node group recovered',
   ErrorNodeGroupRecovery: 'Error recovering node group',
   SuccessUpdateNodeGroup: 'Node group updated',
@@ -3666,6 +3768,12 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
   DELETING_APPLICATION: 'Deleting application',
   DELETING_APPLICATION_FAILURE: 'Deleting application failure',
   WARNING: 'Warning',
+
+  /* OneLLM deployment states */
+  DEPLOYING: 'Deploying',
+  DEPLOYING_FAILURE: 'Deployment failure',
+  DELETING: 'Deleting',
+  DELETING_FAILURE: 'Deletion failure',
 
   /* User Inputs kubernetes */
   count: 'Count',

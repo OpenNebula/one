@@ -131,3 +131,12 @@ export const getOneKsProgress = (state) => {
  */
 export const getNodeGroupState = (state) =>
   ONEKS_STATE?.[state] || ONEKS_STATE.UNKNOWN
+
+/**
+ * @param {object} cluster - OneKS cluster document
+ * @returns {number} Number of applications, excluding child components
+ */
+export const getOneKsApplicationCount = (cluster) =>
+  []
+    .concat(cluster?.TEMPLATE?.CLUSTER_BODY?.applications ?? [])
+    .filter((application) => application && !application.parent).length

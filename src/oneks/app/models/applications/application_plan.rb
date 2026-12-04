@@ -45,12 +45,14 @@ module OneKS
             # @param chart [Chart] Resolved root chart definition
             # @param installation [Hash] Release coordinates and validated input values
             # @return [Hash, OpenNebula::Error] Compiled application and resources
-            def compile(chart:, installation:)
+            def compile(chart:, installation:, skip_releases: [])
                 values = safe_values(chart['defaultValuesContent'].to_s)
                 return values if OpenNebula.is_error?(values)
 
                 dependency_plans = compile_dependencies(chart)
                 return dependency_plans if OpenNebula.is_error?(dependency_plans)
+
+                dependency_plans = without_releases(dependency_plans, skip_releases)
 
                 root_plan = build_root_plan(chart, installation, values)
 
@@ -93,7 +95,7 @@ module OneKS
                         'message' => 'Invalid application installation',
                         'context' => validation.errors.to_h
                     },
-                    OpenNebula::Error::EACTION
+                    OpenNebula::Error::ENOTDEFINED
                 ) if validation.failure?
 
                 resolved_chart = resolve(:chart => chart, :installation => installation)
@@ -108,18 +110,20 @@ module OneKS
                 true
             rescue StandardError => e
                 OpenNebula::Error.new(
-                    "Invalid application plan: cannot validate application: #{e.message}",
+                    "Invalid application plan: #{e.message}",
                     OpenNebula::Error::EACTION
                 )
             end
 
             # Builds the one-shot deletion plan from the current chart catalogue.
-            def delete_script(release_name:, chart_id:, target_namespace:)
+            def delete_script(release_name:, chart_id:, target_namespace:, skip_releases: [])
                 chart = Chart.get(chart_id)
                 return chart if OpenNebula.is_error?(chart)
 
                 dependency_plans = compile_dependencies(chart)
                 return dependency_plans if OpenNebula.is_error?(dependency_plans)
+
+                dependency_plans = without_releases(dependency_plans, skip_releases)
 
                 chart = chart.resolve(
                     {
@@ -319,6 +323,14 @@ module OneKS
                 append_chart_delete(steps, release_name)
                 append_apply_cleanup(steps, plan['preUninstall'])
                 append_apply_cleanup(steps, plan['preInstall'])
+            end
+
+            def without_releases(plans, release_names)
+                release_names = Array(release_names)
+
+                plans.reject do |plan|
+                    release_names.include?(plan.dig('release', 'releaseName'))
+                end
             end
 
             def operation_name(release_name)
