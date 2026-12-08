@@ -23,7 +23,7 @@ import AdvancedOptions, {
 import NetworkValues, {
   STEP_ID as NETWORK_VALUES_ID,
 } from '@modules/resources/VirtualMachine/Forms/AttachNicForm/Steps/NetworkValues'
-import { createSteps } from '@UtilsModule'
+import { cleanEmpty, createSteps } from '@UtilsModule'
 
 const Steps = createSteps([NetworksTable, AdvancedOptions, NetworkValues], {
   transformInitialValue: (nic, schema) => {
@@ -60,17 +60,19 @@ const Steps = createSteps([NetworksTable, AdvancedOptions, NetworkValues], {
   transformBeforeSubmit: (formData) => {
     const {
       [NETWORK_ID]: network,
-      [ADVANCED_ID]: advanced,
+      [ADVANCED_ID]: advanced = {},
       [NETWORK_VALUES_ID]: networkValues,
     } = formData
 
-    const { PCI_TYPE, PCI_SELECTION_MODE, ...rAdvanced } = advanced
+    const { PCI_ADDRESS, PCI_TYPE, PCI_SELECTION_MODE, ...rAdvanced } = advanced
 
-    return {
-      ...network,
-      ...rAdvanced,
-      ...networkValues,
-    }
+    return (
+      cleanEmpty({
+        ...network,
+        ...rAdvanced,
+        ...networkValues,
+      }) ?? {}
+    )
   },
 })
 
