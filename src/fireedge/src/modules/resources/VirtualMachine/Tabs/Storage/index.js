@@ -14,17 +14,35 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { VM_ACTION_ENUM, VM_ACTIONS, T } from '@ConstantsModule'
-import { Button, Dialog, Table, MenuButton, Tag, Text } from '@ComponentsModule'
+import { RESOURCE_NAMES, VM_ACTION_ENUM, VM_ACTIONS, T } from '@ConstantsModule'
+import {
+  Button,
+  DetailsCard,
+  Dialog,
+  MenuButton,
+  ResourceLink,
+  Table,
+  Tag,
+  Text,
+} from '@ComponentsModule'
 import { Box, Stack } from '@mui/material'
-import { isVmAvailableAction, vmdisksTable } from '@ModelsModule'
+import {
+  getLastHistory,
+  isVmAvailableAction,
+  vmdisksTable,
+} from '@ModelsModule'
 import PropTypes from 'prop-types'
 import { Component, useCallback, useMemo, useState } from 'react'
 import { getStyles } from '@modules/resources/VirtualMachine/Tabs/Storage/styles'
 import Graphs from '@modules/resources/VirtualMachine/Tabs/Storage/graphs'
 import * as VirtualMachine from '@modules/resources/VirtualMachine'
 import { Cancel, MoreVert } from 'iconoir-react'
-import { useGeneralApi, useModalsApi } from '@FeaturesModule'
+import {
+  DatastoreAPI,
+  useGeneralApi,
+  useModalsApi,
+  useViews,
+} from '@FeaturesModule'
 import {
   prettyBytes,
   stringToBoolean,
@@ -33,6 +51,21 @@ import {
 
 const isImageDisk = (disk) => disk?.IMAGE_ID !== undefined
 const isContextDisk = (disk) => stringToBoolean(disk?.IS_CONTEXT)
+
+const hasValidDatastoreId = (datastoreId) =>
+  datastoreId !== undefined &&
+  datastoreId !== null &&
+  datastoreId !== '' &&
+  Number.isFinite(Number(datastoreId)) &&
+  Number(datastoreId) >= 0
+
+const findDatastoreById = (datastores = [], datastoreId) =>
+  []
+    .concat(datastores)
+    .find(
+      ({ ID } = {}) =>
+        ID !== undefined && ID !== null && String(ID) === String(datastoreId)
+    )
 
 const getDiskSnapshots = (disk) =>
   [].concat(disk?.SNAPSHOTS ?? []).filter(Boolean)
@@ -286,6 +319,60 @@ SnapshotDialog.propTypes = {
   onSuccess: PropTypes.func,
 }
 
+const SystemDatastoreCard = ({ vm }) => {
+  const { hasAccessToResource } = useViews()
+  const lastHistory = getLastHistory(vm)
+  const systemDatastoreId = lastHistory?.DS_ID
+  const hasSystemDatastoreId = hasValidDatastoreId(systemDatastoreId)
+
+  const { data: datastores = [] } = DatastoreAPI.useGetDatastoresQuery(
+    undefined,
+    { skip: !hasSystemDatastoreId }
+  )
+
+  const options = useMemo(() => {
+    const systemDatastore = hasSystemDatastoreId
+      ? findDatastoreById(datastores, systemDatastoreId)
+      : undefined
+    const systemDatastoreName = systemDatastore?.NAME
+    const systemDatastoreLabel = hasSystemDatastoreId
+      ? `#${systemDatastoreId}${
+          systemDatastoreName ? ` ${systemDatastoreName}` : ''
+        }`
+      : '-'
+    const canOpenDatastore =
+      Boolean(systemDatastore) && hasAccessToResource(RESOURCE_NAMES.DATASTORE)
+
+    return [
+      [
+        T.Datastore,
+        canOpenDatastore ? (
+          <ResourceLink
+            key="system-datastore"
+            resource={RESOURCE_NAMES.DATASTORE}
+            data={systemDatastore}
+          >
+            {systemDatastoreLabel}
+          </ResourceLink>
+        ) : (
+          systemDatastoreLabel
+        ),
+        'system-datastore',
+      ],
+    ]
+  }, [datastores, hasAccessToResource, hasSystemDatastoreId, systemDatastoreId])
+
+  return (
+    <Box className="card-container">
+      <DetailsCard title={T.SystemDatastore} options={options} />
+    </Box>
+  )
+}
+
+SystemDatastoreCard.propTypes = {
+  vm: PropTypes.object,
+}
+
 /**
  * @param {object} root0 - Params
  * @param {object} root0.data - Tab specific data
@@ -295,7 +382,12 @@ SnapshotDialog.propTypes = {
 export const Storage = ({ data, config }) => {
   const { showModal } = useModalsApi()
   const { enqueueSuccess } = useGeneralApi()
-  const { selectedVm } = data || {}
+  const { selectedVm, extendedVmData } = data || {}
+  const vm =
+    selectedVm?.ID != null &&
+    String(extendedVmData?.ID) === String(selectedVm.ID)
+      ? extendedVmData
+      : selectedVm
   const [snapshotDialog, setSnapshotDialog] = useState()
 
   const handleActionSuccess = useCallback(
@@ -408,6 +500,7 @@ export const Storage = ({ data, config }) => {
         placeholder={T.AttachDisk}
         options={[attachDiskOptions]}
       />
+      <SystemDatastoreCard vm={vm} />
       <Box className="table-container">
         <Table
           dataCy="disk"
