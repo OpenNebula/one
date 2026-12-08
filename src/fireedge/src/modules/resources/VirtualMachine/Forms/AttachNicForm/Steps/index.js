@@ -33,7 +33,7 @@ import SecurityGroups, {
   STEP_ID as SECURITY_GROUPS_ID,
 } from '@modules/resources/VirtualMachine/Forms/AttachNicForm/Steps/SecurityGroups'
 
-import { createSteps } from '@UtilsModule'
+import { cleanEmpty, createSteps } from '@UtilsModule'
 import {
   getNicPciFormValues,
   getNicPciAttributes,
@@ -128,7 +128,7 @@ const Steps = createSteps(
         [NETWORK_ID]: network,
         [QOS_ID]: qos,
         [SECURITY_GROUPS_ID]: { SECURITY_GROUPS = [] } = {},
-        [ADVANCED_ID]: advanced,
+        [ADVANCED_ID]: advanced = {},
         [NETWORK_AUTO_ID]: networkAuto,
         [NETWORK_VALUES_ID]: networkValues,
       } = formData
@@ -139,21 +139,27 @@ const Steps = createSteps(
       const isDummy = rAdvanced.NETWORK_MODE === 'dummy'
       const pciAttrs = getNicPciAttributes(advanced)
 
-      return {
-        ...(isDummy ? {} : network),
-        ...(isDummy ? {} : qos),
-        ...(!isDummy &&
-          SECURITY_GROUPS.length && {
-            SECURITY_GROUPS: SECURITY_GROUPS.join(','),
-          }),
-        ...{
-          ...rAdvanced,
-          ...pciAttrs,
-          ...(pciAttrs.TYPE && { PCI_TYPE, PCI_ADDRESS, PCI_SELECTION_MODE }),
-        },
-        ...(isDummy ? {} : networkAuto),
-        ...(isDummy ? { MAC: networkValues?.MAC } : networkValues),
-      }
+      return (
+        cleanEmpty({
+          ...(isDummy ? {} : network),
+          ...(isDummy ? {} : qos),
+          ...(!isDummy &&
+            SECURITY_GROUPS.length && {
+              SECURITY_GROUPS: SECURITY_GROUPS.join(','),
+            }),
+          ...{
+            ...rAdvanced,
+            ...pciAttrs,
+            ...(pciAttrs.TYPE && {
+              PCI_TYPE,
+              PCI_ADDRESS,
+              PCI_SELECTION_MODE,
+            }),
+          },
+          ...(isDummy ? {} : networkAuto),
+          ...(isDummy ? { MAC: networkValues?.MAC } : networkValues),
+        }) ?? {}
+      )
     },
   }
 )
