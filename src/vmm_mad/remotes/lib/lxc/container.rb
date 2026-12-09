@@ -100,29 +100,22 @@ class Container
         return false unless @client.validate_config(config)
 
         # Map storage
-        error   = false
+        created = false
         mounted = []
 
         @one.disks.each do |disk|
-            if disk.mount(@driver_config)
-                mounted << disk
-            else
-                error = true
-                break
-            end
-        end
+            return false unless disk.mount(@driver_config)
 
-        # Rollback if error
-        if error
-            mounted.each {|d| d.umount }
-            return false
+            mounted << disk
         end
 
         # write container config file
         options[:config] = "#{@one.location}/deployment.file"
         File.write(options[:config], config)
 
-        @client.create(@name, options)
+        created = @client.create(@name, options)
+    ensure
+        rollback_mounts(mounted) unless created
     end
 
     # Remove container in Linux
@@ -357,6 +350,19 @@ class Container
     end
 
     private
+
+    def rollback_mounts(disks)
+        # Unmount the root filesystem after any other disks.
+        disks.sort_by {|disk| disk.rootfs? ? 1 : 0 }.each do |disk|
+            next if disk.umount
+
+            OpenNebula::DriverLogger.log_error("Failed to roll back disk #{disk.id} for #{@name}")
+        rescue StandardError => e
+            OpenNebula::DriverLogger.log_error(
+                "Failed to roll back disk #{disk.id} for #{@name}: #{e}"
+            )
+        end
+    end
 
     def get_pci_nic_name_by_short_address(address)
         # find -lname fails on alpine. -lname not an option
