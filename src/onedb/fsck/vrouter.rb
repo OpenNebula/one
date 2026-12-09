@@ -50,6 +50,11 @@ module OneDBFsck
                             if counters[:vnet][net_id][:ar_leases][ar_id].nil?
                                 log_error("VRouter #{row[:oid]} is using VNet #{net_id}, AR #{ar_id}, "<<
                                     "but the AR does not exist", false)
+                            elsif (shared_ar = counters[:vnet][net_id][:shared_ar_leases][ar_id])
+                                owner = VROUTER_BIN | (row[:oid] & 0xFFFFFFFF)
+                                attribute = shared_ar[:attribute] == 'IP' ? 'VROUTER_IP' : 'IP6'
+                                ip = nic.at_xpath(attribute)&.text
+                                shared_ar[:leases] << [owner, ip]
                             elsif counters[:vnet][net_id][:ar_leases][ar_id][mac_s_to_i(mac)].nil?
                                 # New lease for vrouter
                                 counters[:vnet][net_id][:ar_leases][ar_id][mac_s_to_i(mac)] = {

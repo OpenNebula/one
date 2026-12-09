@@ -120,6 +120,14 @@ module OneDBFsck
                                     "but the AR does not exist", false)
                                 # DATA: why these are not added to counters?
                             elsif !floating_only
+                                shared_ar = counters[:vnet][net_id][:shared_ar_leases][ar_id]
+                                if shared_ar
+                                    owner = VM_BIN | (row[:oid] & 0xFFFFFFFF)
+                                    ip = nic.at_xpath(shared_ar[:attribute])&.text
+                                    shared_ar[:leases] << [owner, ip]
+                                    next
+                                end
+
                                 lease = counters[:vnet][net_id][:ar_leases][ar_id][mac_s_to_i(mac)]
 
                                 if lease.nil?

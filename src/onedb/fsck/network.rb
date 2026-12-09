@@ -53,13 +53,10 @@ module OneDBFsck
             check_ugid(doc)
 
             used_leases   = doc.root.at_xpath('USED_LEASES').text.to_i
-            counter_no_ar = counters[:vnet][row[:oid]][:no_ar_leases]
-            ar_leases     = counters[:vnet][row[:oid]][:ar_leases]
+            vnet_counters = counters[:vnet][oid]
+            counter_no_ar = vnet_counters[:no_ar_leases]
 
-            error, new_used_leases = check_ar_leases(oid,
-                                                     doc,
-                                                     ar_leases,
-                                                     counter_no_ar)
+            error, new_used_leases = check_ar_leases(oid, doc, vnet_counters)
 
             if new_used_leases != used_leases
                 log_error("VNet #{oid} has #{used_leases} used leases, " \
@@ -201,15 +198,27 @@ module OneDBFsck
         @db.fetch('SELECT oid,body FROM network_pool') do |row|
             doc = nokogiri_doc(row[:body], 'network_pool')
 
-            ar_leases = {}
+            ar_leases        = {}
+            shared_ar_leases = {}
 
-            doc.root.xpath('AR_POOL/AR/AR_ID').each do |ar_id|
-                ar_leases[ar_id.text.to_i] = {}
+            doc.root.xpath('AR_POOL/AR').each do |ar|
+                id = ar.at_xpath('AR_ID')&.text
+                next if id.nil?
+
+                ar_id = id.to_i
+                ar_leases[ar_id] = {}
+                next unless ar.at_xpath('SHARED')&.text == 'YES'
+
+                shared_ar_leases[ar_id] = {
+                    :attribute => ar.at_xpath('TYPE')&.text == 'IP4' ? 'IP' : 'IP6',
+                    :leases    => []
+                }
             end
 
             counters[:vnet][row[:oid]] = {
-                :ar_leases      => ar_leases,
-                :no_ar_leases   => {}
+                :ar_leases        => ar_leases,
+                :shared_ar_leases => shared_ar_leases,
+                :no_ar_leases     => {}
             }
         end
     end
@@ -426,19 +435,22 @@ module OneDBFsck
     #
     # @param oid           [Integer]     VNet ID
     # @param doc           [XML element] XML document with all the information
-    # @param ar_leasses    [Array]       Address range leases to check
-    # @param counter_no_ar [Array]       Counters for no address range info
+    # @param vnet_counters [Hash]       Lease counters for the virtual network
     #
     # @return              [Boolean/Interger] error if any, number leases used
-    def check_ar_leases(oid, doc, ar_leases, counter_no_ar)
+    def check_ar_leases(oid, doc, vnet_counters)
         new_used_leases = 0
         error           = false
 
-        ar_leases.each do |ar_id, counter_ar|
+        vnet_counters[:ar_leases].each do |ar_id, counter_ar|
             net_ar = doc.root.at_xpath("AR_POOL/AR[AR_ID=#{ar_id}]")
 
-            if net_ar.nil?
-                # TODO: shouldn't happen?
+            shared_ar = vnet_counters[:shared_ar_leases][ar_id]
+            if shared_ar
+                changed, used = check_shared_ar_leases(oid, ar_id, net_ar, shared_ar)
+                new_used_leases += used
+                error ||= changed
+                next
             end
 
             # MAC
@@ -475,7 +487,7 @@ module OneDBFsck
 
             ids      = { :o => oid, :ar => ar_id }
             addrs    = { :mac => first_mac, :ip => first_ip, :ipv6 => ipv6 }
-            counters = { :ar => counter_ar, :no_ar => counter_no_ar }
+            counters = { :ar => counter_ar, :no_ar => vnet_counters[:no_ar_leases] }
 
             error, new_leases, removed_leases = calculate_new_leases(leases,
                                                                      ids,
@@ -520,6 +532,46 @@ module OneDBFsck
         end
 
         [error, new_used_leases]
+    end
+
+    # Shared ARs store one lease per address index and owner. NIC MACs are
+    # generated independently of the address index.
+    def check_shared_ar_leases(oid, ar_id, net_ar, shared_ar)
+        allocated = net_ar.at_xpath('ALLOCATED')
+        stored = allocated&.text.to_s.scan(/(\d+) (\d+)/)
+                          .map {|index, owner| [index.to_i, owner.to_i] }
+        used = stored.map(&:first).uniq.size
+        size = net_ar.at_xpath('SIZE').text.to_i
+        range = "VNet #{oid} AR #{ar_id}"
+
+        attribute = shared_ar[:attribute]
+        family = attribute == 'IP' ? Socket::AF_INET : Socket::AF_INET6
+        first_ip = IPAddr.new(net_ar.at_xpath(attribute)&.text.to_s, family).to_i
+
+        leases = stored.select {|index, owner| index < size && owner == (VM_BIN | HOLD) }.to_set
+
+        shared_ar[:leases].each do |owner, ip|
+            address = IPAddr.new(ip.to_s, family).to_i
+            index = address - first_ip
+
+            unless index.between?(0, size - 1) && (address >> 32) == (first_ip >> 32)
+                log_error("#{range} has a shared lease address outside the range: #{ip}", false)
+                return [false, used]
+            end
+
+            leases.add([index, owner])
+        end
+
+        return [false, used] if leases.size == stored.size && leases == stored.to_set
+
+        log_error("#{range} has inconsistent shared leases")
+        allocated&.remove
+        add_cdata(net_ar, 'ALLOCATED', " #{leases.sort.join(' ')}") unless leases.empty?
+
+        [true, leases.map(&:first).uniq.size]
+    rescue IPAddr::Error
+        log_error("#{range} has an invalid shared lease address", false)
+        [false, used]
     end
 
     # Fix paramters of the lease
