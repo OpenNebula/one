@@ -29,6 +29,7 @@ import { OneKsAPI } from '@FeaturesModule'
 import {
   T,
   ONEKS_OPERATIONS,
+  ONEKS_STATE,
   PATH,
   TEXT_VARIANTS,
   TEXT_WEIGHTS,
@@ -188,6 +189,9 @@ export function CreateKubernetesLogs() {
           <LogsViewer
             logs={logsData}
             getLogs={refetchLogs}
+            showShimmer={
+              stateName !== ONEKS_STATE.UNKNOWN.name && !isFinalState
+            }
             options={{ followLogs: true }}
             onRetry={() => recover({ id })}
             messageSuccessRetry={T.SuccessOneKsRetried}

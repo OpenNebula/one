@@ -60,6 +60,7 @@ const createMeasurementCache = () =>
  * @param {object} props.logs - Logs data
  * @param {object} props.getLogs - Function to refresh logs
  * @param {boolean} props.isFetching - If the request to get logs to the API is in progress
+ * @param {boolean} props.showShimmer - Whether to animate the logs panel
  * @param {object} props.options - Component options
  * @param {number} props.provisionId - Provision ID
  * @param {Function} props.onRetry - Handle on retry
@@ -73,6 +74,7 @@ const LogsViewer = ({
   logs,
   getLogs,
   isFetching,
+  showShimmer = false,
   provisionId,
   onRetry,
   messageSuccessGetLogs = T.SuccessLogsFetched,
@@ -352,7 +354,10 @@ const LogsViewer = ({
         ].filter(Boolean)}
       />
 
-      <Box className={classes.logsContainer} data-cy="logs-viewer">
+      <Box
+        className={clsx(classes.logsContainer, showShimmer && classes.shimmer)}
+        data-cy="logs-viewer"
+      >
         <AutoSizer>
           {({ height, width }) => (
             <VirtualizedList
@@ -376,6 +381,7 @@ LogsViewer.propTypes = {
   logs: PropTypes.object,
   getLogs: PropTypes.func,
   isFetching: PropTypes.bool,
+  showShimmer: PropTypes.bool,
   options: PropTypes.object,
   provisionId: PropTypes.string,
   onRetry: PropTypes.func,

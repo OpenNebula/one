@@ -26,7 +26,13 @@ import {
 import { Box, Stack } from '@mui/material'
 import { last, filter } from 'lodash'
 import { OneLlmAPI } from '@FeaturesModule'
-import { PATH, T, TEXT_VARIANTS, TEXT_WEIGHTS } from '@ConstantsModule'
+import {
+  ONELLM_DEPLOYMENT_STATES,
+  PATH,
+  T,
+  TEXT_VARIANTS,
+  TEXT_WEIGHTS,
+} from '@ConstantsModule'
 import {
   canRecoverDeployment,
   getOneLlmDeploymentProgress,
@@ -135,6 +141,10 @@ export function CreateOneLlmDeploymentLogs() {
           <LogsViewer
             logs={logs}
             getLogs={refetch}
+            showShimmer={
+              status.name !== ONELLM_DEPLOYMENT_STATES.UNKNOWN.name &&
+              !isFinalState
+            }
             options={{ followLogs: true }}
             onRetry={failed ? () => recover({ id }) : undefined}
             messageSuccessRetry={T.SuccessDeploymentRetried}

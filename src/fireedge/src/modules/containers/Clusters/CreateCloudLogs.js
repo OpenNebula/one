@@ -30,6 +30,7 @@ import {
   T,
   CLUSTER_CLOUD_OPERATIONS,
   PATH,
+  PROVISION_STATES,
   TEXT_VARIANTS,
   TEXT_WEIGHTS,
 } from '@ConstantsModule'
@@ -71,20 +72,19 @@ export function CreateClusterCloudLogs() {
       skipPollingIfUnfocused: true,
     }
   )
+  const provisionState = provision?.TEMPLATE?.PROVISION_BODY?.state
 
   // Handle progress in the progress bar
   const [progress, setProgress] = useState(0)
   useEffect(() => {
-    const nextProgress = getProvisionProgress(
-      provision?.TEMPLATE?.PROVISION_BODY?.state
-    )
+    const nextProgress = getProvisionProgress(provisionState)
 
     // Only update if it's a valid number
     if (typeof nextProgress === 'number') {
       setProgress(nextProgress)
     }
     // if undefined → do nothing → bar stays where it is
-  }, [provision])
+  }, [provisionState])
 
   // Get logs
   const { data: logsData, refetch: refetchLogs } =
@@ -142,10 +142,8 @@ export function CreateClusterCloudLogs() {
           <Box>
             <StatusTag
               dataCy="state"
-              statusColor={getProvisionColorState(
-                provision?.TEMPLATE?.PROVISION_BODY?.state
-              )}
-              statusName={provision?.TEMPLATE?.PROVISION_BODY?.state}
+              statusColor={getProvisionColorState(provisionState)}
+              statusName={provisionState}
             />
           </Box>
           <SubmitButton
@@ -153,11 +151,7 @@ export function CreateClusterCloudLogs() {
             size="medium"
             type="primary"
             onClick={() => history.push(PATH.INFRASTRUCTURE.CLUSTERS.LIST)}
-            label={
-              isFinalState(provision?.TEMPLATE?.PROVISION_BODY?.state)
-                ? T.Close
-                : T.RunBackground
-            }
+            label={isFinalState(provisionState) ? T.Close : T.RunBackground}
           />
         </Stack>
         <Stack
@@ -190,6 +184,7 @@ export function CreateClusterCloudLogs() {
           <LogsViewer
             logs={logsData}
             getLogs={refetchLogs}
+            showShimmer={PROVISION_STATES[provisionState]?.finalState === false}
             options={{ followLogs: true }}
             provisionId={id}
           />

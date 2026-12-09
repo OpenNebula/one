@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { alpha } from '@mui/material/styles'
+import { getShimmerStyles } from '@modules/styles/themes/layout/effects'
 
 const normalizeDimension = (dimension) => {
   if (typeof dimension === 'number') return `${dimension}px`
@@ -78,7 +78,6 @@ export const getStyles = ({
   const resolvedWidth =
     normalizeDimension(width) ??
     (variant === 'circular' ? resolvedHeight : '100%')
-  const waveHighlight = theme.palette.surface.skeletonHighlight
 
   return {
     position: 'relative',
@@ -98,33 +97,10 @@ export const getStyles = ({
         '50%': { opacity: 0.55 },
       },
     }),
-    ...(animation === 'wave' && {
-      '&::after': {
-        content: '""',
-        position: 'absolute',
-        inset: 0,
-        transform: 'translateX(-100%)',
-        background: `linear-gradient(
-          90deg,
-          ${alpha(waveHighlight, 0)} 0%,
-          ${alpha(waveHighlight, 0.15)} 15%,
-          ${alpha(waveHighlight, 0.5)} 45%,
-          ${alpha(waveHighlight, 0.5)} 55%,
-          ${alpha(waveHighlight, 0.15)} 85%,
-          ${alpha(waveHighlight, 0)} 100%
-        )`,
-        animation: 'skeleton-loading-wave 2s infinite',
-      },
-      '@keyframes skeleton-loading-wave': {
-        '0%': { transform: 'translateX(-100%)' },
-        '100%': { transform: 'translateX(100%)' },
-      },
-    }),
+    ...(animation === 'wave' &&
+      getShimmerStyles({ highlight: theme.palette.surface.skeletonHighlight })),
     '@media (prefers-reduced-motion: reduce)': {
       animation: 'none',
-      '&::after': {
-        animation: 'none',
-      },
     },
   }
 }
