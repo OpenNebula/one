@@ -517,8 +517,8 @@ class ImageTransferController
         stored
     end
 
-    def self.finalize_backup(client, vm_id)
-        vm = VmController.get_one_vms(client, :vm_id => vm_id)
+    def self.finalize_backup(client, vm_id, vm: nil)
+        vm ||= VmController.get_one_vms(client, :vm_id => vm_id)
 
         vm_hash = vm.to_hash
 

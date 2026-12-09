@@ -598,63 +598,46 @@ get "#{API_PREFIX}/vms/:id/backups/:backup_id" do
         client = OpenNebula::Client.new(auth_token, ENDPOINT)
 
         vm_id = Helper.uuid_to_int(params[:id])
-        vm = VmController.get_one_vms(client, :vm_id => vm_id)
-
-        vm_hash = vm.to_hash
-        hist = vm_hash['VM']['HISTORY_RECORDS']['HISTORY']
-        host = hist.is_a?(Array) ? hist.last['HOSTNAME'] : hist['HOSTNAME']
-
-        if host.nil?
-            LOGGER.error "Unable to find host for VM #{vm_id}"
-            halt 500, Helper.fault_response("Unable to find host for VM #{vm_id}")
+        backup_id = params[:backup_id]
+        vm, entry, phase = BackupController.with_vm_backup(client, vm_id, backup_id) do |vm, entry|
+            phase = BackupController.pending_backup_phase(vm, entry)
+            mapping_pending = entry['backup_id'].to_s.empty? || entry['increment_src'].to_s.empty?
+            if phase == 'succeeded' && mapping_pending
+                BackupController.update_vm_backup(client, vm, backup_id, params[:id])
+            end
+            [vm, entry, phase]
         end
 
-        if ONEBEX_PORT.to_s.empty?
-            LOGGER.error 'OneBEX Port not defined. Please configure it in config/environment.rb.'
-            halt 500, Helper.fault_response('OneBEX Port not defined.')
+        if phase == 'starting'
+            hist = vm.to_hash.dig('VM', 'HISTORY_RECORDS', 'HISTORY')
+            hist = hist.last if hist.is_a?(Array)
+            host = hist&.fetch('HOSTNAME', nil)
+
+            if host.nil?
+                LOGGER.error "Unable to find host for VM #{vm_id}"
+                halt 500, Helper.fault_response("Unable to find host for VM #{vm_id}")
+            end
+
+            if ONEBEX_PORT.to_s.empty?
+                LOGGER.error 'OneBEX Port not defined. Please configure it in config/environment.rb.'
+                halt 500, Helper.fault_response('OneBEX Port not defined.')
+            end
+
+            begin
+                onebex_url = URI("http://#{host}:#{ONEBEX_PORT}")
+                status_response = ImageTransferController.onebex_status(onebex_url, vm_id)
+                LOGGER.info "OneBEX status for VM #{vm_id}: #{status_response}"
+                phase = BackupController.pending_backup_phase(vm, entry, status_response)
+            rescue StandardError => e
+                LOGGER.warn "Could not get OneBEX status for VM #{vm_id}: #{e.message}"
+            end
         end
-
-        onebex_url = "http://#{host}:#{ONEBEX_PORT}"
-
-        status_response = nil
-
-        begin
-            status_response = ImageTransferController.onebex_status(
-                URI(onebex_url),
-                vm_id
-            )
-
-            LOGGER.info "OneBEX status for VM #{vm_id}: #{status_response}"
-        rescue StandardError => e
-            LOGGER.warn "Could not get OneBEX status for VM #{vm_id}: #{e.message}"
-        end
-
-        mapping_path = BackupController.get_mapping_file_path(client)
-        entry = nil
-        if mapping_path && File.exist?(mapping_path)
-            mapping = BackupController.read_backup_mapping(mapping_path)
-            entry = mapping[params[:backup_id]]
-        end
-
-        phase = BackupController.pending_backup_phase(vm, entry, status_response)
-        mapping_pending = entry &&
-                          (entry['backup_id'].to_s.empty? || entry['increment_src'].to_s.empty?)
-        if phase == 'succeeded' && mapping_pending
-            BackupController.update_vm_backup(client, vm, params[:backup_id], params[:id])
-        end
-
-        veeam_description = BackupController.get_veeam_description(vm)
-
-        decrypted_id = BackupController.decrypt_backup_uuid(
-            client,
-            params[:backup_id]
-        )
 
         response = BackupController.onebex_backup_to_ovirtbackup(
             vm_id,
-            params[:backup_id],
-            decrypted_id[:checkpoint],
-            veeam_description,
+            backup_id,
+            entry['checkpoint'] || '0',
+            BackupController.get_veeam_description(vm),
             phase
         )
 
@@ -1178,12 +1161,15 @@ post "#{API_PREFIX}/vms/:id/backups/:backup_id/finalize" do
 
         client = OpenNebula::Client.new(auth_token, ENDPOINT)
 
-        backup = BackupController.decrypt_backup_uuid(client, params[:backup_id])
-        vm_id = backup[:vm_id]
+        vm_id = Helper.uuid_to_int(params[:id])
+        backup_id = params[:backup_id]
+        rc, msg = BackupController.with_vm_backup(client, vm_id, backup_id) do |vm, entry, path|
+            next [200, { :status => 'complete' }] if entry['failed']
 
-        rc, msg = ImageTransferController.finalize_backup(client, vm_id)
-
-        BackupController.mark_backup_finalized(client, params[:backup_id]) unless rc != 200
+            result = ImageTransferController.finalize_backup(client, vm_id, :vm => vm)
+            BackupController.mark_backup_finalized(path, backup_id) if result.first == 200
+            result
+        end
 
         halt rc, msg.to_json
     rescue Helper::LookupError

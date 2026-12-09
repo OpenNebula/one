@@ -18,6 +18,8 @@ require 'json'
 require 'opennebula'
 require 'logger'
 require 'fileutils'
+require 'securerandom'
+require 'tempfile'
 
 require_relative 'vm_controller'
 require_relative 'disk_controller'
@@ -40,6 +42,8 @@ IMAGE_STATES = {
 
 # BackupController is responsible for managing backups in OpenNebula.
 class BackupController
+
+    BACKUP_LOCK_COUNT = 64
 
     def self.is_backup_finalized?(client, vm_id, backup_id, increment_source)
         uuid = find_uuid_by_details(client, vm_id, backup_id, increment_source)
@@ -94,8 +98,7 @@ class BackupController
     end
 
     # Helper method to get the path to the Veeam mapping file
-    def self.get_mapping_file_path(client)
-        ds_id = find_backup_ds(client)
+    def self.get_mapping_file_path(client, ds_id = find_backup_ds(client))
         return if ds_id.nil? || ds_id == '401_error'
 
         base_path = get_datastore_base_path(client, ds_id)
@@ -121,30 +124,92 @@ class BackupController
         end
     end
 
-    def self.generate_uuid_only(client, vm_id)
-        require 'securerandom'
-        uuid = SecureRandom.uuid
-        mapping_path = get_mapping_file_path(client)
-        if mapping_path.nil?
-            raise 'Backup datastore not found'
+    # Serialize lifecycle operations for the same VM across API workers. Use
+    # a bounded set of locks separate from the lock protecting the JSON file.
+    def self.with_backup_lock(mapping_path, vm_id, &block)
+        lock_index = vm_id.to_i % BACKUP_LOCK_COUNT
+        with_mapping_lock("#{mapping_path}.vm-#{lock_index}", &block)
+    end
+
+    # Keep the previous mapping readable if writing the replacement fails.
+    def self.write_backup_mapping(mapping_path, mapping)
+        mode = File.exist?(mapping_path) ? File.stat(mapping_path).mode : (0o666 & ~File.umask)
+        Tempfile.create('veeam-mapping', File.dirname(mapping_path)) do |file|
+            file.write(JSON.pretty_generate(mapping))
+            file.flush
+            file.chmod(mode & 0o777)
+            File.rename(file.path, mapping_path)
         end
+    end
+
+    def self.finalized_backup?(entry)
+        entry['finalized'].to_s.downcase == 'true'
+    end
+
+    def self.provisional_backup?(entry)
+        !finalized_backup?(entry) && entry['backup_id'].to_s.empty? &&
+            entry['increment_src'].to_s.empty?
+    end
+
+    def self.record_pending_backup(mapping_path, vm_id, checkpoint, new_backup:)
+        uuid = SecureRandom.uuid
 
         with_mapping_lock(mapping_path) do
-            mapping = if File.exist?(mapping_path)
-                          JSON.parse(File.read(mapping_path))
-                      else
-                          {}
-                      end
+            mapping = File.exist?(mapping_path) ? JSON.parse(File.read(mapping_path)) : {}
+            if new_backup
+                mapping.delete_if do |old_uuid, entry|
+                    next false unless entry['vm_id'].to_s == vm_id.to_s && provisional_backup?(entry)
+
+                    LOGGER.info "Removing stale backup mapping #{old_uuid} for VM #{vm_id}"
+                    true
+                end
+            end
+
             mapping[uuid] = {
                 'vm_id' => vm_id,
                 'backup_id' => '',
                 'increment_src' => '',
                 'finalized' => false,
-                'invalid' => false
+                'invalid' => false,
+                'checkpoint' => checkpoint
             }
-            File.write(mapping_path, JSON.pretty_generate(mapping))
+            write_backup_mapping(mapping_path, mapping)
         end
         uuid
+    end
+
+    def self.with_vm_backup(client, vm_id, uuid)
+        mapping_path = get_mapping_file_path(client)
+        raise Helper::LookupError.new(404, 'Backup mapping not found') unless mapping_path
+
+        with_backup_lock(mapping_path, vm_id) do
+            vm = VmController.get_one_vms(client, :vm_id => vm_id)
+            entry = read_backup_mapping(mapping_path)[uuid]
+            unless entry && entry['vm_id'].to_s == vm_id.to_s
+                raise Helper::LookupError.new(404, 'Backup not found')
+            end
+
+            if provisional_backup?(entry) && !entry['failed'] &&
+               pending_backup_phase(vm, entry) == 'failed'
+                entry = mark_pending_backup_failed(mapping_path, uuid)
+            end
+
+            yield vm, entry, mapping_path
+        end
+    end
+
+    def self.mark_pending_backup_failed(mapping_path, uuid)
+        with_mapping_lock(mapping_path) do
+            mapping = JSON.parse(File.read(mapping_path))
+            entry = mapping.fetch(uuid)
+            if provisional_backup?(entry)
+                entry['failed'] = true
+                entry['invalid'] = true
+                write_backup_mapping(mapping_path, mapping)
+                LOGGER.info "Marked backup mapping #{uuid} failed for VM #{entry['vm_id']}"
+            end
+            entry
+        end
     end
 
     def self.backup_state(state_number)
@@ -194,11 +259,10 @@ class BackupController
     # An interactive backup stays in BACKUP/BACKUP_POWEROFF until finalized.
     # Returning to a normal VM state before finalize means the operation ended
     # unsuccessfully, even if OneBEX still has stale export status.
-    def self.pending_backup_phase(vm, entry, status_response)
+    def self.pending_backup_phase(vm, entry, status_response = nil)
         if entry
-            finalized = entry['finalized'] == true ||
-                        entry['finalized'].to_s.downcase == 'true'
-            return vm.status == 'back' ? 'finalizing' : 'succeeded' if finalized
+            return vm.status == 'back' ? 'finalizing' : 'succeeded' if finalized_backup?(entry)
+            return 'failed' if entry['failed']
             return 'failed' if ['runn', 'poff'].include?(vm.status)
         end
 
@@ -241,7 +305,7 @@ class BackupController
                 if current_checkpoint.empty? || current_checkpoint == '0'
                     mapping[uuid]['checkpoint'] = checkpoint
                 end
-                File.write(mapping_path, JSON.pretty_generate(mapping))
+                write_backup_mapping(mapping_path, mapping)
             end
         end
         LOGGER.info("Updated backup mapping: uuid=#{uuid} " \
@@ -648,8 +712,6 @@ class BackupController
             return 409, fault.to_json
         end
 
-        old_state = vm.status
-
         is_incremental = !checkpoint_id.nil?
 
         if is_incremental
@@ -752,28 +814,28 @@ class BackupController
         end
         LOGGER.info "Found Veeam backup datastore: #{ds_id} for VM #{vm_id}"
 
-        # Edge case: the VM is already in backup state.
-        # Can happen when the backup request is retried (network issue, auth token expired, etc.)
-        if old_state == 'back'
-            LOGGER.info "VM #{vm_id} already in backup state."
-        else
-            LOGGER.info "Initiating backup for VM #{vm_id} with " \
-                "datastore #{ds_id}, reset=#{!is_incremental}"
-            rc = vm.backup(ds_id, !is_incremental)
-            if OpenNebula.is_error?(rc)
-                LOGGER.error "Failed to initiate backup for VM #{vm_id}: #{rc.message}"
-                return 400, "Failed to initiate backup: #{rc.message}"
-            end
-            LOGGER.info "Backup initiated successfully for VM #{vm_id}"
-        end
-
-        full_backup_id = generate_uuid_only(client, vm_id)
-
         increment_source = is_incremental ? checkpoint_id : '0'
+        mapping_path = get_mapping_file_path(client, ds_id)
+        full_backup_id = with_backup_lock(mapping_path, vm_id) do
+            vm = VmController.get_one_vms(client, :vm_id => vm_id)
+            new_backup = vm.status != 'back'
+            if new_backup
+                LOGGER.info "Initiating backup for VM #{vm_id} with " \
+                    "datastore #{ds_id}, reset=#{!is_incremental}"
+                rc = vm.backup(ds_id, !is_incremental)
+                if OpenNebula.is_error?(rc)
+                    LOGGER.error "Failed to initiate backup for VM #{vm_id}: #{rc.message}"
+                    return 400, "Failed to initiate backup: #{rc.message}"
+                end
+                LOGGER.info "Backup initiated successfully for VM #{vm_id}"
+            else
+                LOGGER.info "VM #{vm_id} already in backup state."
+            end
 
-        update_backup_mapping(client, full_backup_id, '', '', increment_source)
-
-        save_last_backup_description(vm, veeam_description, full_backup_id)
+            uuid = record_pending_backup(mapping_path, vm_id, increment_source, :new_backup => new_backup)
+            save_last_backup_description(vm, veeam_description, uuid)
+            uuid
+        end
 
         LOGGER.info "Backup operation initiated successfully for VM #{vm_id}," \
             ' returning pending backup data'
@@ -795,7 +857,7 @@ class BackupController
             next false unless entry && entry['vm_id'].to_i == vm_id.to_i
 
             entry['invalid'] = true
-            File.write(mapping_path, JSON.pretty_generate(mapping))
+            write_backup_mapping(mapping_path, mapping)
             LOGGER.info "Marked checkpoint #{checkpoint_id} invalid for VM #{vm_id}: " \
                 "backup_id=#{entry['backup_id']} increment_src=#{entry['increment_src']}"
             true
@@ -943,25 +1005,18 @@ class BackupController
         return 200, { :checkpoint => checkpoints }.to_json
     end
 
-    def self.mark_backup_finalized(client, uuid, backup_id = nil, increment_src = nil)
-        mapping_path = get_mapping_file_path(client)
-        return false if mapping_path.nil?
-
+    def self.mark_backup_finalized(mapping_path, uuid)
         with_mapping_lock(mapping_path) do
             return false unless File.exist?(mapping_path)
 
             mapping = JSON.parse(File.read(mapping_path))
-            if mapping[uuid]
-                mapping[uuid]['backup_id'] = backup_id if backup_id
-                mapping[uuid]['increment_src'] = increment_src if increment_src
-                mapping[uuid]['finalized'] = true
-                File.write(mapping_path, JSON.pretty_generate(mapping))
-                LOGGER.info("Backup #{uuid} marked as finalized in mapping")
-                return true
-            else
-                LOGGER.error("UUID #{uuid} not found in mapping")
-                return false
-            end
+            entry = mapping[uuid]
+            return false unless entry && !entry['failed']
+
+            entry['finalized'] = true
+            write_backup_mapping(mapping_path, mapping)
+            LOGGER.info("Backup #{uuid} marked as finalized in mapping")
+            true
         end
     end
 
