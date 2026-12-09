@@ -14,8 +14,6 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import * as ACTIONS from '@modules/constants/actions'
-// eslint-disable-next-line no-unused-vars
-import { LockInfo, Permissions } from '@modules/constants/common'
 
 /**
  * @typedef VNetworkTemplate
@@ -26,8 +24,8 @@ import { LockInfo, Permissions } from '@modules/constants/common'
  * @property {string} GID - Group id
  * @property {string} GNAME - Group name
  * @property {string} REGTIME - Registration time
- * @property {Permissions} PERMISSIONS - Permissions
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {object} TEMPLATE - Template
  * @property {string} [TEMPLATE.VN_MAD] - Virtual network manager
  */

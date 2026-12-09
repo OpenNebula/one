@@ -30,11 +30,8 @@ import {
   ODS_USER_INPUT_TYPES,
   ODSUserInput,
 } from '@ConstantsModule'
-import {
-  Field,
-  applyInputSelector,
-  arrayToOptions,
-} from '@modules/utils/schema'
+
+import { applyInputSelector, arrayToOptions } from '@modules/utils/schema'
 import { sentenceCase } from '@modules/utils/string'
 import {
   formatDateByPattern,
@@ -264,7 +261,7 @@ const odsUserInputValidation = (type, odsUserInput) => {
 
 /**
  * @param {ODSUserInput} odsUserInput - ODS User Input
- * @returns {Field} Field Properties
+ * @returns {import('./schema').Field} Field Properties
  */
 export const schemaOdsUserInputField = (odsUserInput = {}) => {
   const type = odsUserInputType(odsUserInput)

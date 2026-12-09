@@ -13,8 +13,6 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-// eslint-disable-next-line prettier/prettier, no-unused-vars
-import { VmQuota, NetworkQuota, DatastoreQuota, ImageQuota } from '@modules/constants/quota'
 import * as ACTIONS from '@modules/constants/actions'
 import { COLOR } from '@modules/constants/color'
 import * as STATES from '@modules/constants/states'
@@ -39,15 +37,15 @@ import * as STATES from '@modules/constants/states'
  * @property {LoginToken|LoginToken[]} [LOGIN_TOKEN] - Token to login
  * @property {object} TEMPLATE - Template
  * @property {string} [TEMPLATE.TOKEN_PASSWORD] - Password token
- * @property {{ DATASTORE: DatastoreQuota|DatastoreQuota[] }} [DATASTORE_QUOTA] - Datastore quotas
- * @property {{ NETWORK: NetworkQuota|NetworkQuota[] }} [NETWORK_QUOTA] - Network quotas
- * @property {{ VM: VmQuota }} [VM_QUOTA] - VM quotas
- * @property {{ IMAGE: ImageQuota|ImageQuota[] }} [IMAGE_QUOTA] - Image quotas
+ * @property {{ DATASTORE: import('./quota').DatastoreQuota|import('./quota').DatastoreQuota[] }} [DATASTORE_QUOTA] - Datastore quotas
+ * @property {{ NETWORK: import('./quota').NetworkQuota|import('./quota').NetworkQuota[] }} [NETWORK_QUOTA] - Network quotas
+ * @property {{ VM: import('./quota').VmQuota }} [VM_QUOTA] - VM quotas
+ * @property {{ IMAGE: import('./quota').ImageQuota|import('./quota').ImageQuota[] }} [IMAGE_QUOTA] - Image quotas
  * @property {{
- * DATASTORE: DatastoreQuota|DatastoreQuota[],
- * NETWORK: NetworkQuota|NetworkQuota[],
- * VM: VmQuota,
- * IMAGE: ImageQuota|ImageQuota[]
+ * DATASTORE: import('./quota').DatastoreQuota|import('./quota').DatastoreQuota[],
+ * NETWORK: import('./quota').NetworkQuota|import('./quota').NetworkQuota[],
+ * VM: import('./quota').VmQuota,
+ * IMAGE: import('./quota').ImageQuota|import('./quota').ImageQuota[]
  * }} [DEFAULT_USER_QUOTAS] - Default quotas
  */
 

@@ -58,6 +58,12 @@ import VrTemplateAPI from '@modules/features/OneApi/vrouterTemplate'
 import ZoneAPI from '@modules/features/OneApi/zone'
 
 export {
+  getGroupProfileLabels,
+  getProfileGroups,
+  getUserProfileLabels,
+} from '@modules/features/OneApi/labels'
+
+export {
   AclAPI,
   AuthAPI,
   BackupJobAPI,

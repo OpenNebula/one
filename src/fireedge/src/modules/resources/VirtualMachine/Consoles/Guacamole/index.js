@@ -13,18 +13,9 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-/* eslint-disable no-unused-vars */
-/* eslint-disable jsdoc/valid-types */
 import { useRef } from 'react'
 
-import GuacamoleClient, {
-  GuacamoleClientType,
-} from '@modules/resources/VirtualMachine/Consoles/Guacamole/client'
-import {
-  GuacamoleDisplayPlugin,
-  GuacamoleKeyboardPlugin,
-  GuacamoleMousePlugin,
-} from '@modules/resources/VirtualMachine/Consoles/Guacamole/plugins'
+import GuacamoleClient from '@modules/resources/VirtualMachine/Consoles/Guacamole/client'
 import {
   reducePlugin,
   useGetLatest,
@@ -35,11 +26,11 @@ import {
  *
  * @param {object} options - Options
  * @param {string} options.id - Session includes type and VM id. Eg: '6-vnc'
- * @param {...any} [plugins] - Plugins
- * @returns {GuacamoleClientType &
- * GuacamoleDisplayPlugin &
- * GuacamoleKeyboardPlugin &
- * GuacamoleMousePlugin} session
+ * @param {...any} plugins - Plugins
+ * @returns {import('./client').GuacamoleClientType &
+ * import('./plugins/display').GuacamoleDisplayPlugin &
+ * import('./plugins/keyboard').GuacamoleKeyboardPlugin &
+ * import('./plugins/mouse').GuacamoleMousePlugin} Guacamole session
  */
 const useGuacamoleSession = (options, ...plugins) => {
   // Create the guacamole instance

@@ -13,10 +13,6 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-// eslint-disable-next-line prettier/prettier, no-unused-vars
-import { VmQuota, NetworkQuota, DatastoreQuota, ImageQuota } from '@modules/constants/quota'
-// eslint-disable-next-line no-unused-vars
-import { VLANRule } from '@modules/constants/vlanRule'
 
 /**
  * @typedef Group
@@ -25,17 +21,17 @@ import { VLANRule } from '@modules/constants/vlanRule'
  * @property {{ ID: string[] }} [USERS] - List of user ids
  * @property {{ ID: string[] }} [ADMINS] - List of admin ids
  * @property {string|number} TEMPLATE - Template
- * @property {{ DATASTORE: DatastoreQuota|DatastoreQuota[] }} [DATASTORE_QUOTA] - Datastore quotas
- * @property {{ NETWORK: NetworkQuota|NetworkQuota[] }} [NETWORK_QUOTA] - Network quotas
- * @property {{ VM: VmQuota }} [VM_QUOTA] - VM quotas
- * @property {{ IMAGE: ImageQuota|ImageQuota[] }} [IMAGE_QUOTA] - Image quotas
+ * @property {{ DATASTORE: import('./quota').DatastoreQuota|import('./quota').DatastoreQuota[] }} [DATASTORE_QUOTA] - Datastore quotas
+ * @property {{ NETWORK: import('./quota').NetworkQuota|import('./quota').NetworkQuota[] }} [NETWORK_QUOTA] - Network quotas
+ * @property {{ VM: import('./quota').VmQuota }} [VM_QUOTA] - VM quotas
+ * @property {{ IMAGE: import('./quota').ImageQuota|import('./quota').ImageQuota[] }} [IMAGE_QUOTA] - Image quotas
  * @property {{
- * DATASTORE: DatastoreQuota|DatastoreQuota[],
- * NETWORK: NetworkQuota|NetworkQuota[],
- * VM: VmQuota,
- * IMAGE: ImageQuota|ImageQuota[]
+ * DATASTORE: import('./quota').DatastoreQuota|import('./quota').DatastoreQuota[],
+ * NETWORK: import('./quota').NetworkQuota|import('./quota').NetworkQuota[],
+ * VM: import('./quota').VmQuota,
+ * IMAGE: import('./quota').ImageQuota|import('./quota').ImageQuota[]
  * }} [DEFAULT_GROUP_QUOTAS] - Default quotas
- * @property {{ VLAN_RULES: VLANRule|VLANRule[] }} [VLAN_RULES] - VLAN Rules
+ * @property {{ VLAN_RULES: import('./vlanRule').VLANRule|import('./vlanRule').VLANRule[] }} [VLAN_RULES] - VLAN Rules
  */
 
 export const GROUP_ACTIONS = {

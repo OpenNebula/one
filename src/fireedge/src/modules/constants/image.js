@@ -15,10 +15,6 @@
  * ------------------------------------------------------------------------- */
 import * as STATES from '@modules/constants/states'
 import * as ACTIONS from '@modules/constants/actions'
-// eslint-disable-next-line no-unused-vars
-import { Permissions, LockInfo } from '@modules/constants/common'
-// eslint-disable-next-line no-unused-vars
-import { DiskSnapshots } from '@modules/constants/vm'
 
 /**
  * @typedef Image
@@ -30,8 +26,8 @@ import { DiskSnapshots } from '@modules/constants/vm'
  * @property {string} GNAME - Group name
  * @property {string} STATE - State
  * @property {string} PREV_STATE - Previous state
- * @property {Permissions} PERMISSIONS - Permissions
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {IMAGE_TYPES_STR} TYPE - Type
  * @property {DISK_TYPES_STR} DISK_TYPE - Disk type
  * @property {string} PERSISTENT - Persistent
@@ -51,7 +47,7 @@ import { DiskSnapshots } from '@modules/constants/vm'
  * @property {{ ID: string|string[] }} CLONES - Clones
  * @property {{ ID: string|string[] }} APP_CLONES - App clones
  * @property {object} TEMPLATE - Template
- * @property {DiskSnapshots} SNAPSHOTS - Snapshots information
+ * @property {import('./vm').DiskSnapshots} SNAPSHOTS - Snapshots information
  */
 
 /** @enum {string} Image type */

@@ -38,10 +38,11 @@
  */
 
 /**
- * @typedef VmQuota
- * @description Running quotas will be increased or decreased depending
+ * Running quotas will be increased or decreased depending
  * on the state of the Virtual Machine. The states in which the machine
  * is counted as “Running” are `ACTIVE` , `HOLD`, `PENDING` and `CLONING`.
+ *
+ * @typedef {object} VmQuota
  * @property {Quota} VMS - Maximum number of VMs that can be created
  * @property {Quota} VMS_USED - {@link VmQuota.VMS}
  * @property {Quota} RUNNING_VMS - Maximum number of VMs that can be running

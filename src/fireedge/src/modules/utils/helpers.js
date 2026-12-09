@@ -22,7 +22,6 @@ import {
   VN_DRIVERS,
 } from '@ConstantsModule'
 import { isMergeableObject } from '@modules/utils/merge'
-import { Field } from '@modules/utils/schema'
 import { sentenceCase } from '@modules/utils/string'
 import DOMPurify from 'dompurify'
 import _ from 'lodash'
@@ -273,9 +272,9 @@ export const getObjectSchemaFromFields = (fields) =>
   }, object())
 
 /**
- * @param {Field[]} fields - Fields
+ * @param {import('./schema').Field[]} fields - Fields
  * @param {HYPERVISORS} hypervisor - Hypervisor
- * @returns {Field[]} Filtered fields
+ * @returns {import('./schema').Field[]} Filtered fields
  */
 export const filterFieldsByHypervisor = (
   fields,
@@ -291,9 +290,9 @@ export const filterFieldsByHypervisor = (
     )
 
 /**
- * @param {Field[]} fields - Fields
+ * @param {import('./schema').Field[]} fields - Fields
  * @param {VN_DRIVERS} driver - Driver
- * @returns {Field[]} Filtered fields
+ * @returns {import('./schema').Field[]} Filtered fields
  */
 export const filterFieldsByDriver = (fields, driver = false) =>
   fields

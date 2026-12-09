@@ -17,10 +17,6 @@ import { T } from '@modules/constants'
 import * as ACTIONS from '@modules/constants/actions'
 import { COLOR } from '@modules/constants/color'
 import * as STATES from '@modules/constants/states'
-// eslint-disable-next-line no-unused-vars
-import { LockInfo, Permissions } from '@modules/constants/common'
-// eslint-disable-next-line no-unused-vars
-import { ScheduleAction } from '@modules/constants/scheduler'
 
 /**
  * @typedef {object} NicAlias
@@ -118,7 +114,7 @@ import { ScheduleAction } from '@modules/constants/scheduler'
  * @property {string|number} GID - Group id
  * @property {string} UNAME - User name
  * @property {string} GNAME - Group name
- * @property {Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
  * @property {string|number} LAST_POLL - Last poll
  * @property {string|number} STATE - Current state
  * @property {string|number} LCM_STATE - Current LCM state
@@ -127,7 +123,7 @@ import { ScheduleAction } from '@modules/constants/scheduler'
  * @property {string|number} STIME - Start time
  * @property {string|number} ETIME - End time
  * @property {string|number} DEPLOY_ID - Deploy id
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {object} MONITORING - Monitoring information
  * @property {number} [MONITORING.CPU] - Percentage of 1 CPU consumed (two fully consumed cpu is 2.0)
  * @property {number} [MONITORING.DISKRDBYTES] - Amount of bytes read from disk
@@ -165,7 +161,7 @@ import { ScheduleAction } from '@modules/constants/scheduler'
  * @property {any} [TEMPLATE.OS] -
  * @property {any} [TEMPLATE.PCI] -
  * @property {any} [TEMPLATE.RAW] -
- * @property {ScheduleAction|ScheduleAction[]} [TEMPLATE.SCHED_ACTION] -
+ * @property {import('./scheduler').ScheduleAction|import('./scheduler').ScheduleAction[]} [TEMPLATE.SCHED_ACTION] -
  * @property {Snapshot|Snapshot[]} [TEMPLATE.SNAPSHOT] -
  * @property {any} [TEMPLATE.SECURITY_GROUP_RULE] -
  * @property {any} [TEMPLATE.SPICE_OPTIONS] -

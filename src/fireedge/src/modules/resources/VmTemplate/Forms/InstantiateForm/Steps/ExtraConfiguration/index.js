@@ -22,7 +22,6 @@ import { useViews } from '@FeaturesModule'
 import { getActionsAvailable as getSectionsAvailable } from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
 
-import { TabType } from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/ExtraConfiguration'
 import BootOrder from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/ExtraConfiguration/booting/bootOrder'
 import Networking from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/ExtraConfiguration/networking'
 import Placement from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/ExtraConfiguration/placement'
@@ -38,7 +37,7 @@ import { SCHEMA } from '@modules/resources/VmTemplate/Forms/InstantiateForm/Step
 
 export const STEP_ID = 'extra'
 
-/** @type {TabType[]} */
+/** @type {import('../../../CreateForm/Steps/ExtraConfiguration').TabType[]} */
 export const TABS = [
   Storage,
   Networking,

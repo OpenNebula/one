@@ -1,6 +1,12 @@
 {
   "extends": ["opennebula"],
   "settings": {
+    "jsdoc": {
+      "mode": "permissive",
+      "tagNamePreference": {
+        "return": "returns"
+      }
+    },
     "import/resolver": {
       "alias": {
         "map": [

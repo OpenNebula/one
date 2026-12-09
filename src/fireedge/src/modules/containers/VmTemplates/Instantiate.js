@@ -20,23 +20,39 @@ import { Redirect, useHistory, useLocation } from 'react-router'
 
 import {
   GroupAPI,
+  oneApi,
   useGeneralApi,
   UserAPI,
   useSystemData,
   useViews,
   VmTemplateAPI,
+  getGroupProfileLabels,
+  getProfileGroups,
+  getUserProfileLabels,
 } from '@FeaturesModule'
 
-import { DefaultFormStepper, SkeletonStepsForm } from '@ComponentsModule'
+import {
+  DefaultFormStepper,
+  SkeletonStepsForm,
+  applyLabelChanges,
+  getLabelRows,
+} from '@ComponentsModule'
 import { VmTemplate } from '@ResourcesModule'
 
 import {
   jsonToXml,
   filterTemplateData,
   transformActionsInstantiate,
+  encodeLabels,
 } from '@UtilsModule'
 
-import { RESOURCE_NAMES, T, TAB_FORM_MAP, PATH } from '@ConstantsModule'
+import {
+  ONEADMIN_ID,
+  RESOURCE_NAMES,
+  T,
+  TAB_FORM_MAP,
+  PATH,
+} from '@ConstantsModule'
 
 const _ = require('lodash')
 
@@ -100,6 +116,72 @@ export function InstantiateVmTemplate() {
   const resource = RESOURCE_NAMES.VM_TEMPLATE
   const { features } = getResourceView(resource)
 
+  const inheritLabels = async (vmIds, submissionState) => {
+    const state = store.getState()
+    const { user } = state.auth
+    if (
+      state.general?.zone !== submissionState.general?.zone ||
+      user?.ID !== submissionState.auth?.user?.ID
+    )
+      return
+
+    const groups = getProfileGroups(state)
+    const labels = {
+      user: getUserProfileLabels(user),
+      group: Object.fromEntries(
+        groups.map((group) => [group.NAME, getGroupProfileLabels(group)])
+      ),
+    }
+    const { all } = getLabelRows(
+      labels,
+      { user, groups, isOneAdmin: String(user?.ID) === ONEADMIN_ID },
+      resource,
+      [String(templateId)]
+    )
+    const inherited = all.filter(
+      ({ editable, selection }) => editable && selection
+    )
+    if (!inherited.length) return
+
+    const changes = Object.fromEntries(inherited.map(({ id }) => [id, true]))
+    const { labels: updated, affected } = applyLabelChanges(
+      labels,
+      inherited,
+      changes,
+      RESOURCE_NAMES.VM,
+      vmIds
+    )
+
+    const saveLabels = (endpoint, profile, tree) => {
+      const template = jsonToXml(
+        {
+          FIREEDGE: {
+            ...profile.TEMPLATE?.FIREEDGE,
+            LABELS: encodeLabels(tree),
+          },
+        },
+        { addRoot: true, encode: false }
+      )
+
+      return store
+        .dispatch(
+          endpoint.initiate(
+            { id: profile.ID, template, replace: 1 },
+            { track: false }
+          )
+        )
+        .unwrap()
+    }
+
+    const { updateGroup, updateUser } = oneApi.endpoints
+    const requests = groups
+      .filter(({ NAME }) => affected.groups.has(NAME))
+      .map((group) => saveLabels(updateGroup, group, updated.group[group.NAME]))
+    if (affected.user) requests.push(saveLabels(updateUser, user, updated.user))
+
+    await Promise.allSettled(requests)
+  }
+
   const onSubmit = async (templates) => {
     try {
       // Get current state and modified fields
@@ -107,8 +189,8 @@ export function InstantiateVmTemplate() {
       const modifiedFields = currentState.general?.modifiedFields
 
       // Iterate over all the templates
-      await Promise.all(
-        templates.map((rawTemplate) => {
+      const results = await Promise.allSettled(
+        templates.map(async (rawTemplate) => {
           // Get the original template
           const existingTemplate = {
             ...apiTemplateData?.TEMPLATE,
@@ -152,25 +234,32 @@ export function InstantiateVmTemplate() {
           )
 
           // Convert template to xml
-          const xmlFinal = jsonToXml(filteredTemplate)
-
-          // Modify template
-          rawTemplate.template = xmlFinal
+          const template = jsonToXml(filteredTemplate)
 
           // Instantiate virtual machine
-          return instantiate(rawTemplate).unwrap()
+          return instantiate({ ...rawTemplate, template }).unwrap()
         })
       )
 
+      const instantiatedVmIds = results
+        .filter(({ status }) => status === 'fulfilled')
+        .map(({ value }) => value)
+      if (!instantiatedVmIds.length) return
+
       resetFieldPath()
       resetModifiedFields()
-
       history.push(PATH.INSTANCE.VMS.LIST)
 
-      const total = templates.length
+      await inheritLabels(instantiatedVmIds, currentState)
+
       const templateInfo = `#${templateId} ${templateName}`
-      enqueueInfo(T.InfoVMTemplateInstantiated, [total, templateInfo])
-    } catch {}
+      enqueueInfo(T.InfoVMTemplateInstantiated, [
+        instantiatedVmIds.length,
+        templateInfo,
+      ])
+    } catch (err) {
+      console.error('Error instantiating template: ', err)
+    }
   }
 
   if (!templateId || isError) {

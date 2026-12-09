@@ -24,7 +24,7 @@ import {
 } from '@ConstantsModule'
 import { responseDataToArray } from '@modules/utils/helpers'
 import { userInputsToArray } from '@modules/utils/modeling'
-import { arrayToOptions, Field } from '@modules/utils/schema'
+import { arrayToOptions } from '@modules/utils/schema'
 import { stringToBoolean } from '@modules/utils/string'
 
 // Functions or constants to use in schemaUserInput
@@ -43,7 +43,7 @@ const commonHtmlType = (htmlType) => !htmlType && INPUT_TYPES.HIDDEN
  * Get field properties to represent an user input defined by OpenNebula.
  *
  * @param {UserInputObject} userInput - User input from OpenNebula document
- * @returns {Field} Field properties
+ * @returns {import('./schema').Field} Field properties
  */
 const schemaUserInput = ({
   mandatory,

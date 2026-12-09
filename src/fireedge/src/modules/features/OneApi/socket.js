@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-import { ThunkDispatch } from 'redux-thunk'
-import socketIO, { Socket } from 'socket.io-client'
+import socketIO from 'socket.io-client'
 
 import { SOCKETS, WEBSOCKET_URL } from '@ConstantsModule'
 import { updateResourceOnPool } from '@modules/features/OneApi/common'
 import { oneApi } from '@modules/features/OneApi/oneApi'
+
+/** @typedef {import('redux-thunk').ThunkDispatch<any, undefined, import('redux').AnyAction>} ThunkDispatch */
 
 const poolConnections = new Map()
 
@@ -53,9 +54,9 @@ const poolConnections = new Map()
 /**
  * Creates a socket.
  *
- * @param {Socket} path - The path to get our client file from
- * @param {Socket} query - Any query parameters in our uri
- * @returns {Socket} Socket
+ * @param {string} path - Socket endpoint
+ * @param {object} query - Query parameters
+ * @returns {import('socket.io-client').Socket} Socket
  */
 const createWebsocket = (path, query) =>
   socketIO({

@@ -15,8 +15,6 @@
  * ------------------------------------------------------------------------- */
 import * as STATES from '@modules/constants/states'
 import { COLOR } from '@modules/constants/color'
-// eslint-disable-next-line no-unused-vars
-import { Permissions, LockInfo } from '@modules/constants/common'
 import * as ACTIONS from '@modules/constants/actions'
 import T from '@modules/constants/translates'
 
@@ -67,10 +65,10 @@ import T from '@modules/constants/translates'
  * @property {string} UNAME - User name
  * @property {string} GID - Group id
  * @property {string} GNAME - Group name
- * @property {Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
  * @property {string|number} STATE - Current state
  * @property {string|number} PREV_STATE - Previous state
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {{ ID: string|string[] }} CLUSTERS - Clusters
  * @property {{ ID: string|string[] }} VROUTERS - Virtual routers
  * @property {string} BRIDGE - Bridge

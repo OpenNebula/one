@@ -37,6 +37,11 @@ import {
   getSelectedResourceIds,
 } from '@modules/components/composed/LabelPanel/utils'
 
+export {
+  applyLabelChanges,
+  getLabelRows,
+} from '@modules/components/composed/LabelPanel/utils'
+
 const hasOwn = (object, key) =>
   Object.prototype.hasOwnProperty.call(object, key)
 const EMPTY_LABELS = Object.freeze({ user: {}, group: {} })

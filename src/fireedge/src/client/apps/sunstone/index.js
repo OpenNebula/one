@@ -23,10 +23,8 @@ import '@mui/material'
 
 import 'core-js'
 import PropTypes from 'prop-types'
-import { JSXElementConstructor } from 'react'
 import { Provider as ReduxProvider } from 'react-redux'
 import { BrowserRouter, StaticRouter } from 'react-router-dom'
-import { Store } from 'redux'
 import { Providers } from '@StylesModule'
 import { TranslationProvider } from '@ProvidersModule'
 import { buildTranslationLocale } from '@UtilsModule'
@@ -38,9 +36,9 @@ buildTranslationLocale()
 
 /**
  * @param {object} props - Props
- * @param {Store} props.store - Redux store
+ * @param {import('redux').Store} props.store - Redux store
  * @param {string|object} props.location - The URL the server received
- * @returns {JSXElementConstructor} Sunstone App
+ * @returns {import('react').ReactElement} Sunstone App
  */
 const Sunstone = ({ store = {}, location = '' }) => (
   <Providers.PreloadConfigProvider>

@@ -14,8 +14,6 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import * as ACTIONS from '@modules/constants/actions'
-// eslint-disable-next-line no-unused-vars
-import { LockInfo, Permissions } from '@modules/constants/common'
 
 /**
  * @typedef vRouterTemplate
@@ -25,8 +23,8 @@ import { LockInfo, Permissions } from '@modules/constants/common'
  * @property {string|number} GID - Group id
  * @property {string} UNAME - User name
  * @property {string} GNAME - Group name
- * @property {Permissions} PERMISSIONS - Permissions
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {string|number} REGTIME - Registration time
  * @property {object} TEMPLATE - Template information
  * @property {string} [TEMPLATE.CONTEXT] - Context

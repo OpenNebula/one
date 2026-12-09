@@ -15,8 +15,6 @@
  * ------------------------------------------------------------------------- */
 import * as ACTIONS from '@modules/constants/actions'
 import * as STATES from '@modules/constants/states'
-// eslint-disable-next-line no-unused-vars
-import { Permissions } from '@modules/constants/common'
 
 /**
  * @typedef Marketplace
@@ -27,7 +25,7 @@ import { Permissions } from '@modules/constants/common'
  * @property {string} GID - Group id
  * @property {string} GNAME - Group name
  * @property {0|1} STATE - Possible STATE values are 0 (ENABLE) and 1 (DISABLE)
- * @property {Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
  * @property {string} MARKET_MAD - Market manager
  * @property {string} ZONE_ID - Zone id
  * @property {string} TOTAL_MB - Total capacity

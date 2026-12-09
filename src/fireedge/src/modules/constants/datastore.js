@@ -17,8 +17,6 @@ import * as ACTIONS from '@modules/constants/actions'
 import * as STATES from '@modules/constants/states'
 // eslint-disable-next-line no-unused-vars
 import { DISK_TYPES_STR } from '@modules/constants/image'
-// eslint-disable-next-line no-unused-vars
-import { Permissions } from '@modules/constants/common'
 import { T } from '@modules/constants'
 
 /**
@@ -30,7 +28,7 @@ import { T } from '@modules/constants'
  * @property {string|number} GID - Group id
  * @property {string} GNAME - Group name
  * @property {0|1} STATE - Possible STATE values are 0 (READY) and 1 (DISABLE)
- * @property {Permissions} [PERMISSIONS] - Permissions
+ * @property {import('./common').Permissions} [PERMISSIONS] - Permissions
  * @property {string} DS_MAD - Datastore driver name
  * @property {string} TM_MAD - Transfer driver name
  * @property {string} BASE_PATH - Datastore directory

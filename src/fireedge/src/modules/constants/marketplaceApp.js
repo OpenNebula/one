@@ -13,8 +13,6 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-// eslint-disable-next-line no-unused-vars
-import { Permissions, LockInfo } from '@modules/constants/common'
 import * as ACTIONS from '@modules/constants/actions'
 
 /**
@@ -27,9 +25,9 @@ import * as ACTIONS from '@modules/constants/actions'
  * @property {string} GNAME - Group name
  * @property {string} UNAME - User name
  * @property {string} STATE - State
- * @property {Permissions} PERMISSIONS - Permissions
+ * @property {import('./common').Permissions} PERMISSIONS - Permissions
  * @property {string|number} TYPE - Type
- * @property {LockInfo} [LOCK] - Lock information
+ * @property {import('./common').LockInfo} [LOCK] - Lock information
  * @property {string} MARKETPLACE_ID - Marketplace id
  * @property {string} MARKETPLACE - Marketplace name
  * @property {string} SIZE - Size
