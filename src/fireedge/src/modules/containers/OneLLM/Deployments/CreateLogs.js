@@ -96,10 +96,7 @@ export function CreateOneLlmDeploymentLogs() {
               weight={TEXT_WEIGHTS.SEMIBOLD}
               value={deployment.name}
             />
-            <StatusTag
-              statusColor={status.color}
-              statusName={status.name}
-            />
+            <StatusTag statusColor={status.color} statusName={status.name} />
           </Stack>
           <SubmitButton
             size="medium"

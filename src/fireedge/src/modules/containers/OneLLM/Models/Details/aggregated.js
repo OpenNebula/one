@@ -78,8 +78,9 @@ export const AggregatedView = ({
 
     return {
       sources:
-        [...new Set(selectedData.map(({ source }) => source?.type ?? '-'))]
-          .join(', ') || '-',
+        [
+          ...new Set(selectedData.map(({ source }) => source?.type ?? '-')),
+        ].join(', ') || '-',
       size: selectedData.every(({ source }) => source?.size != null)
         ? prettyBytes(metrics['source.size'], 'B')
         : '-',

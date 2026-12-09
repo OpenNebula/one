@@ -46,16 +46,28 @@ export const Info = ({ data = {}, config = {} }) => {
   } = data
   const resources = [].concat(selected).filter(Boolean)
   const isSingle = resources.length === 1
-  const metadata = resources.map(({ uid, uname, gid, gname, permissions }) => ({
+  const metadata = resources.map(
+    ({
+      uid: resourceUid,
+      uname: resourceUname,
+      gid: resourceGid,
+      gname: resourceGname,
+      permissions: resourcePermissions,
+    }) => ({
+      UID: resourceUid,
+      UNAME: resourceUname,
+      GID: resourceGid,
+      GNAME: resourceGname,
+      PERMISSIONS: resourcePermissions,
+    })
+  )
+  const permissions = aggregatePermissions(metadata)
+  const {
     UID: uid,
     UNAME: uname,
     GID: gid,
     GNAME: gname,
-    PERMISSIONS: permissions,
-  }))
-  const permissions = aggregatePermissions(metadata)
-  const { UID: uid, UNAME: uname, GID: gid, GNAME: gname } =
-    aggregateOwnership(metadata)
+  } = aggregateOwnership(metadata)
   const isDisabled = isActionsDisabled || resources.length === 0
   const {
     id,
@@ -125,7 +137,8 @@ export const Info = ({ data = {}, config = {} }) => {
                 }}
                 handleEdit={handleChangePermission}
                 isDisabled={
-                  isDisabled || resources.some((resource) => !resource.permissions)
+                  isDisabled ||
+                  resources.some((resource) => !resource.permissions)
                 }
               />
             )}

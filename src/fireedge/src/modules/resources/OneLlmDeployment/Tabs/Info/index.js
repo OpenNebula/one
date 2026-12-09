@@ -54,17 +54,27 @@ export const Info = ({ data = {}, config = {} }) => {
   const selectedResources = [].concat(selected).filter(Boolean)
   const isSingle = selectedResources.length === 1
   const metadata = selectedResources.map(
-    ({ uid, uname, gid, gname, permissions }) => ({
-      UID: uid,
-      UNAME: uname,
-      GID: gid,
-      GNAME: gname,
-      PERMISSIONS: permissions,
+    ({
+      uid: resourceUid,
+      uname: resourceUname,
+      gid: resourceGid,
+      gname: resourceGname,
+      permissions: resourcePermissions,
+    }) => ({
+      UID: resourceUid,
+      UNAME: resourceUname,
+      GID: resourceGid,
+      GNAME: resourceGname,
+      PERMISSIONS: resourcePermissions,
     })
   )
   const permissions = aggregatePermissions(metadata)
-  const { UID: uid, UNAME: uname, GID: gid, GNAME: gname } =
-    aggregateOwnership(metadata)
+  const {
+    UID: uid,
+    UNAME: uname,
+    GID: gid,
+    GNAME: gname,
+  } = aggregateOwnership(metadata)
   const isDisabled = isActionsDisabled || selectedResources.length === 0
   const deployment = isSingle ? selectedResources[0] : {}
   const {

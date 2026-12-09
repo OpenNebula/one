@@ -25,8 +25,11 @@ import { T } from '@ConstantsModule'
  */
 const Logs = ({ data }) => {
   const id = data?.selected?.id ?? data?.id
-  const { data: logs, refetch, isFetching } =
-    OneLlmAPI.useGetOneLlmDeploymentLogsQuery({ id }, { skip: id == null })
+  const {
+    data: logs,
+    refetch,
+    isFetching,
+  } = OneLlmAPI.useGetOneLlmDeploymentLogsQuery({ id }, { skip: id == null })
 
   return <LogsViewer logs={logs} getLogs={refetch} isFetching={isFetching} />
 }

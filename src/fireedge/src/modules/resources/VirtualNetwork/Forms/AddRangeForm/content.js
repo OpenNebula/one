@@ -184,7 +184,7 @@ const Content = ({ isUpdate, oneConfig, adminGroup }) => {
 
   return (
     <Box display="grid" gap="1em">
-      <FormWithSchema fields={fields} />
+      <FormWithSchema cy="address-range" fields={fields} />
       <AttributesPanel
         title={T.CustomInformation}
         actions={{ add: true, edit: true, delete: true, copy: true }}
