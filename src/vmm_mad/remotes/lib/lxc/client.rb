@@ -17,6 +17,8 @@
 #--------------------------------------------------------------------------- #
 
 require 'command'
+require 'shellwords'
+require 'tmpdir'
 
 # LXC Cli Client. Runs LXC commands listed in COMMANDS and returns their
 # output in convenient data structures
@@ -67,6 +69,32 @@ class LXCClient
 
         cmd = append_options("#{COMMANDS[:create]} -n '#{name}'", options)
         Command.container_cmd(name, cmd)
+    end
+
+    # Ask the installed LXC parser to read the config without starting a container.
+    def validate_config(config)
+        Dir.mktmpdir('one-lxc-config-') do |path|
+            probe = File.join(path, 'probe')
+            Dir.mkdir(probe)
+            File.write(File.join(probe, 'config'), config)
+
+            cmd = "#{COMMANDS[:info]} -P #{Shellwords.escape(path)} -n probe -sH"
+            status, stdout, stderr = Command.execute(cmd, false)
+
+            return true if status == 0
+
+            if stderr.include?('Built without AppArmor support')
+                setting = stderr[/\b(lxc\.apparmor\.\w+)\s*=/, 1] || 'lxc.apparmor.profile'
+                STDERR.puts "This host's LXC build lacks AppArmor support. Remove #{setting} " \
+                            'from the VM template RAW section or the included LXC profile, ' \
+                            'or deploy on a host with AppArmor-enabled LXC.'
+            else
+                output = stderr.empty? ? stdout : stderr
+                STDERR.puts "LXC configuration validation failed: #{output}"
+            end
+
+            false
+        end
     end
 
     def destroy(name, options = {})

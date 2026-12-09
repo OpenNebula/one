@@ -96,6 +96,9 @@ class Container
 
     # Creates container in Linux
     def create(options = {})
+        config = @one.to_lxc
+        return false unless @client.validate_config(config)
+
         # Map storage
         error   = false
         mounted = []
@@ -117,7 +120,7 @@ class Container
 
         # write container config file
         options[:config] = "#{@one.location}/deployment.file"
-        File.write(options[:config], @one.to_lxc)
+        File.write(options[:config], config)
 
         @client.create(@name, options)
     end
