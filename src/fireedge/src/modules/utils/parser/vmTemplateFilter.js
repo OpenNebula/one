@@ -866,6 +866,10 @@ const transformActionsInstantiate = (template, original, features) => {
     template.SCHED_ACTION = '![CDATA[]]'
   }
 
+  if (original.TEMPLATE.VMGROUP && !template.VMGROUP) {
+    template.VMGROUP = '![CDATA[]]'
+  }
+
   // CONTEXT SECTION: if `original` param has template variables that must
   // be taken into account to instantiate the `template` param, it's necessary
   // to include them in the `template`
@@ -892,6 +896,13 @@ const transformActionsInstantiate = (template, original, features) => {
  * @param {object} template - Template with data
  */
 const transformActionsCommon = (template) => {
+  if (
+    template?.VMGROUP &&
+    [undefined, null, ''].includes(template.VMGROUP.VMGROUP_ID)
+  ) {
+    delete template.VMGROUP
+  }
+
   const newContext = template.CONTEXT ? { ...template.CONTEXT } : {}
 
   // Add user inputs to context

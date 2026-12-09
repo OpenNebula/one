@@ -25,6 +25,7 @@ import {
   SCHEMA,
   SECTIONS,
 } from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/General/schema'
+import { resetVmGroupWatcher } from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/General/vmGroupSchema'
 import {
   getActionsAvailable as getSectionsAvailable,
   generateKey,
@@ -189,6 +190,8 @@ const General = ({
   adminGroup,
   isVrouter = false,
 }) => {
+  resetVmGroupWatcher()
+
   const isUpdate = !!vmTemplate?.NAME
   const initialHypervisor = vmTemplate?.TEMPLATE?.HYPERVISOR
   const lastOsProfile = vmTemplate?.TEMPLATE?.OS_PROFILE || ''

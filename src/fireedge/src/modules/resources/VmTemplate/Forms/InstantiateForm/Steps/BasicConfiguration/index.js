@@ -22,6 +22,7 @@ import {
   SCHEMA,
   SECTIONS,
 } from '@modules/resources/VmTemplate/Forms/InstantiateForm/Steps/BasicConfiguration/schema'
+import { resetVmGroupWatcher } from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/General/vmGroupSchema'
 import useStyles from '@modules/resources/VmTemplate/Forms/InstantiateForm/Steps/BasicConfiguration/styles'
 import { RESOURCE_NAMES, T, VmTemplate } from '@ConstantsModule'
 import { useViews } from '@FeaturesModule'
@@ -80,12 +81,17 @@ Content.propTypes = {
  * @param {VmTemplate} vmTemplate - VM Template
  * @returns {object} Basic configuration step
  */
-const BasicConfiguration = ({ vmTemplate, oneConfig, adminGroup }) => ({
-  id: STEP_ID,
-  label: T.Configuration,
-  resolver: () => SCHEMA(vmTemplate, generalFeatures),
-  optionsValidate: { abortEarly: false },
-  content: (props) => Content({ ...props, vmTemplate, oneConfig, adminGroup }),
-})
+const BasicConfiguration = ({ vmTemplate, oneConfig, adminGroup }) => {
+  resetVmGroupWatcher()
+
+  return {
+    id: STEP_ID,
+    label: T.Configuration,
+    resolver: () => SCHEMA(vmTemplate, generalFeatures),
+    optionsValidate: { abortEarly: false },
+    content: (props) =>
+      Content({ ...props, vmTemplate, oneConfig, adminGroup }),
+  }
+}
 
 export default BasicConfiguration

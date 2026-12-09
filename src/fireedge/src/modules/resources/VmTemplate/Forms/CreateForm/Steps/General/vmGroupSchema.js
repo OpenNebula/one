@@ -24,6 +24,7 @@ export const VM_GROUP_FIELD = {
   name: 'VMGROUP.VMGROUP_ID',
   label: T.AssociateToVMGroup,
   type: INPUT_TYPES.AUTOCOMPLETE,
+  optionsOnly: true,
   values: () => {
     const { data: vmGroups = [] } = VmGroupAPI.useGetVMGroupsQuery()
 
@@ -37,8 +38,20 @@ export const VM_GROUP_FIELD = {
   grid: { md: 12 },
   validation: string()
     .trim()
+    .nullable()
     .notRequired()
+    .afterSubmit((value) => value ?? undefined)
     .default(() => undefined),
+}
+
+const hasVmGroup = (vmGroup) =>
+  vmGroup !== undefined && vmGroup !== null && vmGroup !== ''
+
+let previousVmGroup
+
+/** Reset the VM Group watcher when creating a new form. */
+export const resetVmGroupWatcher = () => {
+  previousVmGroup = undefined
 }
 
 /** @type {Field} Role field */
@@ -46,9 +59,24 @@ export const ROLE_FIELD = {
   name: 'VMGROUP.ROLE',
   label: T.Role,
   type: INPUT_TYPES.AUTOCOMPLETE,
+  optionsOnly: true,
+  clearInvalid: (vmGroup) => !hasVmGroup(vmGroup),
   dependOf: VM_GROUP_FIELD.name,
-  htmlType: (vmGroup) =>
-    vmGroup && vmGroup !== '' ? undefined : INPUT_TYPES.HIDDEN,
+  fieldProps: (vmGroup) => ({ isRequired: hasVmGroup(vmGroup) }),
+  watcher: (vmGroup, { name, formContext }) => {
+    const vmGroupChanged =
+      previousVmGroup !== undefined &&
+      String(previousVmGroup) !== String(vmGroup)
+
+    previousVmGroup = vmGroup
+
+    if (!vmGroupChanged) return undefined
+
+    formContext.clearErrors(name)
+
+    return ''
+  },
+  htmlType: (vmGroup) => (hasVmGroup(vmGroup) ? undefined : INPUT_TYPES.HIDDEN),
   values: (vmGroupSelected) => {
     const { data: vmGroups = [] } = VmGroupAPI.useGetVMGroupsQuery()
 
@@ -64,9 +92,10 @@ export const ROLE_FIELD = {
   grid: { md: 12 },
   validation: string()
     .trim()
+    .nullable()
     .default(() => undefined)
     .when('VMGROUP_ID', (vmGroup, schema) =>
-      vmGroup ? schema.required() : schema
+      hasVmGroup(vmGroup) ? schema.required() : schema
     ),
 }
 

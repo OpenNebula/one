@@ -90,7 +90,10 @@ const Steps = createSteps(
       }
 
       const objectSchema = {
-        [BASIC_ID]: { ...vmTemplate },
+        [BASIC_ID]: {
+          ...vmTemplate,
+          ...vmTemplate?.TEMPLATE,
+        },
         [EXTRA_ID]: {
           ...vmTemplate?.TEMPLATE,
         },

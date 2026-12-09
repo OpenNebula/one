@@ -40,6 +40,18 @@ import { RESOURCE_NAMES, T, TAB_FORM_MAP, PATH } from '@ConstantsModule'
 
 const _ = require('lodash')
 
+const hasVmGroup = (vmGroup) =>
+  ![undefined, null, ''].includes(vmGroup?.VMGROUP_ID)
+
+const normalizeVmGroup = (vmGroup) => ({
+  VMGROUP_ID: hasVmGroup(vmGroup) ? String(vmGroup.VMGROUP_ID) : undefined,
+  ROLE: vmGroup?.ROLE || undefined,
+})
+
+const isVmGroupModified = (formVmGroup, originalVmGroup, modifications) =>
+  Boolean(modifications) ||
+  !_.isEqual(normalizeVmGroup(formVmGroup), normalizeVmGroup(originalVmGroup))
+
 /**
  * Displays the instantiation form for a VM Template.
  *
@@ -112,6 +124,25 @@ export function InstantiateVmTemplate() {
               instantiate: true,
             }
           )
+
+          const formVmGroup = rawTemplate?.general?.VMGROUP
+          const originalVmGroup = existingTemplate?.VMGROUP
+          const vmGroupModifications = modifiedFields?.general?.VMGROUP
+          const vmGroupModified = isVmGroupModified(
+            formVmGroup,
+            originalVmGroup,
+            vmGroupModifications
+          )
+
+          // Override the inherited VM Group only when the user changed its
+          // fields. A cleared selection must remove the complete association.
+          if (vmGroupModified) {
+            if (hasVmGroup(formVmGroup)) {
+              filteredTemplate.VMGROUP = formVmGroup
+            } else {
+              delete filteredTemplate.VMGROUP
+            }
+          }
 
           // Every action that is not an human action
           transformActionsInstantiate(
