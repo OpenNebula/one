@@ -963,7 +963,14 @@ class ILPOptimizer(Mapper):
 
         # The storage demanded by all VMs allocated to a shared
         # datastore cannot exceed the size of that datastore.
+        # NOTE: If storage migrations are not allowed, i.e.  datastore
+        # demand is constant, these constraints are omitted. The current
+        # allocation is trusted, i.e. assumed to be correct. The main
+        # motivation for this behavior is the fact that declared disk
+        # sizes may overestimate actual usage with thin provisioning.
         for dstore_id, req_sum in shared_dstore_req.items():
+            if req_sum.isNumericalConstant():
+                continue
             dstore_cap = all_dstore_caps[dstore_id].size
             model += (
                 req_sum <= getattr(dstore_cap, attr_name),
