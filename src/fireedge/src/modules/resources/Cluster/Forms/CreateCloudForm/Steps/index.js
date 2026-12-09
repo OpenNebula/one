@@ -32,7 +32,11 @@ import OneformTags, {
   STEP_ID as TAGS_ID,
 } from '@modules/resources/Cluster/Forms/CreateCloudForm/Steps/OneFormTags'
 
-import { createSteps, groupUserInputs } from '@UtilsModule'
+import {
+  createSteps,
+  getObjectSchemaFromFields,
+  groupUserInputs,
+} from '@UtilsModule'
 import { find } from 'lodash'
 
 /**
@@ -144,13 +148,14 @@ const Steps = createSteps(
         deploymentAlias: `${driver}-${deploymentType}`,
       })
       const deploymentFields = deploymentConf?.deploymentUserInputs
+      const userInputsSchema = getObjectSchemaFromFields(deploymentFields)
 
       // Get allowed keys from driverFields.connection
       const allowedKeys = deploymentFields?.map((c) => c.name)
 
       // Sanitize the object to not send attributes that are not in the selected driver
       const filteredUserInputsValues = Object.fromEntries(
-        Object.entries(userInputsData).filter(([key]) =>
+        Object.entries(userInputsSchema.cast(userInputsData)).filter(([key]) =>
           allowedKeys.includes(key)
         )
       )
