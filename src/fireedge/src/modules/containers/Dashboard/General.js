@@ -15,13 +15,16 @@
  * ------------------------------------------------------------------------- */
 import { Box } from '@mui/material'
 import {
+  Brain as ModelsIcon,
   BoxIso as ImagesIcon,
+  Cpu as DeploymentsIcon,
   Group as GroupIcon,
   ModernTv as VmsIcon,
   NetworkAlt as VnetsIcon,
   Plus as AddIcon,
   Server as HostsIcon,
   User as UserIcon,
+  XrayView as KubernetesIcon,
 } from 'iconoir-react'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { useHistory } from 'react-router-dom'
@@ -57,6 +60,8 @@ import {
   GroupAPI,
   HostAPI,
   ImageAPI,
+  OneKsAPI,
+  OneLlmAPI,
   UserAPI,
   VnAPI,
   VmAPI,
@@ -82,6 +87,9 @@ const {
   GROUP,
   HOST,
   IMAGE,
+  ONEKS,
+  ONELLM_DEPLOYMENT,
+  ONELLM_MODEL,
   USER,
   VM,
   VNET,
@@ -143,6 +151,15 @@ export default function GeneralDashboard() {
     DASHBOARD_CARD_IDS.CLUSTER_CAPACITY
   )
   const hasSystemCard = dashboardCardIds.has(DASHBOARD_CARD_IDS.SYSTEM)
+  const hasKubernetesClustersCard = dashboardCardIds.has(
+    DASHBOARD_CARD_IDS.KUBERNETES_CLUSTERS
+  )
+  const hasOneLlmModelsCard = dashboardCardIds.has(
+    DASHBOARD_CARD_IDS.ONELLM_MODELS
+  )
+  const hasOneLlmDeploymentsCard = dashboardCardIds.has(
+    DASHBOARD_CARD_IDS.ONELLM_DEPLOYMENTS
+  )
   const hasVmMonitoringCharts = [
     DASHBOARD_CARD_IDS.CPU_CHART,
     DASHBOARD_CARD_IDS.MEMORY_CHART,
@@ -164,6 +181,12 @@ export default function GeneralDashboard() {
     (shouldFetchHosts || shouldFetchClusters) && hasAccessToResource(ZONE)
   const shouldFetchUsers = hasSystemCard && hasAccessToResource(USER)
   const shouldFetchGroups = hasSystemCard && hasAccessToResource(GROUP)
+  const shouldFetchKubernetesClusters =
+    hasKubernetesClustersCard && hasAccessToResource(ONEKS)
+  const shouldFetchOneLlmModels =
+    hasOneLlmModelsCard && hasAccessToResource(ONELLM_MODEL)
+  const shouldFetchOneLlmDeployments =
+    hasOneLlmDeploymentsCard && hasAccessToResource(ONELLM_DEPLOYMENT)
   const canCreateVm = getResourceView(VM)?.actions?.create_dialog
   const canCreateHost = getResourceView(HOST)?.actions?.create_dialog
   const {
@@ -230,6 +253,37 @@ export default function GeneralDashboard() {
     isFetching: isFetchingGroups,
     refetch: refetchGroups,
   } = GroupAPI.useGetGroupsQuery(undefined, { skip: !shouldFetchGroups })
+  const {
+    data: kubernetesClusters = [],
+    isLoading: isLoadingKubernetesClusters,
+    isFetching: isFetchingKubernetesClusters,
+    isError: isKubernetesClustersError,
+    error: kubernetesClustersError,
+    refetch: refetchKubernetesClusters,
+  } = OneKsAPI.useGetOneKsClustersQuery(
+    { zone },
+    { skip: !shouldFetchKubernetesClusters }
+  )
+  const {
+    data: oneLlmModels = [],
+    isLoading: isLoadingOneLlmModels,
+    isFetching: isFetchingOneLlmModels,
+    isError: isOneLlmModelsError,
+    error: oneLlmModelsError,
+    refetch: refetchOneLlmModels,
+  } = OneLlmAPI.useGetOneLlmModelsQuery(undefined, {
+    skip: !shouldFetchOneLlmModels,
+  })
+  const {
+    data: oneLlmDeployments = [],
+    isLoading: isLoadingOneLlmDeployments,
+    isFetching: isFetchingOneLlmDeployments,
+    isError: isOneLlmDeploymentsError,
+    error: oneLlmDeploymentsError,
+    refetch: refetchOneLlmDeployments,
+  } = OneLlmAPI.useGetOneLlmDeploymentsQuery(undefined, {
+    skip: !shouldFetchOneLlmDeployments,
+  })
   const zoneName = zones.find(({ ID }) => String(ID) === String(zone))?.NAME
   const dashboardSubtitle = [
     shouldFetchZones && `${translate(T.Zone)} ${zoneName ?? '-'}`,
@@ -255,6 +309,9 @@ export default function GeneralDashboard() {
     (shouldFetchImages && isFetchingImages) ||
     (shouldFetchUsers && isFetchingUsers) ||
     (shouldFetchGroups && isFetchingGroups) ||
+    (shouldFetchKubernetesClusters && isFetchingKubernetesClusters) ||
+    (shouldFetchOneLlmModels && isFetchingOneLlmModels) ||
+    (shouldFetchOneLlmDeployments && isFetchingOneLlmDeployments) ||
     (hasVmMonitoringCharts && isFetchingVmMonitoring) ||
     (hasHostMonitoringCharts && isFetchingHostMonitoring)
 
@@ -457,6 +514,13 @@ export default function GeneralDashboard() {
     if (shouldFetchImages) requests.push(refetchImages())
     if (shouldFetchUsers) requests.push(refetchUsers())
     if (shouldFetchGroups) requests.push(refetchGroups())
+    if (shouldFetchKubernetesClusters) {
+      requests.push(refetchKubernetesClusters())
+    }
+    if (shouldFetchOneLlmModels) requests.push(refetchOneLlmModels())
+    if (shouldFetchOneLlmDeployments) {
+      requests.push(refetchOneLlmDeployments())
+    }
 
     if (hasVmMonitoringCharts) requests.push(refetchVmMonitoring())
     if (hasHostMonitoringCharts) requests.push(refetchHostMonitoring())
@@ -471,6 +535,9 @@ export default function GeneralDashboard() {
     refetchImages,
     refetchUsers,
     refetchGroups,
+    refetchKubernetesClusters,
+    refetchOneLlmModels,
+    refetchOneLlmDeployments,
     refetchVmMonitoring,
     refetchHostMonitoring,
     shouldFetchZones,
@@ -481,9 +548,52 @@ export default function GeneralDashboard() {
     shouldFetchImages,
     shouldFetchUsers,
     shouldFetchGroups,
+    shouldFetchKubernetesClusters,
+    shouldFetchOneLlmModels,
+    shouldFetchOneLlmDeployments,
     hasVmMonitoringCharts,
     hasHostMonitoringCharts,
   ])
+
+  const renderResourceCountCard = ({
+    id,
+    title,
+    adornment,
+    resources,
+    isLoading,
+    isError,
+    error,
+    to,
+  }) => (
+    <DashboardResourceCard
+      title={title}
+      adornment={adornment}
+      value={isError ? '-' : resources.length}
+      isLoading={isLoading}
+      loadingLabel={translate(T.Loading)}
+      progressTotal={resources.length}
+      progressAriaLabel={title}
+      to={!isError ? to : undefined}
+      segments={
+        isError ? [] : [{ id, value: resources.length, tone: 'success' }]
+      }
+      details={
+        isError
+          ? [
+              {
+                id: `${id}-unavailable`,
+                label: translate(
+                  error?.status === 500
+                    ? T.OneKSServiceUnavailable
+                    : T.ResourceUnavailable
+                ),
+                tone: 'error',
+              },
+            ]
+          : []
+      }
+    />
+  )
 
   const renderDashboardCard = ({ id, to }) => {
     switch (id) {
@@ -880,6 +990,39 @@ export default function GeneralDashboard() {
             ]}
           />
         )
+      case DASHBOARD_CARD_IDS.KUBERNETES_CLUSTERS:
+        return renderResourceCountCard({
+          id,
+          title: translate(T.KubernetesClusters),
+          adornment: <KubernetesIcon />,
+          resources: kubernetesClusters,
+          isLoading: isLoadingKubernetesClusters,
+          isError: isKubernetesClustersError,
+          error: kubernetesClustersError,
+          to: to ? PATH.ONEKS.LIST : undefined,
+        })
+      case DASHBOARD_CARD_IDS.ONELLM_MODELS:
+        return renderResourceCountCard({
+          id,
+          title: translate(T.Models),
+          adornment: <ModelsIcon />,
+          resources: oneLlmModels,
+          isLoading: isLoadingOneLlmModels,
+          isError: isOneLlmModelsError,
+          error: oneLlmModelsError,
+          to: to ? PATH.ONELLM.MODELS.LIST : undefined,
+        })
+      case DASHBOARD_CARD_IDS.ONELLM_DEPLOYMENTS:
+        return renderResourceCountCard({
+          id,
+          title: translate(T.Deployments),
+          adornment: <DeploymentsIcon />,
+          resources: oneLlmDeployments,
+          isLoading: isLoadingOneLlmDeployments,
+          isError: isOneLlmDeploymentsError,
+          error: oneLlmDeploymentsError,
+          to: to ? PATH.ONELLM.DEPLOYMENTS.LIST : undefined,
+        })
       default:
         return null
     }

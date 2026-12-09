@@ -113,7 +113,7 @@ export const SingleView = ({
     { skip: !isOpen || selectedId === undefined }
   )
   const { data: families = [], isLoading: isLoadingFamilies } =
-    OneKsAPI.useGetOneKsFamiliesQuery()
+    OneKsAPI.useGetOneKsFamiliesQuery(undefined, { skip: !isOpen })
   const [recover, { isLoading: isRecovering }] =
     OneKsAPI.useRecoverOneKsClusterMutation()
   const [deleteOneKs, { isLoading: isDeleting }] =

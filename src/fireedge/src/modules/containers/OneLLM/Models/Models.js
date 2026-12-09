@@ -56,8 +56,10 @@ export function LlmModels() {
 
   const {
     data = [],
+    isError: listLoadFailed,
     isFetching: isRefreshing,
     refetch: refresh,
+    error,
   } = llmModelsTable.useData()
 
   const filterOptions = useMemo(
@@ -116,6 +118,7 @@ export function LlmModels() {
   return (
     <ResourceContainer
       dataCy={llmModelsTable.dataCy}
+      hasLoadError={listLoadFailed}
       resourceName={T.Models}
       onRefresh={refresh}
       isRefreshing={isRefreshing}
@@ -123,6 +126,9 @@ export function LlmModels() {
       filterOptions={filterOptions}
       count={items?.length}
       selectedCount={selectedItems?.length}
+      unavailableMessage={
+        error?.status === 500 ? T.CannotConnectOneKS : undefined
+      }
       onSelectAll={(checked) =>
         setSelectedItems(checked ? items.map(({ id }) => String(id)) : [])
       }

@@ -61,8 +61,10 @@ export function LlmDeployments() {
 
   const {
     data: deployments = [],
+    isError: listLoadFailed,
     isFetching: isFetchingDeployments,
     refetch: refreshDeployments,
+    error,
   } = llmDeploymentsTable.useData()
   const {
     data: models = [],
@@ -150,6 +152,7 @@ export function LlmDeployments() {
   return (
     <ResourceContainer
       dataCy={llmDeploymentsTable.dataCy}
+      hasLoadError={listLoadFailed}
       resourceName={T.Deployments}
       onRefresh={refresh}
       isRefreshing={isRefreshing}
@@ -157,6 +160,9 @@ export function LlmDeployments() {
       filterOptions={filterOptions}
       count={items?.length}
       selectedCount={selectedItems?.length}
+      unavailableMessage={
+        error?.status === 500 ? T.CannotConnectOneKS : undefined
+      }
       onSelectAll={(checked) =>
         setSelectedItems(checked ? items.map(({ id }) => String(id)) : [])
       }

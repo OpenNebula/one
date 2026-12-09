@@ -26,6 +26,9 @@ export const DASHBOARD_CARD_IDS = {
   HOST_MEMORY_CHART: 'host-memory-chart',
   CLUSTER_CAPACITY: 'cluster-capacity',
   SYSTEM: 'system',
+  KUBERNETES_CLUSTERS: 'kubernetes-clusters',
+  ONELLM_MODELS: 'onellm-models',
+  ONELLM_DEPLOYMENTS: 'onellm-deployments',
 }
 
 const DASHBOARD_CARD_SIZES = [
@@ -107,6 +110,24 @@ const DASHBOARD_CARD_DEFINITIONS = [
     order: 110,
     size: 'half',
     to: false,
+  },
+  {
+    id: DASHBOARD_CARD_IDS.KUBERNETES_CLUSTERS,
+    order: 120,
+    size: 'third',
+    to: true,
+  },
+  {
+    id: DASHBOARD_CARD_IDS.ONELLM_MODELS,
+    order: 130,
+    size: 'third',
+    to: true,
+  },
+  {
+    id: DASHBOARD_CARD_IDS.ONELLM_DEPLOYMENTS,
+    order: 140,
+    size: 'third',
+    to: true,
   },
 ]
 

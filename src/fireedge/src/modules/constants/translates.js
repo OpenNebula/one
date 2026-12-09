@@ -188,6 +188,7 @@ module.exports = {
   InvalidResourceLinkZoneDescription:
     "The zone ID in this link isn't valid. Check the link with the person who sent it.",
   ResourceUnavailable: 'Resource unavailable',
+  OneKSServiceUnavailable: 'OneKS Service unavailable',
   ResourceUnavailableDescription:
     'This resource may have been removed, or you may not have permission to view it.',
   ResourceLoadFailed: 'Unable to load this resource',

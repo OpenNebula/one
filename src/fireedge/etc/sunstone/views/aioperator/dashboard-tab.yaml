@@ -1,0 +1,26 @@
+# This file configures the cards available in the dashboard for the AI
+# operator view.
+#
+# Cards are rendered by ascending order. Supported sizes are:
+# quarter, third, half, full, wide and narrow.
+# The to option enables navigation for the card.
+
+resource_name: 'DASHBOARD'
+
+cards:
+  - id: virtual-machines
+    order: 10
+    size: quarter
+    to: true
+  - id: kubernetes-clusters
+    order: 20
+    size: quarter
+    to: true
+  - id: onellm-models
+    order: 30
+    size: quarter
+    to: true
+  - id: onellm-deployments
+    order: 40
+    size: quarter
+    to: true
