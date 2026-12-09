@@ -325,11 +325,10 @@ class BackupController
         finalized = is_backup_finalized?(client, vm_id, backup_hash['ID'], source_for_uuid)
         phase = finalized ? 'succeeded' : backup_state(backup_hash['STATE'].to_i)
 
-        # If phase is unknown, retry for up to 30 attempts
+        # If phase is unknown, retry until it resolves or reaches the retry limit.
         if phase == 'unknown'
             retries = 0
-            max_retries = 30
-            while retries < max_retries && phase == 'unknown'
+            while retries < BACKUP_PHASE_MAX_RETRIES && phase == 'unknown'
                 sleep 5
                 refreshed = get_backup(client, backup_hash['ID'].to_s) rescue nil
                 break if refreshed.nil? || refreshed == 401 || refreshed == 404
@@ -1002,7 +1001,7 @@ class BackupController
 
     # Retrieve the latest backup ID from VM metadata with retries
     # Returns the latest backup ID string or nil if not found within timeout
-    def self.get_latest_backup_id_from_vm(vm, max_retries = 15)
+    def self.get_latest_backup_id_from_vm(vm, max_retries = BACKUP_ID_MAX_RETRIES)
         meta_retries = 0
         loop do
             vm.info

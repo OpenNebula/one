@@ -80,6 +80,17 @@ VEEAM_DATASTORE = CONFIG['app']['veeam_datastore']
 PORTS_PATH = CONFIG['app']['ports_path']
 PORT_MAX = CONFIG['app']['port_max']
 PORT_MIN = CONFIG['app']['port_min']
+SLOW_FINALIZE_WARNING = CONFIG['app'].fetch('slow_finalize_warning', 300)
+TRANSFER_INACTIVITY_TIMEOUT = CONFIG['app'].fetch('transfer_inactivity_timeout', 3600)
+ONEBEX_EXPORT_TIMEOUT = CONFIG['app'].fetch('onebex_export_timeout', 30)
+ONEBEX_HTTP_OPEN_TIMEOUT = CONFIG['app'].fetch('onebex_http_open_timeout', 2)
+ONEBEX_HTTP_READ_TIMEOUT = CONFIG['app'].fetch('onebex_http_read_timeout', 5)
+ONEBEX_WRITER_CONNECT_TIMEOUT = CONFIG['app'].fetch('onebex_writer_connect_timeout', 1)
+ONEBEX_WRITER_CLOSE_TIMEOUT = CONFIG['app'].fetch('onebex_writer_close_timeout', 1)
+FIRST_DISK_SETUP_TIMEOUT = CONFIG['app'].fetch('first_disk_setup_timeout', 210)
+DISK_DELETE_UNLOCK_TIMEOUT = CONFIG['app'].fetch('disk_delete_unlock_timeout', 5)
+BACKUP_PHASE_MAX_RETRIES = CONFIG['app'].fetch('backup_phase_max_retries', 30)
+BACKUP_ID_MAX_RETRIES = CONFIG['app'].fetch('backup_id_max_retries', 15)
 
 finalize_marker_timeout = begin
     timeout_value = CONFIG['app'].fetch('finalize_marker_timeout', 300)

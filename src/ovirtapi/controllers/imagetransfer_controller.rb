@@ -30,9 +30,6 @@ require_relative 'helper_functions'
 # Controller for managing image transfers
 class ImageTransferController
 
-    TRANSFER_RETENTION = 60 * 60
-    SLOW_FINALIZE_WARNING = 5 * 60
-
     @db = nil
 
     def self.start
@@ -179,7 +176,7 @@ class ImageTransferController
             :active => 'false',
   :direction => 'download',
   :format => transfer_format.to_s,
-  :inactivity_timeout => '3600',
+  :inactivity_timeout => TRANSFER_INACTIVITY_TIMEOUT.to_s,
   :phase => 'transferring',
   :proxy_url => proxy_url.to_s,
   :shallow => 'false',
@@ -281,7 +278,7 @@ class ImageTransferController
             :active => 'false',
           :direction => 'upload',
           :format => transfer_format.to_s,
-          :inactivity_timeout => '3600',
+          :inactivity_timeout => TRANSFER_INACTIVITY_TIMEOUT.to_s,
           :phase => phase,
           :proxy_url => proxy_url.to_s,
           :shallow => 'false',
@@ -628,7 +625,7 @@ class ImageTransferController
             :active => 'false',
           :direction => transfer[:direction],
           :format => transfer[:format].to_s,
-          :inactivity_timeout => '3600',
+          :inactivity_timeout => TRANSFER_INACTIVITY_TIMEOUT.to_s,
           :phase => transfer[:phase],
           :proxy_url => transfer[:proxy_url],
           :shallow => 'false',
@@ -842,11 +839,11 @@ class ImageTransferController
             transfers.reject! do |transfer|
                 age = now - transfer[:updated_at].to_i
                 if transfer[:phase].to_s.start_with?('finished_')
-                    if age >= TRANSFER_RETENTION
+                    if age >= TRANSFER_INACTIVITY_TIMEOUT
                         removed_uuids << transfer[:uuid]
                         next true
                     end
-                elsif transfer[:phase] != 'finalizing_success' && age >= TRANSFER_RETENTION
+                elsif transfer[:phase] != 'finalizing_success' && age >= TRANSFER_INACTIVITY_TIMEOUT
                     transfer[:phase] = 'finished_failure'
                     transfer[:updated_at] = now
                     transfer[:proxy_url] = nil
@@ -977,7 +974,7 @@ class ImageTransferController
         return 'initializing' unless image_state == 4
 
         # Check if the writer is ready to accept connections.
-        Socket.tcp(ONE_XMLRPC, port, :connect_timeout => 1) {}
+        Socket.tcp(ONE_XMLRPC, port, :connect_timeout => ONEBEX_WRITER_CONNECT_TIMEOUT) {}
 
         'transferring'
     rescue StandardError
@@ -985,7 +982,7 @@ class ImageTransferController
     end
 
     # This method returns the OneBEX transfer ID for the given VM and disk
-    def self.get_onebex_export(onebex_uri, vm_id, disk_id, timeout: 30)
+    def self.get_onebex_export(onebex_uri, vm_id, disk_id, timeout: ONEBEX_EXPORT_TIMEOUT)
         started_at = Time.now
         error = nil
 
@@ -1110,8 +1107,8 @@ class ImageTransferController
             uri.port,
             :use_ssl => use_ssl,
             :verify_mode => OpenSSL::SSL::VERIFY_NONE,
-            :open_timeout => 2,
-            :read_timeout => 5
+            :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
         ) do |http|
             http.request(req)
         end
@@ -1174,8 +1171,8 @@ class ImageTransferController
             uri.port,
             :use_ssl => use_ssl,
             :verify_mode => OpenSSL::SSL::VERIFY_NONE,
-            :open_timeout => 2,
-            :read_timeout => 5
+            :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
         ) do |http|
             http.request(req)
         end
@@ -1195,8 +1192,14 @@ class ImageTransferController
 
         use_ssl = uri.scheme == 'https'
 
-        Net::HTTP.start(uri.host, uri.port, :use_ssl => use_ssl,
-:verify_mode => OpenSSL::SSL::VERIFY_NONE, :open_timeout => 2, :read_timeout => 5) do |http|
+        Net::HTTP.start(
+            uri.host,
+            uri.port,
+            :use_ssl => use_ssl,
+            :verify_mode => OpenSSL::SSL::VERIFY_NONE,
+            :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
+        ) do |http|
             req = Net::HTTP::Get.new(uri.request_uri)
 
             headers.each do |key, value|

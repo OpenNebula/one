@@ -848,7 +848,7 @@ class DiskController
             return 500, Helper.fault_response(rc.message) if OpenNebula.is_error?(rc)
         end
 
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 210
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + FIRST_DISK_SETUP_TIMEOUT
         poweroff_requested = false
         loop do
             rc = vm.info
@@ -929,7 +929,7 @@ class DiskController
         writer_closed = false
 
         if port
-            deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+            deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + DISK_DELETE_UNLOCK_TIMEOUT
             writer_closed = finish_pending_writer(port)
             info_error = wait_for_image_unlock(image, deadline)
             if OpenNebula.is_error?(info_error)
@@ -972,11 +972,13 @@ class DiskController
     end
 
     def self.finish_pending_writer(port)
-        Socket.tcp(ONE_XMLRPC, port, :connect_timeout => 1) do |connection|
+        Socket.tcp(
+            ONE_XMLRPC, port, :connect_timeout => ONEBEX_WRITER_CONNECT_TIMEOUT
+        ) do |connection|
             connection.write([0x01].pack('C'))
             connection.close_write
 
-            return false unless IO.select([connection], nil, nil, 1)
+            return false unless IO.select([connection], nil, nil, ONEBEX_WRITER_CLOSE_TIMEOUT)
 
             return connection.read(1).nil?
         end
