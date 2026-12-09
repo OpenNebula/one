@@ -1,39 +1,67 @@
 #!/bin/sh
 
-# Generate the MySQL client credentials file used by the OpenNebula Prometheus
-# MySQL exporter (mysqld_exporter --config.my-cnf=/var/lib/one/.my.cnf).
-#
-# The DB credentials are read from oned.conf using the OpenNebula augeas lens
-# (oned.aug, shipped by the opennebula package), so no ad-hoc config parsing is
-# needed.
-#
-# This is invoked from the package post-install scriptlet. It is intentionally
-# best-effort and must never fail the install: in restricted environments where
-# oned.conf, augtool or the lens are not available (for example the SUSE/OBS
-# build chroot, or a host without the OpenNebula front-end) it simply does
-# nothing and exits 0.
+# Without options this is a best-effort RPM post-install helper.
+# Explicit socket mode reports failures so one-deploy can react to them.
+set -eu
+
+usage() {
+    echo 'Usage: gen-mycnf.sh [--socket PATH [--user USER] [--migrate | --migrate-legacy SHA256]] [ONED_CONF [MYCNF]]'
+}
+
+fail() {
+    printf '%s\n' "gen-mycnf: $*" >&2
+    exit 1
+}
+
+socket=
+db_user=
+migrate=
+legacy_sha=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --socket)
+            [ "$#" -ge 2 ] || fail 'Missing socket path'
+            socket=$2
+            case "$socket" in
+                /*) ;;
+                *) fail 'Use an absolute socket path' ;;
+            esac
+            shift 2 ;;
+        --user)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail 'Missing database user'
+            db_user=$2
+            shift 2 ;;
+        --migrate)
+            [ -z "$migrate" ] || fail 'Specify only one migration mode'
+            migrate=managed
+            shift ;;
+        --migrate-legacy)
+            [ "$#" -ge 2 ] || fail 'Missing SHA256 of the existing file'
+            [ -z "$migrate" ] || fail 'Specify only one migration mode'
+            migrate=legacy
+            legacy_sha=$2
+            case "$legacy_sha" in
+                *[!0-9a-f]*|'') fail 'Expected a lowercase SHA256 digest' ;;
+            esac
+            [ "${#legacy_sha}" -eq 64 ] || fail 'Expected a lowercase SHA256 digest'
+            shift 2 ;;
+        --help) usage; exit 0 ;;
+        --) shift; break ;;
+        -*) fail "Unknown option: $1" ;;
+        *) break ;;
+    esac
+done
+[ "$#" -le 2 ] || fail 'Too many positional arguments'
+[ -n "$socket" ] || { [ -z "$db_user$migrate" ] || fail 'Migration and --user require --socket'; }
 
 ONED_CONF="${1:-/etc/one/oned.conf}"
 MYCNF="${2:-/var/lib/one/.my.cnf}"
+marker='# Managed by OpenNebula gen-mycnf.sh; payload-sha256='
 
-# Nothing to do without oned.conf (build chroot, node-only host, ...).
-if [ ! -f "$ONED_CONF" ]; then
+if [ -z "$socket" ] && { [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; }; then
     exit 0
 fi
 
-# augtool is required to parse oned.conf.
-if ! command -v augtool >/dev/null 2>&1; then
-    exit 0
-fi
-
-# Do not clobber an existing, possibly hand-tuned, credentials file.
-if [ -e "$MYCNF" ]; then
-    exit 0
-fi
-
-# Read a single key from the DB section using the OpenNebula oned lens.
-# augtool prints "<path> = <value>" on success and "<path> (none)" otherwise;
-# the lens keeps the surrounding quotes, e.g.  .../DB/USER = "oneadmin".
 aug_get() {
     _out=$(augtool -A 2>/dev/null <<AUGEOF || :
 set /augeas/load/Oned/lens Oned.lns
@@ -53,32 +81,69 @@ AUGEOF
     printf '%s' "$_val"
 }
 
-# Only mysql/mariadb back-ends use a my.cnf credentials file.
-backend=$(aug_get BACKEND)
-if [ "$backend" != "mysql" ]; then
-    exit 0
+if [ -z "$db_user" ]; then
+    if [ ! -f "$ONED_CONF" ] || ! command -v augtool >/dev/null 2>&1 ||
+        [ "$(aug_get BACKEND)" != mysql ]; then
+        [ -z "$socket" ] && exit 0
+        fail 'Cannot read a MySQL user from oned.conf; specify --user'
+    fi
+    db_user=$(aug_get USER)
+    if [ -z "$db_user" ]; then
+        [ -z "$socket" ] && exit 0
+        fail 'No database user in oned.conf; specify --user'
+    fi
 fi
 
-db_user=$(aug_get USER)
-db_pass=$(aug_get PASSWD)
-
-# Without a user there is nothing useful to write.
-if [ -z "$db_user" ]; then
-    exit 0
+# Restrict generated values to a single INI line. Socket mode accepts ordinary
+# Unix socket paths and database usernames without INI metacharacters.
+if [ -n "$socket" ]; then
+    case "$db_user" in
+        *[!a-zA-Z0-9_.@-]*) fail 'Unsupported character in database user' ;;
+    esac
+    case "$socket" in
+        *[!a-zA-Z0-9_./@-]*) fail 'Unsupported character in socket path' ;;
+    esac
 fi
 
 umask 077
 mkdir -p "$(dirname "$MYCNF")"
-cat <<MYCNFEOF > "$MYCNF"
-[client]
-user = $db_user
-password = $db_pass
-MYCNFEOF
+tmp=$(mktemp "${MYCNF}.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
 
-# The exporter runs as oneadmin and must be able to read the file.
-if getent passwd oneadmin >/dev/null 2>&1; then
-    chown oneadmin:oneadmin "$MYCNF" 2>/dev/null || :
+if [ -n "$socket" ]; then
+    payload=$(printf '[client]\nuser = %s\nsocket = %s' "$db_user" "$socket")
+else
+    payload=$(printf '[client]\nuser = %s\npassword = %s' "$db_user" "$(aug_get PASSWD)")
 fi
-chmod 600 "$MYCNF" 2>/dev/null || :
+sum=$(printf '%s\n' "$payload" | sha256sum)
+printf '%s%s\n%s\n' "$marker" "${sum%% *}" "$payload" > "$tmp"
 
-exit 0
+if getent passwd oneadmin >/dev/null 2>&1; then
+    chown oneadmin:oneadmin "$tmp"
+fi
+chmod 600 "$tmp"
+
+if [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; then
+    [ -f "$MYCNF" ] && [ ! -L "$MYCNF" ] || fail "Refusing to replace $MYCNF"
+    cmp -s "$tmp" "$MYCNF" && exit 0
+    case "$migrate" in
+        managed)
+            IFS= read -r header < "$MYCNF" || fail "Cannot read $MYCNF"
+            old_sum=$(tail -n +2 "$MYCNF" | sha256sum)
+            [ "$header" = "$marker${old_sum%% *}" ] || fail "Preserving unmanaged or edited file: $MYCNF"
+            ;;
+        legacy)
+            old_sum=$(sha256sum < "$MYCNF")
+            [ "${old_sum%% *}" = "$legacy_sha" ] || fail "Preserving file with different checksum: $MYCNF"
+            ;;
+        *)
+            [ -z "$socket" ] && exit 0
+            fail "Preserving existing file: $MYCNF (use an explicit migration option)"
+            ;;
+    esac
+    mv -fT -- "$tmp" "$MYCNF"
+else
+    # Link into place without replacing a file created concurrently.
+    ln -T -- "$tmp" "$MYCNF"
+fi
