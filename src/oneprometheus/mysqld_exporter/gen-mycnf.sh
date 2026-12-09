@@ -28,7 +28,9 @@ while [ "$#" -gt 0 ]; do
             esac
             shift 2 ;;
         --user)
-            [ "$#" -ge 2 ] && [ -n "$2" ] || fail 'Missing database user'
+            if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                fail 'Missing database user'
+            fi
             db_user=$2
             shift 2 ;;
         --migrate)
@@ -52,7 +54,9 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 [ "$#" -le 2 ] || fail 'Too many positional arguments'
-[ -n "$socket" ] || { [ -z "$db_user$migrate" ] || fail 'Migration and --user require --socket'; }
+if [ -z "$socket" ] && [ -n "$db_user$migrate" ]; then
+    fail 'Migration and --user require --socket'
+fi
 
 ONED_CONF="${1:-/etc/one/oned.conf}"
 MYCNF="${2:-/var/lib/one/.my.cnf}"
@@ -125,7 +129,9 @@ fi
 chmod 600 "$tmp"
 
 if [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; then
-    [ -f "$MYCNF" ] && [ ! -L "$MYCNF" ] || fail "Refusing to replace $MYCNF"
+    if [ ! -f "$MYCNF" ] || [ -L "$MYCNF" ]; then
+        fail "Refusing to replace $MYCNF"
+    fi
     cmp -s "$tmp" "$MYCNF" && exit 0
     case "$migrate" in
         managed)
