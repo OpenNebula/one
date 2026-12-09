@@ -14,10 +14,16 @@
 # limitations under the License.                                             #
 #--------------------------------------------------------------------------- #
 
+require 'find'
+
 module OneCfg
 
     # Transactional operations with configuration files
     class Transaction
+
+        # Files left behind by the package managers
+        PKG_LEFTOVERS = ['*.rpmnew', '*.rpmsave', '*.rpmorig', '*.dpkg-dist',
+                         '*.dpkg-old', '*.dpkg-new', '*.dpkg-tmp']
 
         attr_accessor :prefix
         attr_accessor :read_from
@@ -93,6 +99,8 @@ module OneCfg
 
             OneCfg::LOG.ddebug('Transaction code successful')
 
+            keep_new_files(tr_prefix) if @read_from
+
             # Copy updated configuration back from transaction_prefix
             # to original @prefix location. Restore on any failure.
             begin
@@ -127,6 +135,40 @@ module OneCfg
         end
 
         private
+
+        # Copies files created in prefix since the snapshot we read from
+        # into the transaction, so that they survive the final copy back.
+        # Package manager leftovers are not copied.
+        #
+        # @param tr_prefix [String] Transaction prefix
+        def keep_new_files(tr_prefix)
+            utils = OneCfg::Config::Utils
+
+            OneCfg::CONFIG_UPDATE_DIRS.each do |dir|
+                dir = utils.prefixed(dir, @prefix)
+                next unless File.directory?(dir)
+
+                Find.find(dir) do |path|
+                    name    = utils.unprefixed(path, @prefix)
+                    tr_path = utils.prefixed(name, tr_prefix)
+
+                    # known from snapshot or created by the transaction
+                    next if File.exist?(File.join(@read_from, name)) ||
+                            File.exist?(tr_path)
+
+                    leftover = PKG_LEFTOVERS.any? do |pattern|
+                        File.fnmatch?(pattern, File.basename(path))
+                    end
+
+                    unless leftover
+                        OneCfg::LOG.info("Keep new '#{name}'")
+                        FileUtils.cp_r(path, tr_path, :preserve => true)
+                    end
+
+                    Find.prune
+                end
+            end
+        end
 
         # Checks there are no symlinks in backup directories.
         # Raise exception in case of error.

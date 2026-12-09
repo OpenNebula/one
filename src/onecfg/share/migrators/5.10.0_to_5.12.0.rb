@@ -24,9 +24,7 @@ module Migrator
     def pre_up
         ['/var/lib/one/remotes/etc/im/firecracker-probes.d',
          '/var/lib/one/remotes/etc/vmm/firecracker'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
     end
 

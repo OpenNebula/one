@@ -206,6 +206,19 @@ module OneCfg::EE
 
         private
 
+        # Create directory (within @fops object).
+        # To be used by Ruby migrators.
+        #
+        # @param dir   [String]  Directory name
+        # @param owner [String]  Owner
+        # @param group [String]  Group
+        # @param mode  [Integer] Permissions
+        def mkdir(dir, owner, group, mode)
+            @fops.mkdir(dir)
+            @fops.chown(dir, owner, group)
+            @fops.chmod(dir, mode)
+        end
+
         # Install OpenNebula in an specific directory
         #
         # @param git      [Ruby::Git] Git object to manage the repository

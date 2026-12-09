@@ -27,9 +27,7 @@ module Migrator
          '/var/lib/one/remotes/etc/tm/fs_lvm',
          '/var/lib/one/remotes/etc/vmm/lxd',
          '/var/lib/one/remotes/etc/vmm/vcenter'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
     end
 

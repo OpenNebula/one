@@ -33,9 +33,7 @@ module Migrator
          '/etc/one/sunstone-views/kvm',
          '/etc/one/sunstone-views/mixed',
          '/etc/one/sunstone-views/vcenter'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
 
         files_to_move = {

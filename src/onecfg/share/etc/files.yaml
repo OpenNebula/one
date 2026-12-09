@@ -18,8 +18,11 @@
 
 # This file describes all known OpenNebula
 # configurations, their format (class) and ownership with
-# permissions of newly created files. At the end, there are
-# catch all entries to detect any new unclassified file.
+# permissions of newly created files. The first entry matching
+# a file is used. Packages list the rpm/deb packages shipping the
+# file, onecfg skips files of packages which are not installed.
+# Entries without packages are always processed. At the end, there
+# are catch all entries to detect any new unclassified file.
 
 ### Dir: /etc/one/ #########################################
 
@@ -52,6 +55,7 @@
   src: src/vmm_mad/remotes/packet/packet_driver.default
 
 - name: /etc/one/auth/ldap_auth.conf
+  packages: [opennebula]
   class: Yaml::Strict
   owner: root
   group: oneadmin
@@ -59,6 +63,7 @@
   src: src/authm_mad/remotes/ldap/ldap_auth.conf
 
 - name: /etc/one/auth/saml_auth.conf
+  packages: [opennebula]
   class: Yaml::Strict
   owner: root
   group: oneadmin
@@ -66,6 +71,7 @@
   src: src/authm_mad/remotes/saml/saml_auth.conf
 
 - name: /etc/one/auth/server_x509_auth.conf
+  packages: [opennebula]
   class: Yaml
   owner: root
   group: oneadmin
@@ -73,6 +79,7 @@
   src: src/authm_mad/remotes/server_x509/server_x509_auth.conf
 
 - name: /etc/one/auth/x509_auth.conf
+  packages: [opennebula]
   class: Yaml
   owner: root
   group: oneadmin
@@ -86,7 +93,48 @@
   mode: '0640'
   src: src/vmm_mad/remotes/az/az_driver.conf
 
+- name: /etc/one/cli/oneform.yaml
+  packages: [opennebula-form]
+  class: Yaml::Strict
+  owner: root
+  group: root
+  mode: '0644'
+  src: src/cli/etc/oneform.yaml
+
+- name: /etc/one/cli/oneprovider.yaml
+  packages: [opennebula-form]
+  class: Yaml::Strict
+  owner: root
+  group: root
+  mode: '0644'
+  src: src/cli/etc/oneprovider.yaml
+
+- name: /etc/one/cli/oneprovision.yaml
+  packages: [opennebula-form]
+  class: Yaml::Strict
+  owner: root
+  group: root
+  mode: '0644'
+  src: src/cli/etc/oneprovision.yaml
+
+- name: /etc/one/cli/ks_*.yaml
+  packages: [opennebula-ks]
+  class: Yaml::Strict
+  owner: root
+  group: root
+  mode: '0644'
+  src: src/oneks/cli/etc/ks_*.yaml
+
+- name: /etc/one/cli/llm_*.yaml
+  packages: [opennebula-ks]
+  class: Yaml::Strict
+  owner: root
+  group: root
+  mode: '0644'
+  src: src/oneks/cli/etc/llm_*.yaml
+
 - name: /etc/one/cli/*.yaml
+  packages: [opennebula-tools]
   class: Yaml::Strict
   owner: root
   group: root
@@ -94,6 +142,7 @@
   src: src/cli/etc/*.yaml
 
 - name: /etc/one/defaultrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -122,6 +171,7 @@
   src: src/cloud/ec2/etc/econe.conf
 
 - name: /etc/one/fireedge-server.conf
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -150,6 +200,7 @@
   src: share/oneprovision/edge-clusters-extra/*/providers/*/*.yaml
 
 - name: /etc/one/fireedge/sunstone/sunstone-server.conf
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -157,6 +208,7 @@
   src: src/fireedge/etc/sunstone/sunstone-server.conf
 
 - name: /etc/one/fireedge/sunstone/profiles/base.template
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -164,6 +216,7 @@
   src: src/fireedge/etc/sunstone/profiles/base.template
 
 - name: /etc/one/fireedge/sunstone/*/*.yaml
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -171,6 +224,7 @@
   src: src/fireedge/etc/sunstone/*/*.yaml
 
 - name: /etc/one/fireedge/sunstone/*/*/*.yaml
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -178,6 +232,7 @@
   src: src/fireedge/etc/sunstone/*/*/*.yaml
 
 - name: /etc/one/fireedge/sunstone/*.yaml
+  packages: [opennebula-fireedge]
   class: Yaml
   owner: root
   group: oneadmin
@@ -185,6 +240,7 @@
   src: src/fireedge/etc/sunstone/*.yaml
 
 - name: /etc/one/monitord.conf
+  packages: [opennebula]
   class: Augeas::ONE
   owner: root
   group: oneadmin
@@ -192,6 +248,7 @@
   src: src/monitor/etc/monitord.conf
 
 - name: /etc/one/hm/hmrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -199,6 +256,7 @@
   src: src/hm_mad/hmrc
 
 - name: /etc/one/oned.conf
+  packages: [opennebula]
   class: Augeas::ONE
   owner: root
   group: oneadmin
@@ -206,6 +264,7 @@
   src: share/etc/oned.conf
 
 - name: /etc/one/oneflow-server.conf
+  packages: [opennebula-flow]
   class: Yaml
   owner: root
   group: oneadmin
@@ -213,6 +272,7 @@
   src: src/flow/etc/oneflow-server.conf
 
 - name: /etc/one/onegate-server.conf
+  packages: [opennebula-gate]
   class: Yaml
   owner: root
   group: oneadmin
@@ -227,6 +287,7 @@
   src: src/scheduler/etc/sched.conf
 
 - name: /etc/one/schedulers/rank.conf
+  packages: [opennebula]
   class: Augeas::ONE
   owner: root
   group: oneadmin
@@ -234,6 +295,7 @@
   src: src/schedm_mad/remotes/rank/etc/rank.conf
 
 - name: /etc/one/schedulers/one_drs.conf
+  packages: [opennebula]
   class: Yaml::Strict
   owner: root
   group: oneadmin
@@ -255,6 +317,7 @@
   src: src/sunstone/etc/sunstone-server.conf
 
 - name: /etc/one/onehem-server.conf
+  packages: [opennebula]
   class: Yaml
   owner: root
   group: oneadmin
@@ -276,6 +339,7 @@
   src: src/sunstone/etc/sunstone-views.yaml
 
 - name: /etc/one/tmrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -283,6 +347,7 @@
   src: src/tm_mad/tmrc
 
 - name: /etc/one/guacd
+  packages: [opennebula-guacd]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -297,6 +362,7 @@
   src: src/vmm_mad/remotes/lib/vcenter_driver/vcenter_driver.conf
 
 - name: /etc/one/vmm_exec/vmm_exec_kvm.conf
+  packages: [opennebula]
   class: Augeas::ONE
   owner: root
   group: oneadmin
@@ -304,6 +370,7 @@
   src: src/vmm_mad/exec/vmm_exec_kvm.conf
 
 - name: /etc/one/vmm_exec/vmm_execrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -318,6 +385,7 @@
   src: src/vmm_mad/exec/vmm_exec_vcenter.conf
 
 - name: /etc/one/alertmanager/alertmanager.yml
+  packages: [opennebula-prometheus]
   class: Yaml
   owner: root
   group: oneadmin
@@ -325,6 +393,7 @@
   src: src/oneprometheus/alertmanager/etc/alertmanager.yml
 
 - name: /etc/one/prometheus/prometheus.yml
+  packages: [opennebula-prometheus]
   class: Yaml
   owner: root
   group: oneadmin
@@ -332,6 +401,7 @@
   src: src/oneprometheus/prometheus/etc/prometheus.yml
 
 - name: /etc/one/prometheus/rules.yml
+  packages: [opennebula-prometheus]
   class: Yaml
   owner: root
   group: oneadmin
@@ -339,6 +409,7 @@
   src: src/oneprometheus/prometheus/etc/rules.yml
 
 - name: /etc/one/oneform-server.conf
+  packages: [opennebula-form]
   class: Yaml
   owner: root
   group: oneadmin
@@ -346,6 +417,7 @@
   src: src/form/etc/oneform-server.conf
 
 - name: /etc/one/oneks-server.conf
+  packages: [opennebula-ks]
   class: Yaml
   owner: root
   group: oneadmin
@@ -353,6 +425,7 @@
   src: src/oneks/etc/oneks-server.conf
 
 - name: /etc/one/fabricmanager.conf
+  packages: [opennebula-node-kvm]
   class: Augeas::Shell
   owner: root
   group: oneadmin
@@ -360,6 +433,7 @@
   src: src/onefabric/host/etc/fabricmanager.conf
 
 - name: /etc/one/one-fabricmanager.xml
+  packages: [opennebula-node-kvm]
   class: Simple
   owner: root
   group: oneadmin
@@ -367,6 +441,7 @@
   src: src/onefabric/host/etc/one-fabricmanager.xml
 
 - name: /etc/one/ovirtapi-server.yml
+  packages: [opennebula-ovirtapi]
   class: Yaml
   owner: root
   group: root
@@ -374,6 +449,7 @@
   src: src/ovirtapi/etc/ovirtapi-server.yml
 
 - name: /etc/one/ovirtapi-puma.rb
+  packages: [opennebula-ovirtapi]
   class: Simple
   owner: root
   group: root
@@ -383,6 +459,7 @@
 ### Dir: /var/lib/one/remotes/etc/ #########################
 
 - name: /var/lib/one/remotes/etc/datastore/datastore.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -390,6 +467,7 @@
   src: src/datastore_mad/remotes/datastore.conf
 
 - name: /var/lib/one/remotes/etc/datastore/ceph/ceph.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -397,6 +475,7 @@
   src: src/datastore_mad/remotes/ceph/ceph.conf
 
 - name: /var/lib/one/remotes/etc/datastore/fs/fs.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -404,6 +483,7 @@
   src: src/datastore_mad/remotes/fs/fs.conf
 
 - name: /var/lib/one/remotes/etc/im/kvm-probes.d/pci.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -411,6 +491,7 @@
   src: src/im_mad/remotes/kvm-probes.d/pci.conf
 
 - name: /var/lib/one/remotes/etc/im/kvm-probes.d/probe_db.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -418,6 +499,7 @@
   src: src/im_mad/remotes/lib/probe_db.conf
 
 - name: /var/lib/one/remotes/etc/im/kvm-probes.d/guestagent.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -425,6 +507,7 @@
   src: src/im_mad/remotes/kvm-probes.d/guestagent.conf
 
 - name: /var/lib/one/remotes/etc/im/kvm-probes.d/forecast.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -432,6 +515,7 @@
   src: src/im_mad/remotes/kvm-probes.d/forecast.conf
 
 - name: /var/lib/one/remotes/etc/im/qemu-probes.d/pci.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -439,6 +523,7 @@
   src: src/im_mad/remotes/node-probes.d/pci.conf
 
 - name: /var/lib/one/remotes/etc/im/qemu-probes.d/forecast.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -446,6 +531,7 @@
   src: src/im_mad/remotes/node-probes.d/forecast.conf
 
 - name: /var/lib/one/remotes/etc/im/qemu-probes.d/probe_db.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -453,6 +539,7 @@
   src: src/im_mad/remotes/lib/probe_db.conf
 
 - name: /var/lib/one/remotes/etc/im/lxc-probes.d/probe_db.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -460,6 +547,7 @@
   src: src/im_mad/remotes/lib/probe_db.conf
 
 - name: /var/lib/one/remotes/etc/im/lxc-probes.d/forecast.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -467,6 +555,7 @@
   src: src/im_mad/remotes/lib/forecast.conf
 
 - name: /var/lib/one/remotes/etc/im/lxc-probes.d/pci.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -495,6 +584,7 @@
   src: src/im_mad/remotes/lib/probe_db.conf
 
 - name: /var/lib/one/remotes/etc/market/http/http.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -509,6 +599,7 @@
   src: src/onegate-proxy/etc/onegate-proxy.conf
 
 - name: /var/lib/one/remotes/etc/tm/fs_lvm/fs_lvm.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -516,6 +607,7 @@
   src: src/tm_mad/fs_lvm/fs_lvm.conf
 
 - name: /var/lib/one/remotes/etc/tm/san/backup.conf
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -523,6 +615,7 @@
   src: src/tm_mad/san/backup.conf
 
 - name: /var/lib/one/remotes/etc/tm/ssh/sshrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -530,6 +623,7 @@
   src: src/tm_mad/ssh/sshrc
 
 - name: /var/lib/one/remotes/etc/vmm/kvm/kvmrc
+  packages: [opennebula]
   class: Augeas::Shell
   owner: oneadmin
   group: oneadmin
@@ -537,6 +631,7 @@
   src: src/vmm_mad/remotes/kvm/kvmrc
 
 - name: /var/lib/one/remotes/etc/vmm/lxc/lxcrc
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -544,6 +639,7 @@
   src: src/vmm_mad/remotes/lxc/lxcrc
 
 - name: /var/lib/one/remotes/etc/vmm/lxc/profiles/*
+  packages: [opennebula]
   class: Simple
   owner: oneadmin
   group: oneadmin
@@ -572,6 +668,7 @@
   src: src/vmm_mad/remotes/vcenter/vcenterrc
 
 - name: /var/lib/one/remotes/etc/vnm/OpenNebulaNetwork.conf
+  packages: [opennebula]
   class: Yaml
   owner: oneadmin
   group: oneadmin
@@ -579,6 +676,7 @@
   src: src/vnm_mad/remotes/OpenNebulaNetwork.conf
 
 - name: /var/lib/one/remotes/etc/onebex/onebex-server.conf
+  packages: [opennebula]
   class: Yaml
   owner: root
   group: oneadmin

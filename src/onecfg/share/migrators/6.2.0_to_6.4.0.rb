@@ -23,9 +23,7 @@ module Migrator
     # Preupgrade steps
     def pre_up
         ['/etc/one/fireedge/provision/providers.d-extra'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
 
         # ...

@@ -23,9 +23,7 @@ module Migrator
     # Preupgrade steps
     def pre_up
         ['/var/lib/one/remotes/etc/vmm/lxc/profiles'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
 
         ['/etc/one/fireedge',
@@ -34,9 +32,7 @@ module Migrator
          '/etc/one/fireedge/sunstone',
          '/etc/one/fireedge/sunstone/admin',
          '/etc/one/fireedge/sunstone/user'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'root', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'root', 'oneadmin', 0o750)
         end
     end
 

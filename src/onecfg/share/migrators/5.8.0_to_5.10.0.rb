@@ -28,9 +28,7 @@ module Migrator
         ['/var/lib/one/remotes/etc/datastore/fs',
          '/var/lib/one/remotes/etc/market',
          '/var/lib/one/remotes/etc/market/http'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
     end
 

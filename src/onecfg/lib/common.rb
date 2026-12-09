@@ -23,6 +23,7 @@ module OneCfg
 end
 
 require 'common/backup'
+require 'common/packages'
 require 'common/helpers/onecfg_helper'
 require 'common/logger/cli_logger'
 require 'common/parser'

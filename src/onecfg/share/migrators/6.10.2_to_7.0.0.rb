@@ -29,9 +29,7 @@ module Migrator
      '/etc/one/fireedge/sunstone/views/groupadmin',
      '/etc/one/fireedge/sunstone/views/user',
      '/etc/one/schedulers/'].each do |dir|
-      @fops.mkdir(dir)
-      @fops.chown(dir, 'root', 'oneadmin')
-      @fops.chmod(dir, 0o750)
+      mkdir(dir, 'root', 'oneadmin', 0o750)
     end
   end
 

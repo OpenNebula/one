@@ -46,6 +46,7 @@ module OneCfg::EE
         # Class constructor
         def initialize(from = nil, to = nil)
             @versions     = OneCfg::EE::Config::Versions.new
+            @files        = OneCfg::Config::Files.new
             @prefix       = '/'
             @new_files    = {}
             @old_files    = {}
@@ -298,6 +299,13 @@ module OneCfg::EE
                 end
 
                 # process change (diff/patch) in file
+                if ['apply', 'create'].include?(info['action']) &&
+                   !installed?(@files.packages(name))
+                    OneCfg::LOG.info("Skip file '#{name}' - " \
+                                       'package not installed')
+                    next
+                end
+
                 case info['action']
                 when 'apply'
                     # We have patch to apply on file whch was deleted,
@@ -305,13 +313,7 @@ module OneCfg::EE
                     # from content we have persisted in YAML descriptor.
                     unless @fops.exist?(name)
                         if @deleted_create
-                            OneCfg::LOG.info('Recreating missing ' \
-                                               "file '#{name}'")
-
                             file_create(name, info)
-
-                            # reload for Ruby migrator
-                            @new_files[name].load
                         else
                             OneCfg::LOG.info("Skip file '#{name}' - missing")
                         end
@@ -397,17 +399,7 @@ module OneCfg::EE
                         OneCfg::LOG.info("Skip file '#{name}' - " \
                                            'already exists')
                     else
-                        if @fops.directory?(File.dirname(name))
-                            OneCfg::LOG.info("Create file '#{name}'")
-
-                            file_create(name, info)
-
-                            # load for Ruby migrator
-                            @new_files[name].load
-                        else
-                            OneCfg::LOG.warn("Skip file '#{name}' - " \
-                                               'missing parent dir')
-                        end
+                        file_create(name, info)
                     end
 
                 # delete old file
@@ -423,12 +415,49 @@ module OneCfg::EE
             end
         end
 
+        # Checks if any of the packages is installed.
+        #
+        # @param packages [Array, nil] Package names
+        #
+        # @return [Boolean] True if installed
+        def installed?(packages)
+            OneCfg::Common::Packages.installed?(packages)
+        end
+
+        # Create directory (within @fops object), unless it holds
+        # only files of packages which are not installed.
+        # To be used by Ruby migrators.
+        #
+        # @param dir   [String]  Directory name
+        # @param owner [String]  Owner
+        # @param group [String]  Group
+        # @param mode  [Integer] Permissions
+        def mkdir(dir, owner, group, mode)
+            unless installed?(@files.dir_packages(dir))
+                OneCfg::LOG.info("Skip directory '#{dir}' - " \
+                                   'package not installed')
+                return
+            end
+
+            @fops.mkdir(dir)
+            @fops.chown(dir, owner, group)
+            @fops.chmod(dir, mode)
+        end
+
         # Create file with name (within @fops object) with
         # content and attributes specified in descriptor hash.
+        # File is skipped if its parent directory is missing.
         #
         # @param name [String] File name
         # @param info [Hash]
         def file_create(name, info)
+            unless @fops.directory?(File.dirname(name))
+                OneCfg::LOG.warn("Skip file '#{name}' - missing parent dir")
+                return
+            end
+
+            OneCfg::LOG.info("Create file '#{name}'")
+
             @fops.file_write(name, info['content'])
 
             # Set ownership and permissions only if they are
@@ -436,6 +465,9 @@ module OneCfg::EE
             @fops.chown(name, info['owner'])        if info.key?('owner')
             @fops.chown(name, nil, info['group'])   if info.key?('group')
             @fops.chmod(name, info['mode'].to_i(8)) if info.key?('mode')
+
+            # load for Ruby migrator
+            @new_files[name].load
         end
 
         # Process configuration file with given block. This method

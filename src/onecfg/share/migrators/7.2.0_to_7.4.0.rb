@@ -23,15 +23,11 @@ module Migrator
     # Preupgrade steps
     def pre_up
         ['/var/lib/one/remotes/etc/onebex'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
 
         ['/etc/one/fireedge/sunstone/tabs'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'root', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'root', 'oneadmin', 0o750)
         end
     end
 

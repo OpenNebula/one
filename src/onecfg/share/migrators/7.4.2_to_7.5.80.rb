@@ -21,7 +21,11 @@
 module Migrator
 
     # Preupgrade steps
-    def pre_up; end
+    def pre_up
+        ['/etc/one/fireedge/sunstone/views/aioperator'].each do |dir|
+            mkdir(dir, 'root', 'oneadmin', 0o750)
+        end
+    end
 
     # Upgrade steps
     def up

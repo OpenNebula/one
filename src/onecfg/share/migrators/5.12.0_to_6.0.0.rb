@@ -26,9 +26,7 @@ module Migrator
          '/var/lib/one/remotes/etc/im/qemu-probes.d',
          '/var/lib/one/remotes/etc/tm/ssh',
          '/var/lib/one/remotes/etc/vmm/lxc'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'oneadmin', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'oneadmin', 'oneadmin', 0o750)
         end
     end
 

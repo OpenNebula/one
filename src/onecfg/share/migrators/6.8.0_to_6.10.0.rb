@@ -26,9 +26,7 @@ module Migrator
          '/etc/one/fireedge/sunstone/groupadmin',
          '/etc/one/prometheus/',
          '/etc/one/alertmanager/'].each do |dir|
-            @fops.mkdir(dir)
-            @fops.chown(dir, 'root', 'oneadmin')
-            @fops.chmod(dir, 0o750)
+            mkdir(dir, 'root', 'oneadmin', 0o750)
         end
     end
 

@@ -268,6 +268,122 @@ patches:
 
             # Uncoment this line if you want to force crl checking
             #:check_crl: true
+    "/etc/one/cli/oneform.yaml":
+        class: Yaml::Strict
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+            ---
+            :NAME:
+              :desc: Name of the driver
+              :size: 15
+              :left: true
+
+            :DEPLOYMENTS:
+              :desc: Available deployments for the driver
+              :size: 15
+              :left: true
+              :expand: true
+
+            :VERSION:
+              :desc: Version of the driver
+              :size: 8
+              :left: true
+
+            :STATE:
+              :desc: Indicates the driver state
+              :size: 10
+              :left: true
+
+            :default:
+            - :NAME
+            - :DEPLOYMENTS
+            - :STATE
+    "/etc/one/cli/oneprovider.yaml":
+        class: Yaml::Strict
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+            ---
+            :ID:
+              :desc: ONE identifier for Provider
+              :size: 4
+              :adjust: true
+
+            :USER:
+              :desc: Username of the Provider owner
+              :size: 8
+              :left: true
+
+            :GROUP:
+              :desc: Group of the Provider
+              :size: 8
+              :left: true
+
+            :NAME:
+              :desc: Name of the Provider
+              :size: 15
+              :left: true
+              :expand: true
+
+            :REGTIME:
+              :desc: Registration time of the Provider
+              :size: 15
+
+            :default:
+            - :ID
+            - :USER
+            - :GROUP
+            - :NAME
+            - :REGTIME
+    "/etc/one/cli/oneprovision.yaml":
+        class: Yaml::Strict
+        owner: root
+        group: root
+        mode: '0644'
+        content: |+
+            ---
+            :ID:
+              :desc: ONE identifier for Provision
+              :size: 4
+              :adjust: true
+
+            :USER:
+              :desc: Username of the Provision owner
+              :size: 8
+              :left: true
+
+            :GROUP:
+              :desc: Group of the Provision
+              :size: 8
+              :left: true
+
+            :NAME:
+              :desc: Name of the Provision
+              :size: 15
+              :left: true
+              :expand: true
+
+            :STATE:
+              :desc: State of the Provision
+              :size: 30
+              :left: true
+              :adjust: true
+
+            :REGTIME:
+              :desc: Registration time of the Provision
+              :size: 15
+
+            :default:
+            - :ID
+            - :USER
+            - :GROUP
+            - :NAME
+            - :STATE
+            - :REGTIME
+
     "/etc/one/cli/ks_cluster.yaml":
         class: Yaml::Strict
         owner: root
@@ -741,38 +857,6 @@ patches:
             - :GROUP
             - :NAME
             - :REGTIME
-    "/etc/one/cli/oneform.yaml":
-        class: Yaml::Strict
-        owner: root
-        group: root
-        mode: '0644'
-        content: |
-            ---
-            :NAME:
-              :desc: Name of the driver
-              :size: 15
-              :left: true
-
-            :DEPLOYMENTS:
-              :desc: Available deployments for the driver
-              :size: 15
-              :left: true
-              :expand: true
-
-            :VERSION:
-              :desc: Version of the driver
-              :size: 8
-              :left: true
-
-            :STATE:
-              :desc: Indicates the driver state
-              :size: 10
-              :left: true
-
-            :default:
-            - :NAME
-            - :DEPLOYMENTS
-            - :STATE
     "/etc/one/cli/onegroup.yaml":
         class: Yaml::Strict
         owner: root
@@ -1138,90 +1222,6 @@ patches:
             - :REGTIME
             - :MARKET
             - :ZONE
-    "/etc/one/cli/oneprovider.yaml":
-        class: Yaml::Strict
-        owner: root
-        group: root
-        mode: '0644'
-        content: |
-            ---
-            :ID:
-              :desc: ONE identifier for Provider
-              :size: 4
-              :adjust: true
-
-            :USER:
-              :desc: Username of the Provider owner
-              :size: 8
-              :left: true
-
-            :GROUP:
-              :desc: Group of the Provider
-              :size: 8
-              :left: true
-
-            :NAME:
-              :desc: Name of the Provider
-              :size: 15
-              :left: true
-              :expand: true
-
-            :REGTIME:
-              :desc: Registration time of the Provider
-              :size: 15
-
-            :default:
-            - :ID
-            - :USER
-            - :GROUP
-            - :NAME
-            - :REGTIME
-    "/etc/one/cli/oneprovision.yaml":
-        class: Yaml::Strict
-        owner: root
-        group: root
-        mode: '0644'
-        content: |+
-            ---
-            :ID:
-              :desc: ONE identifier for Provision
-              :size: 4
-              :adjust: true
-
-            :USER:
-              :desc: Username of the Provision owner
-              :size: 8
-              :left: true
-
-            :GROUP:
-              :desc: Group of the Provision
-              :size: 8
-              :left: true
-
-            :NAME:
-              :desc: Name of the Provision
-              :size: 15
-              :left: true
-              :expand: true
-
-            :STATE:
-              :desc: State of the Provision
-              :size: 30
-              :left: true
-              :adjust: true
-
-            :REGTIME:
-              :desc: Registration time of the Provision
-              :size: 15
-
-            :default:
-            - :ID
-            - :USER
-            - :GROUP
-            - :NAME
-            - :STATE
-            - :REGTIME
-
     "/etc/one/cli/onesecgroup.yaml":
         class: Yaml::Strict
         owner: root
@@ -1487,6 +1487,40 @@ patches:
         owner: root
         group: root
         mode: '0644'
+        action: apply
+        change:
+        -   path: &1
+            - :default
+            key:
+            value: :IP
+            old: :STAT
+            state: ins
+            extra:
+                index: 4
+        -   path: *1
+            key:
+            value: :VCPU
+            old: :CPU
+            state: ins
+            extra:
+                index: 6
+        -   path:
+            - :default_conf
+            - :user
+            key:
+            value: :VCPU
+            old: :CPU
+            state: ins
+            extra:
+                index: 4
+        -   path: []
+            key: :VCPU
+            value:
+                :desc: Number of virtual CPUs configured for the VM
+                :size: 4
+                :adjust: true
+            state: ins
+            extra: {}
         content: |
             ---
             :ID:
@@ -1518,6 +1552,11 @@ patches:
               :desc: CPU assigned to the VM
               :size: 4
 
+            :VCPU:
+              :desc: Number of virtual CPUs configured for the VM
+              :size: 4
+              :adjust: true
+
             :MEM:
               :desc: Memory assigned by the VM
               :size: 7
@@ -1547,7 +1586,9 @@ patches:
             - :USER
             - :GROUP
             - :NAME
+            - :IP
             - :STAT
+            - :VCPU
             - :CPU
             - :MEM
             - :HOST
@@ -1559,6 +1600,7 @@ patches:
                 - :NAME
                 - :IP
                 - :STAT
+                - :VCPU
                 - :CPU
                 - :MEM
                 - :HOST
@@ -1838,6 +1880,13 @@ patches:
         mode: '0640'
         action: apply
         change:
+        -   path:
+            - guacd
+            key: host
+            value: 127.0.0.1
+            old: localhost
+            state: set
+            extra: {}
         -   path: []
             key: guacamole
             value:
@@ -1937,7 +1986,7 @@ patches:
             # Guacamole daemon
             guacd:
               port: 4822
-              host: 'localhost'
+              host: '127.0.0.1'
 
             # Guacamole connection defaults for VNC, SSH and RDP.
             # Priority (last wins): common -> protocol -> VM/NIC -> browser -> enforced.
@@ -2054,6 +2103,35 @@ patches:
         owner: root
         group: oneadmin
         mode: '0640'
+        action: apply
+        change:
+        -   path:
+            - Advanced options
+            - InputOutput
+            - GRAPHICS
+            key: LISTEN
+            value: 127.0.0.1
+            old: 0.0.0.0
+            state: set
+            extra: {}
+        -   path:
+            - Advanced options
+            - InputOutput
+            - GRAPHICS
+            key: PASSWD
+            value: ''
+            old: password123
+            state: set
+            extra: {}
+        -   path:
+            - Advanced options
+            - InputOutput
+            - GRAPHICS
+            key: RANDOM_PASSWD
+            value: 'Yes'
+            old: 'No'
+            state: set
+            extra: {}
         content: "---\n### WARNING ###\n# This profile is not intended for direct use. It serves as a template for creating\n#
             custom profiles and must be carefully modified to suit individual needs.\n\n\"General\":\n  NAME: \"Base OS profile\"\n
             \ LOGO: \"images/logos/default.png\"\n  HYPERVISOR: \"kvm\"\n  DESCRIPTION: \"Base Template\"\n  VROUTER: \"Yes\"\n
@@ -2100,8 +2178,8 @@ patches:
             \     - NAME: PCI1\n        CLASS: \"0c03\"\n        DEVICE: \"0aa7\"\n        VENDOR: \"10de\"\n\n  InputOutput:\n
             \   VIDEO:\n      TYPE: \"virtio\"\n      VRAM: 20000\n      RESOLUTION: \"1280x720\"\n      IOMMU: \"Yes\"\n
             \     ATS: \"Yes\"\n\n    INPUT:\n      - BUS: \"usb\"\n        TYPE: \"mouse\"\n\n      - BUS: \"ps2\"\n        TYPE:
-            \"tablet\"\n\n    GRAPHICS:\n      TYPE: \"VNC\"\n      LISTEN: \"0.0.0.0\"\n      PORT: 5901\n      KEYMAP: \"en-us\"\n
-            \     PASSWD: \"password123\"\n      RANDOM_PASSWD: \"No\"\n      COMMAND: \"Some Command\"\n\n  Context:\n    CONTEXT:\n
+            \"tablet\"\n\n    GRAPHICS:\n      TYPE: \"VNC\"\n      LISTEN: \"127.0.0.1\"\n      PORT: 5901\n      KEYMAP:
+            \"en-us\"\n      PASSWD: \"\"\n      RANDOM_PASSWD: \"Yes\"\n      COMMAND: \"Some Command\"\n\n  Context:\n    CONTEXT:\n
             \     SSH_PUBLIC_KEY: \"$USER[SSH_PUBLIC_KEY]\"\n      START_SCRIPT: \"Some start script\"\n      NETWORK: \"Yes\"\n
             \     TOKEN: \"Yes\"\n      REPORT_READY: \"Yes\"\n      INIT_SCRIPTS:\n        - \"script1.sh\"\n        - \"script2.sh\"\n
             \     CUSTOM_VAR1: \"123\"\n      CUSTOM_VAR2: \"abc\"\n\n    USER_INPUTS:\n      - name: \"FeatureSelector1\"\n
@@ -2203,7 +2281,17 @@ patches:
         owner: root
         group: oneadmin
         mode: '0640'
-        content: |
+        action: apply
+        change:
+        -   path:
+            - views
+            key: aioperator
+            value:
+                name: groups.view.aioperator.name
+                description: groups.view.aioperator.description
+            state: ins
+            extra: {}
+        content: |+
             # This file describes which Sunstone views are available according to the
             # primary group a user belongs to
 
@@ -2253,6 +2341,10 @@ patches:
               user:
                 name: groups.view.user.name
                 description: groups.view.user.description
+              aioperator:
+                name: groups.view.aioperator.name
+                description: groups.view.aioperator.description
+
     "/etc/one/fireedge/sunstone/views/admin/acl-tab.yaml":
         class: Yaml
         owner: root
@@ -2349,7 +2441,7 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &1
+        -   path: &2
             - info-tabs
             - sched_actions
             - actions
@@ -2357,27 +2449,27 @@ patches:
             old: true
             state: rm
             extra: {}
-        -   path: *1
+        -   path: *2
             key: sched_action_update
             old: true
             state: rm
             extra: {}
-        -   path: *1
+        -   path: *2
             key: sched_action_delete
             old: true
             state: rm
             extra: {}
-        -   path: *1
+        -   path: *2
             key: sched-add
             value: true
             state: ins
             extra: {}
-        -   path: *1
+        -   path: *2
             key: sched-update
             value: true
             state: ins
             extra: {}
-        -   path: *1
+        -   path: *2
             key: sched-delete
             value: true
             state: ins
@@ -2963,6 +3055,12 @@ patches:
         action: apply
         change:
         -   path:
+            - actions
+            key: update_dialog
+            value: true
+            state: ins
+            extra: {}
+        -   path:
             - info-tabs
             key: applications
             value:
@@ -2981,6 +3079,7 @@ patches:
 
             actions:
               create_dialog: true
+              update_dialog: true
               recover: true
               upgrade: true
               edit_labels: true
@@ -3493,7 +3592,7 @@ patches:
             value: true
             state: ins
             extra: {}
-        -   path: &2
+        -   path: &3
             - info-tabs
             key: vm_group
             value:
@@ -3503,7 +3602,7 @@ patches:
                     vmgroup-del: true
             state: ins
             extra: {}
-        -   path: *2
+        -   path: *3
             key: exec
             value:
                 enabled: true
@@ -4468,18 +4567,18 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &3
+        -   path: &4
             - actions
             key: migrate_live
             old: false
             state: rm
             extra: {}
-        -   path: *3
+        -   path: *4
             key: live-migrate
             value: false
             state: ins
             extra: {}
-        -   path: *3
+        -   path: *4
             key: spice
             value: true
             state: ins
@@ -4490,7 +4589,7 @@ patches:
             value: true
             state: ins
             extra: {}
-        -   path: &4
+        -   path: &5
             - info-tabs
             - storage
             - actions
@@ -4499,28 +4598,28 @@ patches:
                 enabled: true
             state: rm
             extra: {}
-        -   path: *4
+        -   path: *5
             key: disk_saveas
             old:
                 enabled: true
             state: rm
             extra: {}
-        -   path: *4
+        -   path: *5
             key: disk-attach-image
             value: true
             state: ins
             extra: {}
-        -   path: *4
+        -   path: *5
             key: disk-attach-volatile
             value: true
             state: ins
             extra: {}
-        -   path: *4
+        -   path: *5
             key: disk-saveas
             value: true
             state: ins
             extra: {}
-        -   path: &5
+        -   path: &6
             - info-tabs
             key: vm_group
             value:
@@ -4530,7 +4629,7 @@ patches:
                     vmgroup-del: true
             state: ins
             extra: {}
-        -   path: *5
+        -   path: *6
             key: exec
             value:
                 enabled: true
@@ -4817,14 +4916,14 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &6
+        -   path: &7
             - info-tabs
             key: VLAN Group
             old:
                 enabled: true
             state: rm
             extra: {}
-        -   path: *6
+        -   path: *7
             key: vlanrules
             value:
                 enabled: true
@@ -5337,7 +5436,7 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &7
+        -   path: &8
             - info-tabs
             - info
             - ownership_panel
@@ -5346,7 +5445,7 @@ patches:
             old: true
             state: rm
             extra: {}
-        -   path: *7
+        -   path: *8
             key: chgrp
             value: true
             state: ins
@@ -5367,18 +5466,18 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &8
+        -   path: &9
             - actions
             key: migrate_live
             old: true
             state: rm
             extra: {}
-        -   path: *8
+        -   path: *9
             key: live-migrate
             value: true
             state: ins
             extra: {}
-        -   path: *8
+        -   path: *9
             key: spice
             value: true
             state: ins
@@ -5389,7 +5488,7 @@ patches:
             value: true
             state: ins
             extra: {}
-        -   path: &9
+        -   path: &10
             - info-tabs
             - info
             - capacity_panel
@@ -5398,12 +5497,12 @@ patches:
             old: true
             state: rm
             extra: {}
-        -   path: *9
+        -   path: *10
             key: resize
             value: true
             state: ins
             extra: {}
-        -   path: &10
+        -   path: &11
             - info-tabs
             - storage
             - actions
@@ -5412,78 +5511,78 @@ patches:
                 enabled: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: snapshot_disk_create
             old: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: snapshot_disk_rename
             old: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: snapshot_disk_revert
             old: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: snapshot_disk_delete
             old: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: resize_disk
             old: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk_saveas
             old:
                 enabled: true
             state: rm
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-attach-image
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-attach-volatile
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-snapshot-create
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-snapshot-rename
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-snapshot-revert
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-snapshot-delete
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-resize
             value: true
             state: ins
             extra: {}
-        -   path: *10
+        -   path: *11
             key: disk-saveas
             value: true
             state: ins
             extra: {}
-        -   path: &11
+        -   path: &12
             - info-tabs
             - network
             - actions
@@ -5491,47 +5590,47 @@ patches:
             old: true
             state: rm
             extra: {}
-        -   path: *11
+        -   path: *12
             key: detach_nic
             old: true
             state: rm
             extra: {}
-        -   path: *11
+        -   path: *12
             key: update_nic
             old: true
             state: rm
             extra: {}
-        -   path: *11
+        -   path: *12
             key: attach_secgroup
             old: true
             state: rm
             extra: {}
-        -   path: *11
+        -   path: *12
             key: detach_secgroup
             old: true
             state: rm
             extra: {}
-        -   path: *11
+        -   path: *12
             key: nic-attach
             value: true
             state: ins
             extra: {}
-        -   path: *11
+        -   path: *12
             key: nic-detach
             value: true
             state: ins
             extra: {}
-        -   path: *11
+        -   path: *12
             key: nic-update
             value: true
             state: ins
             extra: {}
-        -   path: *11
+        -   path: *12
             key: sg-attach
             value: true
             state: ins
             extra: {}
-        -   path: *11
+        -   path: *12
             key: sg-detach
             value: true
             state: ins
@@ -5544,7 +5643,7 @@ patches:
                 backup-cancel: true
             state: ins
             extra: {}
-        -   path: &12
+        -   path: &13
             - info-tabs
             - sched_actions
             - actions
@@ -5552,32 +5651,32 @@ patches:
             old: true
             state: rm
             extra: {}
-        -   path: *12
+        -   path: *13
             key: sched_action_update
             old: true
             state: rm
             extra: {}
-        -   path: *12
+        -   path: *13
             key: sched_action_delete
             old: true
             state: rm
             extra: {}
-        -   path: *12
+        -   path: *13
             key: sched-add
             value: true
             state: ins
             extra: {}
-        -   path: *12
+        -   path: *13
             key: sched-update
             value: true
             state: ins
             extra: {}
-        -   path: *12
+        -   path: *13
             key: sched-delete
             value: true
             state: ins
             extra: {}
-        -   path: &13
+        -   path: &14
             - info-tabs
             key: vm_group
             value:
@@ -5587,7 +5686,7 @@ patches:
                     vmgroup-del: true
             state: ins
             extra: {}
-        -   path: *13
+        -   path: *14
             key: exec
             value:
                 enabled: true
@@ -6415,6 +6514,14 @@ patches:
         owner: root
         group: oneadmin
         mode: '0640'
+        action: apply
+        change:
+        -   path:
+            - actions
+            key: update_dialog
+            value: true
+            state: ins
+            extra: {}
         content: |
             ---
             # This file describes the information and actions available in the ONEKS tab
@@ -6427,6 +6534,7 @@ patches:
 
             actions:
               create_dialog: true
+              update_dialog: true
               recover: true
               delete: true
 
@@ -6651,7 +6759,7 @@ patches:
                 backup-cancel: true
             state: ins
             extra: {}
-        -   path: &14
+        -   path: &15
             - info-tabs
             key: vm_group
             value:
@@ -6661,7 +6769,7 @@ patches:
                     vmgroup-del: true
             state: ins
             extra: {}
-        -   path: *14
+        -   path: *15
             key: exec
             value:
                 enabled: true
@@ -7685,6 +7793,22 @@ patches:
             state: ins
             extra:
                 multiple: false
+        -   path:
+            - AUTH_MAD_CONF
+            - '"ldap"'
+            key: PASSWORD_CHANGE
+            value: '"NO"'
+            old: '"YES"'
+            state: set
+            extra: {}
+        -   path:
+            - AUTH_MAD_CONF
+            - '"saml"'
+            key: PASSWORD_CHANGE
+            value: '"NO"'
+            old: '"YES"'
+            state: set
+            extra: {}
         -   path: []
             key: REUSE_ADDRESS
             value: '"NO"'
@@ -9051,7 +9175,7 @@ patches:
             #   name            : name of the auth driver
             #
             #   password_change : allow the end users to change their own password. Oneadmin
-            #                     can still change other user's passwords
+            #                     can still change passwords for drivers that use local credentials.
             #
             #   driver_managed_groups : allow the driver to set the user's group even after
             #                     user creation. In this case addgroup, delgroup and chgrp
@@ -9101,7 +9225,7 @@ patches:
 
             AUTH_MAD_CONF = [
                 NAME = "ldap",
-                PASSWORD_CHANGE = "YES",
+                PASSWORD_CHANGE = "NO",
                 PASSWORD_REQUIRED = "NO",
                 DRIVER_MANAGED_GROUPS = "YES",
                 DRIVER_MANAGED_GROUP_ADMIN = "YES",
@@ -9110,7 +9234,7 @@ patches:
 
             AUTH_MAD_CONF = [
                 NAME = "saml",
-                PASSWORD_CHANGE = "YES",
+                PASSWORD_CHANGE = "NO",
                 PASSWORD_REQUIRED = "NO",
                 DRIVER_MANAGED_GROUPS = "YES",
                 DRIVER_MANAGED_GROUP_ADMIN = "YES",
@@ -9515,12 +9639,12 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &15 []
+        -   path: &16 []
             key: DEBUG
             value: false
             state: ins
             extra: {}
-        -   path: *15
+        -   path: *16
             key: ON_MISSING_VALUE
             value: ERROR
             state: ins
@@ -9628,12 +9752,35 @@ patches:
         owner: root
         group: oneadmin
         mode: '0640'
-        content: OPTS="-b 0.0.0.0"
+        action: apply
+        change:
+        -   path: []
+            key: OPTS
+            state: set
+            extra: {}
+            value: '"-b 127.0.0.1"'
+            old: '"-b 0.0.0.0"'
+        content: 'OPTS="-b 127.0.0.1"
+
+            '
     "/etc/one/vmm_exec/vmm_exec_kvm.conf":
         class: Augeas::ONE
         owner: root
         group: oneadmin
         mode: '0640'
+        action: apply
+        change:
+        -   path: []
+            key: OVMF_UEFIS
+            value: >-
+                "/usr/share/AAVMF/AAVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.secboot.fd /usr/share/OVMF/OVMF_CODE_4M.fd
+                /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.secboot.fd
+                /usr/share/qemu/ovmf-x86_64-code.bin /usr/share/qemu/ovmf-x86_64-smm-ms-code.bin /usr/share/qemu/ovmf-x86_64-smm-suse-code.bin"
+            old: >-
+                "/usr/share/AAVMF/AAVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.secboot.fd /usr/share/OVMF/OVMF_CODE_4M.fd
+                /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.secboot.fd"
+            state: set
+            extra: {}
         content: |+
             # -----------------------------------------------------------------------------
             # Default configuration attributes for the KVM driver
@@ -9681,6 +9828,7 @@ patches:
             #  * CPU_MODEL:
             #      - MODEL
             #      - FEATURES
+            #      - FEATURES_DISABLED
             #  * DISK:
             #      - DRIVER
             #      - CACHE
@@ -9824,7 +9972,7 @@ patches:
 
             # Open Virtual Machine Firware (UEFI Firmware)
             #   List of valid firmware available to users (full path in the hosts)
-            OVMF_UEFIS = "/usr/share/AAVMF/AAVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.secboot.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.secboot.fd"
+            OVMF_UEFIS = "/usr/share/AAVMF/AAVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE.secboot.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.secboot.fd /usr/share/qemu/ovmf-x86_64-code.bin /usr/share/qemu/ovmf-x86_64-smm-ms-code.bin /usr/share/qemu/ovmf-x86_64-smm-suse-code.bin"
 
     "/etc/one/vmm_exec/vmm_execrc":
         class: Augeas::Shell
@@ -10007,17 +10155,17 @@ patches:
         mode: '0640'
         action: apply
         change:
-        -   path: &16 []
+        -   path: &17 []
             key: :host
             old: 127.0.0.1
             state: rm
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :port
             old: 13013
             state: rm
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :server
             value:
                 :environment: production
@@ -10027,22 +10175,22 @@ patches:
                     :permitted_hosts: []
             state: ins
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :concurrency
             value: 10
             state: ins
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :shutdown_timeout
             value: 30
             state: ins
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :command_timeout
             value: 3600
             state: ins
             extra: {}
-        -   path: *16
+        -   path: *17
             key: :cancel_grace
             value: 30
             state: ins
@@ -10133,12 +10281,12 @@ patches:
             old: 127.0.0.1
             state: set
             extra: {}
-        -   path: &17 []
+        -   path: &18 []
             key: :appliance_auto_import
             value: true
             state: ins
             extra: {}
-        -   path: *17
+        -   path: *18
             key: :monitor
             value:
                 :endpoint: http://169.254.16.9:10780/api/v1
@@ -10530,7 +10678,14 @@ patches:
 
             # Commands used to gather VM information.
             # Each command key will appear on the MONITORING message from the poll probe
-            # The value will be run as a command executed with virsh qemu-agent-command
+            # The value is a guest agent command, sent to the VM through libvirt. It follows the syntax
+            # of the virsh qemu-agent-command arguments, but only this form is accepted:
+            #
+            #   <domain> '<json>' [--timeout <seconds>] [| <shell command>]
+            #
+            # The JSON must be enclosed in single quotes. The response of the guest agent can be piped to a
+            # shell command to filter it. No other virsh options or shell constructs are supported.
+            #
             # The $vm_id substring, if existing, will be replaced by the VM ID when the monitoring probes
             # are looping on each of the VMs on the host. Each command will be run once per VM.
             # The expected response for each command is a JSON string with a "return" key.
@@ -11161,6 +11316,20 @@ patches:
         owner: root
         group: oneadmin
         mode: '0640'
+        action: apply
+        change:
+        -   path:
+            - :puma
+            key: :max_threads
+            value: 15
+            old: 4
+            state: set
+            extra: {}
+        -   path: []
+            key: :max_readers
+            value: 5
+            state: ins
+            extra: {}
         content: |
             ################################################################################
             # Server Configuration
@@ -11188,10 +11357,608 @@ patches:
             # Puma
             ################################################################################
 
-            # Puma thread pool limits for concurrent OneBEX HTTP requests.
+            # HTTP request thread limits.
             :puma:
               :min_threads: 1
-              :max_threads: 4
+              :max_threads: 15
+
+            # Maximum concurrent readers per disk.
+            :max_readers: 5
+    "/etc/one/cli/llm_deployment.yaml":
+        class: Yaml::Strict
+        owner: root
+        group: root
+        mode: '0644'
+        action: create
+        content: |
+            ---
+
+            :ID:
+              :desc: ONE identifier for the OneLLM Model Deployment
+              :size: 6
+              :adjust: true
+
+            :NAME:
+              :desc: Name of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :OWNER:
+              :desc: Owner of the OneLLM Model Deployment
+              :size: 15
+              :adjust: true
+              :left: true
+
+            :GROUP:
+              :desc: Group of the OneLLM Model Deployment
+              :size: 15
+              :adjust: true
+              :left: true
+
+            :MODEL_ID:
+              :desc: Registered Model ID of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :K8SCLUSTER ID:
+              :desc: K8s Cluster ID of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :ENGINE:
+              :desc: Engine of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :ORCHESTRATOR:
+              :desc: Orchestrator of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :STATE:
+              :desc: State of the OneLLM Model Deployment
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :REGTIME:
+              :desc: Registration time of the OneLLM Model Deployment
+              :size: 15
+
+            :default:
+            - :ID
+            - :OWNER
+            - :GROUP
+            - :NAME
+            - :STATE
+            - :MODEL_ID
+            - :K8SCLUSTER ID
+            - :REGTIME
+    "/etc/one/cli/llm_model.yaml":
+        class: Yaml::Strict
+        owner: root
+        group: root
+        mode: '0644'
+        action: create
+        content: |
+            ---
+
+            :ID:
+              :desc: ONE identifier for the OneLLM Model
+              :size: 6
+              :adjust: true
+
+            :NAME:
+              :desc: Name of the OneLLM Model
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :OWNER:
+              :desc: Owner of the OneLLM Model
+              :size: 15
+              :adjust: true
+              :left: true
+
+            :GROUP:
+              :desc: Group of the OneLLM Model
+              :size: 15
+              :adjust: true
+              :left: true
+
+            :SIZE:
+              :desc: Size of the OneLLM Model
+              :size: 10
+              :adjust: true
+
+            :SOURCE:
+              :desc: Source of the OneLLM Model
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :REPOSITORY:
+              :desc: Reference of the OneLLM Model
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :REVISION:
+              :desc: Revision of the OneLLM Model
+              :size: 20
+              :adjust: true
+              :left: true
+
+            :REGTIME:
+              :desc: Registration time of the OneLLM Model
+              :size: 15
+
+            :default:
+            - :ID
+            - :OWNER
+            - :GROUP
+            - :NAME
+            - :REPOSITORY
+            - :SOURCE
+            - :SIZE
+            - :REGTIME
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_GB200_1_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA GB200 Grace Blackwell profile with one passthrough GPU.
+            "General":
+              NAME: "NVIDIA GB200 1 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA GB200 with 1 GPU"
+              CPU: 64
+              VCPU: 64
+              MEMORY: 190464
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "aarch64"
+                  FIRMWARE: "/usr/share/AAVMF/AAVMF_CODE.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "virt-10.1"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  GIC: "3"
+                  PCIHOLE64: 4294967296
+                  RAS: "Yes"
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    ACPI_NODES: "2-9"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=aarch64"
+
+            "Custom Variables":
+              TOPOLOGY:
+                CORES: "32"
+                HUGEPAGE_SIZE: "512"
+                MEMORY_ACCESS: "shared"
+                PIN_POLICY: "THREAD"
+                SOCKETS: "2"
+                THREADS: "1"
+              IOMMU:
+                MODE: "device"
+                MODEL: "smmuv3"
+                OPTIONS: "accel=on ats=on ril=off pasid=on oas=48"
+              NUMA_NODE:
+                - { DISTANCE: "2-9:254", MEMORY: "95232", TOTAL_CPUS: "32" }
+                - { DISTANCE: "2-9:254", MEMORY: "95232", TOTAL_CPUS: "32" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_GB200_2_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA GB200 Grace Blackwell profile with two passthrough GPUs.
+            "General":
+              NAME: "NVIDIA GB200 2 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA GB200 with 2 GPUs"
+              CPU: 64
+              VCPU: 64
+              MEMORY: 190464
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "aarch64"
+                  FIRMWARE: "/usr/share/AAVMF/AAVMF_CODE.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "virt-10.1"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  GIC: "3"
+                  PCIHOLE64: 4294967296
+                  RAS: "Yes"
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    ACPI_NODES: "2-9"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+                  - NAME: "PCI1"
+                    ACPI_NODES: "10-17"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=aarch64"
+
+            "Custom Variables":
+              TOPOLOGY:
+                CORES: "32"
+                HUGEPAGE_SIZE: "512"
+                MEMORY_ACCESS: "shared"
+                PIN_POLICY: "THREAD"
+                SOCKETS: "2"
+                THREADS: "1"
+              IOMMU:
+                MODE: "device"
+                MODEL: "smmuv3"
+                OPTIONS: "accel=on ats=on ril=off pasid=on oas=48"
+              NUMA_NODE:
+                - { DISTANCE: "2-17:254", MEMORY: "95232", TOTAL_CPUS: "32" }
+                - { DISTANCE: "2-17:254", MEMORY: "95232", TOTAL_CPUS: "32" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_GB200_4_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA GB200 Grace Blackwell profile with four passthrough GPUs.
+            "General":
+              NAME: "NVIDIA GB200 4 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA GB200 with 4 GPUs"
+              CPU: 120
+              VCPU: 120
+              MEMORY: 380928
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "aarch64"
+                  FIRMWARE: "/usr/share/AAVMF/AAVMF_CODE.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "virt-10.1"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  GIC: "3"
+                  PCIHOLE64: 4294967296
+                  RAS: "Yes"
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    ACPI_NODES: "2-9"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+                  - NAME: "PCI1"
+                    ACPI_NODES: "10-17"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+                  - NAME: "PCI2"
+                    ACPI_NODES: "18-25"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+                  - NAME: "PCI3"
+                    ACPI_NODES: "26-33"
+                    CLASS: "0302"
+                    DEVICE: "2941"
+                    IOMMU: "YES"
+                    IOMMUFD: "YES"
+                    ROOT: "dedicated"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=aarch64"
+
+            "Custom Variables":
+              TOPOLOGY:
+                CORES: "60"
+                HUGEPAGE_SIZE: "512"
+                MEMORY_ACCESS: "shared"
+                PIN_POLICY: "THREAD"
+                SOCKETS: "2"
+                THREADS: "1"
+              IOMMU:
+                MODE: "device"
+                MODEL: "smmuv3"
+                OPTIONS: "accel=on ats=on ril=off pasid=on oas=48"
+              NUMA_NODE:
+                - { DISTANCE: "2-33:254", MEMORY: "190464", TOTAL_CPUS: "60" }
+                - { DISTANCE: "2-33:254", MEMORY: "190464", TOTAL_CPUS: "60" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+                - { DISTANCE: "0-1:254", MEMORY: "0", TOTAL_CPUS: "0" }
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_H100_1_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA H100 profile with one passthrough GPU.
+            "General":
+              NAME: "NVIDIA H100 1 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA H100 with 1 GPU"
+              CPU: 16
+              VCPU: 16
+              MEMORY: 65536
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "x86_64"
+                  FIRMWARE: "/usr/share/OVMF/OVMF_CODE_4M.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "q35"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  PCIHOLE64: 2147483648
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=x86_64"
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_H100_2_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA H100 profile with two passthrough GPUs.
+            "General":
+              NAME: "NVIDIA H100 2 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA H100 with 2 GPUs"
+              CPU: 32
+              VCPU: 32
+              MEMORY: 131072
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "x86_64"
+                  FIRMWARE: "/usr/share/OVMF/OVMF_CODE_4M.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "q35"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  PCIHOLE64: 2147483648
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+                  - NAME: "PCI1"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=x86_64"
+    "/etc/one/fireedge/sunstone/profiles/NVIDIA_H100_4_GPU.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # NVIDIA H100 profile with four passthrough GPUs.
+            "General":
+              NAME: "NVIDIA H100 4 GPU"
+              HYPERVISOR: "kvm"
+              DESCRIPTION: "NVIDIA H100 with 4 GPUs"
+              CPU: 52
+              VCPU: 52
+              MEMORY: 196608
+              MEMORYUNIT: "MB"
+
+            "Advanced options":
+              OsCpu:
+                OS:
+                  ARCH: "x86_64"
+                  FIRMWARE: "/usr/share/OVMF/OVMF_CODE_4M.fd"
+                  FIRMWARE_SECURE: "No"
+                  MACHINE: "q35"
+                CPU_MODEL:
+                  MODEL: "host-passthrough"
+                FEATURES:
+                  ACPI: "Yes"
+                  APIC: "Yes"
+                  PCIHOLE64: 2147483648
+
+              PciDevices:
+                PCI:
+                  - NAME: "PCI0"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+                  - NAME: "PCI1"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+                  - NAME: "PCI2"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+                  - NAME: "PCI3"
+                    CLASS: "0302"
+                    DEVICE: "2330"
+                    VENDOR: "10de"
+
+              Context:
+                CONTEXT:
+                  NETWORK: "YES"
+                  SSH_PUBLIC_KEY: "$USER[SSH_PUBLIC_KEY]"
+                  TOKEN: "YES"
+
+              Placement:
+                SCHED_REQUIREMENTS: "HYPERVISOR=kvm & ARCH=x86_64"
     "/etc/one/fireedge/sunstone/tabs/10-instances-tab.yaml":
         class: Yaml
         owner: root
@@ -11210,6 +11977,10 @@ patches:
                 - title: Create VM
                   path: /vm/create
                   Component: CreateVm
+                - title: VM
+                  path: /vm/:id
+                  listPath: /vm
+                  Component: VirtualMachines
                 - title: Virtual Routers
                   path: /vrouter
                   sidebar: true
@@ -11220,6 +11991,7 @@ patches:
                   Component: InstantiateVrTemplate
                 - title: Virtual Routers
                   path: /vrouter/:id
+                  listPath: /vrouter
                   Component: VirtualRouterDetail
                 - title: Services
                   path: /service
@@ -11231,6 +12003,7 @@ patches:
                   Component: CreateService
                 - title: Service
                   path: /service/:id
+                  listPath: /service
                   Component: ServiceDetail
     "/etc/one/fireedge/sunstone/tabs/20-templates-tab.yaml":
         class: Yaml
@@ -11258,6 +12031,7 @@ patches:
                   Component: CreateVmTemplate
                 - title: VM Template
                   path: /vm-template/:id
+                  listPath: /vm-template
                   Component: VmTemplateDetail
                 - title: Instantiate Service Template
                   path: /service-template/instantiate/
@@ -11272,6 +12046,7 @@ patches:
                   Component: CreateServiceTemplate
                 - title: Service Template
                   path: /service-template/:id
+                  listPath: /service-template
                   Component: ServiceTemplateDetail
                 - title: Instantiate VR Template
                   path: /vrouter-template/instantiate/
@@ -11289,6 +12064,7 @@ patches:
                   Component: CreateVrTemplate
                 - title: VR Template
                   path: /vrouter-template/:id
+                  listPath: /vrouter-template
                   Component: VrTemplateDetail
                 - title: Create VM group
                   path: /vm-group/create
@@ -11297,6 +12073,10 @@ patches:
                   path: /vm-group
                   icon: Folder
                   sidebar: true
+                  Component: VmGroups
+                - title: VM Group
+                  path: /vm-group/:id
+                  listPath: /vm-group
                   Component: VmGroups
     "/etc/one/fireedge/sunstone/tabs/30-storage-tab.yaml":
         class: Yaml
@@ -11321,6 +12101,7 @@ patches:
                   Component: CreateDatastore
                 - title: Datastore
                   path: /datastore/:id
+                  listPath: /datastore
                   Component: DatastoreDetail
                 - title: Images
                   path: /image
@@ -11330,6 +12111,10 @@ patches:
                 - title: Create Image
                   path: /image/create
                   Component: CreateImage
+                - title: Image
+                  path: /image/:id
+                  listPath: /image
+                  Component: Images
                 - title: Files
                   path: /file
                   sidebar: true
@@ -11338,6 +12123,10 @@ patches:
                 - title: Create File
                   path: /file/create
                   Component: CreateFile
+                - title: File
+                  path: /file/:id
+                  listPath: /file
+                  Component: Files
                 - title: Backups
                   path: /backup
                   sidebar: true
@@ -11345,6 +12134,7 @@ patches:
                   Component: Backups
                 - title: Backup
                   path: /backup/:id
+                  listPath: /backup
                   Component: BackupDetail
                 - title: Marketplaces
                   path: /marketplace
@@ -11356,6 +12146,7 @@ patches:
                   Component: CreateMarketplace
                 - title: Marketplace
                   path: /marketplace/:id
+                  listPath: /marketplace
                   Component: MarketplaceDetail
                 - title: Apps
                   path: /marketplace-app
@@ -11367,6 +12158,7 @@ patches:
                   Component: CreateMarketplaceApp
                 - title: App
                   path: /marketplace-app/:id
+                  listPath: /marketplace-app
                   Component: MarketplaceAppDetail
                 - title: Create BackupJob
                   path: /backupjobs/create
@@ -11378,6 +12170,7 @@ patches:
                   Component: BackupJobs
                 - title: BackupJob
                   path: /backupjobs/:id
+                  listPath: /backupjobs
                   Component: BackupJobDetail
     "/etc/one/fireedge/sunstone/tabs/40-networks-tab.yaml":
         class: Yaml
@@ -11411,6 +12204,7 @@ patches:
                   Component: CreateVirtualNetworkMirror
                 - title: Virtual networks
                   path: /virtual-network/:id
+                  listPath: /virtual-network
                   Component: VirtualNetworkDetail
                 - title: Network Templates
                   path: /network-template
@@ -11423,6 +12217,10 @@ patches:
                 - title: Update Virtual Network Template
                   path: /network-template/update
                   Component: CreateVnTemplate
+                - title: Virtual Network Template
+                  path: /network-template/:id
+                  listPath: /network-template
+                  Component: VnTemplates
                 - title: Security groups
                   path: /security-group
                   sidebar: true
@@ -11434,6 +12232,10 @@ patches:
                 - title: Update Security Group
                   path: /security-group/update
                   Component: CreateSecurityGroup
+                - title: Security Group
+                  path: /security-group/:id
+                  listPath: /security-group
+                  Component: SecurityGroups
     "/etc/one/fireedge/sunstone/tabs/50-infrastructure-tab.yaml":
         class: Yaml
         owner: root
@@ -11457,6 +12259,10 @@ patches:
                 - title: Create Provider
                   path: /provider/create
                   Component: CreateProvider
+                - title: Provider
+                  path: /provider/:id
+                  listPath: /provider
+                  Component: Providers
                 - title: Clusters
                   path: /cluster
                   sidebar: true
@@ -11473,6 +12279,7 @@ patches:
                   Component: CreateClusterCloudLogs
                 - title: Cluster
                   path: /cluster/:id
+                  listPath: /cluster
                   Component: ClusterDetail
                 - title: Hosts
                   path: /host
@@ -11484,11 +12291,16 @@ patches:
                   Component: CreateHost
                 - title: Host
                   path: /host/:id
+                  listPath: /host
                   Component: HostDetail
                 - title: Zones
                   path: /zone
                   sidebar: true
                   icon: MinusPinAlt
+                  Component: Zones
+                - title: Zone
+                  path: /zone/:id
+                  listPath: /zone
                   Component: Zones
     "/etc/one/fireedge/sunstone/tabs/60-system-tab.yaml":
         class: Yaml
@@ -11510,6 +12322,7 @@ patches:
                   Component: Users
                 - title: User
                   path: /user/:id
+                  listPath: /user
                   Component: UserDetail
                 - title: Create Group
                   path: /group/create
@@ -11524,6 +12337,7 @@ patches:
                   Component: Groups
                 - title: Group
                   path: /group/:id
+                  listPath: /group
                   Component: GroupDetail
                 - title: Create VDC
                   path: /virtual-data-center/create
@@ -11535,6 +12349,7 @@ patches:
                   Component: VDCs
                 - title: VDC
                   path: /virtual-data-center/:id
+                  listPath: /virtual-data-center
                   Component: VDCDetail
                 - title: Create ACL
                   path: /acl/create
@@ -11559,6 +12374,10 @@ patches:
             - title: Create Ticket
               path: /support/create
               Component: CreateTicket
+            - title: Ticket
+              path: /support/:id
+              listPath: /support
+              Component: Support
     "/etc/one/fireedge/sunstone/tabs/80-guacamole-tab.yaml":
         class: Yaml
         owner: root
@@ -11607,4 +12426,383 @@ patches:
                   Component: OneKs
                 - title: k8S Clusters
                   path: /kubernetes/:id
+                  listPath: /kubernetes
                   Component: OneKsDetail
+    "/etc/one/fireedge/sunstone/tabs/91-onellm-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            - title: OneLLM
+              icon: Cpu
+              routes:
+                - title: Create Model
+                  path: /models/create
+                  Component: CreateOneLlmModel
+                - title: Models
+                  path: /models
+                  icon: XrayView
+                  sidebar: true
+                  Component: LlmModels
+                - title: Create Deployment
+                  path: /deployments/create
+                  Component: CreateOneLlmDeployment
+                - title: Deployment Logs
+                  path: /deployments/create_logs/:id
+                  Component: CreateOneLlmDeploymentLogs
+                - title: Deployments
+                  path: /deployments
+                  icon: XrayView
+                  sidebar: true
+                  Component: LlmDeployments
+    "/etc/one/fireedge/sunstone/views/admin/onellm-deployments-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            resource_name: "DEPLOYMENTS"
+            actions:
+              create_dialog: true
+              edit_labels: true
+              update_dialog: true
+              recover: true
+              delete: true
+            filters:
+              id: true
+              name: true
+              state: true
+              model_id: true
+              cluster_id: true
+              engine: true
+              orchestrator: true
+              replicas: true
+              owner: true
+              group: true
+              created: true
+              labels: true
+            info-tabs:
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+              manifest:
+                enabled: true
+              logs:
+                enabled: true
+    "/etc/one/fireedge/sunstone/views/admin/onellm-models-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # Registered OneLLM models
+            resource_name: "MODELS"
+
+            actions:
+              create_dialog: true
+              edit_labels: true
+              update_dialog: true
+              delete: true
+
+            filters:
+              id: true
+              name: true
+              repository: true
+              revision: true
+              source: true
+              publisher: true
+              size: true
+              owner: true
+              group: true
+              registered: true
+              labels: true
+
+            info-tabs:
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+    "/etc/one/fireedge/sunstone/views/aioperator/oneks-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # This file describes the information and actions available in the ONEKS tab
+
+            # Resource
+
+            resource_name: "KUBERNETES"
+
+            # Actions - Which buttons are visible to operate over the resources
+
+            actions:
+              create_dialog: true
+              update_dialog: true
+              recover: true
+              upgrade: true
+              edit_labels: true
+              delete: true
+
+            # Filters - List of criteria to filter the resources
+
+            filters:
+              id: true
+              name: true
+              state: true
+              version: true
+              locked: true
+              created: true
+
+            # Info Tabs - Which info tabs are used to show extended information
+
+            info-tabs:
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+              nodegroup:
+                enabled: true
+                actions:
+                  create_dialog: true
+              logs:
+                enabled: true
+              applications:
+                enabled: true
+              events:
+                enabled: true
+              kubeconfig:
+                enabled: true
+    "/etc/one/fireedge/sunstone/views/aioperator/onellm-deployments-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            resource_name: "DEPLOYMENTS"
+            actions:
+              create_dialog: true
+              edit_labels: false
+              update_dialog: true
+              recover: true
+              delete: true
+            filters:
+              id: true
+              name: true
+              state: true
+              model_id: true
+              cluster_id: true
+              engine: true
+              orchestrator: true
+              replicas: true
+              owner: true
+              group: true
+              created: true
+              labels: true
+            info-tabs:
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+    "/etc/one/fireedge/sunstone/views/aioperator/onellm-models-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # Registered OneLLM models
+            resource_name: "MODELS"
+
+            actions:
+              create_dialog: true
+              edit_labels: false
+              update_dialog: true
+              delete: true
+
+            filters:
+              id: true
+              name: true
+              repository: true
+              revision: true
+              source: true
+              publisher: true
+              size: true
+              owner: true
+              group: true
+              registered: true
+              labels: true
+
+            info-tabs:
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+    "/etc/one/fireedge/sunstone/views/aioperator/vm-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: "---\n# This file describes the information and actions available in the VM tab\n\n# Resource\n\nresource_name:
+            \"VM\"\n\n# Actions - Which buttons are visible to operate over the resources\n\nactions:\n  backup: true  \n
+            \ chgrp: false\n  chown: false\n  create_app_dialog: true # reference to create_dialog in marketplace-app-tab.yaml\n
+            \ create_dialog: true\n  deploy: false\n  edit_labels: false\n  hold: true\n  live-migrate: true\n  lock: true\n
+            \ migrate: true\n  poweroff-hard: true\n  poweroff: true\n  rdp: true\n  reboot-hard: true\n  reboot: true\n  recover:
+            true\n  release: true\n  resched: true\n  restore: false\n  resume: true\n  save_as_template: false\n  ssh: true\n
+            \ stop: true\n  suspend: true\n  terminate-hard: true\n  terminate: true\n  undeploy-hard: true\n  undeploy: true\n
+            \ unlock: true\n  unresched: true\n  update-user-template: true\n  vnc: true\n  spice: true\n\n# Filters - List
+            of criteria to filter the resources\n\nfilters:\n  state: true\n  owner: true\n  group: true\n  type: true\n  locked:
+            true\n  ips: true\n  hostname: true\n  cluster: true\n\n\n# Info Tabs - Which info tabs are used to show extended
+            information\n\ninfo-tabs:\n\n  info:\n    enabled: true\n    information_panel:\n      enabled: true\n      actions:\n
+            \       rename: true\n    permissions_panel:\n      enabled: true\n      actions:\n        chmod: false\n    ownership_panel:\n
+            \     enabled: true\n      actions:\n        chown: false\n        chgrp: false\n    capacity_panel:\n      enabled:
+            true\n      actions:\n        resize: true\n    lxc_panel:\n      enabled: true\n      actions:\n        copy:
+            true\n        add: false\n        edit: false\n        delete: false\n    monitoring_panel:\n      enabled: true\n
+            \     actions:\n        copy: true\n    attributes_panel:\n      enabled: true\n      actions:\n        copy:
+            true\n        add: true\n        edit: false\n        delete: false\n\n  vm_group:\n    enabled: true\n    actions:\n
+            \     vmgroup-add: true\n      vmgroup-del: true\n\n  storage:\n    enabled: true\n    actions:\n      disk-attach-image:
+            true\n      disk-attach-volatile: true\n      disk-detach: true\n      disk-snapshot-create: true\n      disk-snapshot-delete:
+            true\n      disk-snapshot-rename: true\n      disk-snapshot-revert: true\n      disk-resize: true\n      disk-saveas:
+            true\n\n  network:\n    enabled: true\n    actions:\n      nic-attach: true\n      nic-attach-alias: true\n      nic-detach:
+            true\n      nic-update: true\n      sg-attach: true\n      sg-detach: true\n      \n  pci:\n    enabled: true\n
+            \   actions:\n      pci-attach: true\n      pci-detach: true      \n\n  snapshot:\n    enabled: true\n    actions:\n
+            \     snapshot-create: true\n      snapshot-revert: true\n      snapshot-delete: true\n\n  backup:\n    enabled:
+            true\n    actions:\n      backup-cancel: true\n\n  history:\n    enabled: true\n\n  sched_actions:\n    enabled:
+            true\n    actions:\n      sched-add: true\n      sched-update: true\n      sched-delete: true\n      charter_create:
+            true\n\n  configuration:\n    enabled: true\n    actions:\n      update_configuration: true\n\n  template:\n    enabled:
+            true\n\n  exec:\n    enabled: true\n    actions:\n      exec: true\n      exec-retry: true\n      exec-cancel:
+            true\n"
+    "/etc/one/fireedge/sunstone/views/aioperator/vrouter-tab.yaml":
+        class: Yaml
+        owner: root
+        group: oneadmin
+        mode: '0640'
+        action: create
+        content: |
+            ---
+            # This file describes the information and actions available in the VRouter Template tab
+
+            # Resource
+
+            resource_name: "VROUTER"
+
+            # Actions - Which buttons are visible to operate over the resources
+
+            actions:
+              instantiate_dialog: true
+              delete: true
+              chown: true
+              recover: true
+              chgrp: true
+              lock: true
+              unlock: true
+              edit_labels: true
+
+            # Filters - List of criteria to filter the resources
+
+            filters:
+              owner: true
+              group: true
+
+
+            # Info Tabs - Which info tabs are used to show extended information
+
+            info-tabs:
+
+              info:
+                enabled: true
+                information_panel:
+                  enabled: true
+                  actions:
+                    rename: true
+                permissions_panel:
+                  enabled: true
+                  actions:
+                    chmod: true
+                ownership_panel:
+                  enabled: true
+                  actions:
+                    chown: true
+                    chgrp: true
+                attributes_panel:
+                  enabled: true
+                  actions:
+                    copy: true
+                    add: true
+                    edit: true
+                    delete: true
+              vms:
+                enabled: true
+              nics:
+                enabled: true
+                actions:
+                  nic-attach: true
+                  nic-detach: true
+
+              template:
+                enabled: true
+
+
+            # Dialogs
+
+            dialogs:
+               deploy_dialog:
+               create_dialog:
