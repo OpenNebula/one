@@ -19,6 +19,8 @@
 # -------------------------------------------------------------------------- #
 # %%RUBYGEMS_SETUP_START%%
 
+ENV['PATH'] = "#{ENV['PATH']}:/usr/sbin:/sbin"
+
 ONE_LOCATION = ENV['ONE_LOCATION']
 
 if !ONE_LOCATION
