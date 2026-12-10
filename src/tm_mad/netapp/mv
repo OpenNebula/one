@@ -46,20 +46,31 @@ if src.disk? && dst.disk?
     exit 0
 end
 
-s = Addrinfo.getaddrinfo(src.host, nil, :UNSPEC, :STREAM).select(&:ip?).map(&:ip_address).uniq
-d = Addrinfo.getaddrinfo(dst.host, nil, :UNSPEC, :STREAM).select(&:ip?).map(&:ip_address).uniq
-if !(s & d).empty?
-    OpenNebula::DriverLogger.log_info 'Refusing to copy to same host'
-    exit 0
-end
-
 mv = TransferManager::Action.new(:vm_id => arg_vmid, :action_name => 'mv')
 
-vm = OpenNebula::VirtualMachine.new_with_id(arg_vmid, mv.one)
-rc = vm.info
-raise rc.message.to_s if OpenNebula.is_error?(rc)
+#-------------------------------------------------------------------------------
+# PROLOG_MIGRATE_UNKNOWN (60) or PROLOG_MIGRATE_UNKNOWN_FAILURE (61): the VM is
+# being recovered from a failed host (Fault Tolerance). The source host cannot
+# be reached, so nothing is run on it. LUNs are mapped to the datastore igroup
+# shared by all hosts, so there is no mapping to move: only the destination
+# host is set up.
+#-------------------------------------------------------------------------------
+ft = ['PROLOG_MIGRATE_UNKNOWN',
+      'PROLOG_MIGRATE_UNKNOWN_FAILURE'].include?(mv.vm.lcm_state_str)
 
-vm = vm.to_hash['VM']
+begin
+    s = Addrinfo.getaddrinfo(src.host, nil, :UNSPEC, :STREAM).select(&:ip?).map(&:ip_address).uniq
+    d = Addrinfo.getaddrinfo(dst.host, nil, :UNSPEC, :STREAM).select(&:ip?).map(&:ip_address).uniq
+    if !(s & d).empty?
+        OpenNebula::DriverLogger.log_info 'Refusing to copy to same host'
+        exit 0
+    end
+rescue SocketError => e
+    OpenNebula::DriverLogger.log_info "Cannot resolve #{src.host} or #{dst.host} " \
+                                      "(#{e.message}), assuming they are different hosts"
+end
+
+vm = mv.vm.to_hash['VM']
 
 netapp_ds = OpenNebula::Datastore.new_with_id(arg_dsid, mv.one)
 rc = netapp_ds.info(true)
@@ -92,14 +103,18 @@ tar_ssh = <<~EOF
       '
 EOF
 
-rc = mv.ssh(:host => src.host,
-            :cmds => tar_ssh,
-            :forward => true,
-            :err_msg => 'Error copying disk directory to target host',
-            :nostdout => false,
-            :nostderr => false)
+if ft
+    OpenNebula::DriverLogger.log_info "Not copying VM directory from #{src.host} in FT mode"
+else
+    rc = mv.ssh(:host => src.host,
+                :cmds => tar_ssh,
+                :forward => true,
+                :err_msg => 'Error copying disk directory to target host',
+                :nostdout => false,
+                :nostderr => false)
 
-raise rc.message.to_s if OpenNebula.is_error?(rc)
+    raise rc.message.to_s if OpenNebula.is_error?(rc)
+end
 
 vm_disks = vm['TEMPLATE']['DISK'].is_a?(Array) ? vm['TEMPLATE']['DISK'] : [vm['TEMPLATE']['DISK']]
 
@@ -141,6 +156,12 @@ vm_disks.each do |disk|
 end
 
 OpenNebula::DriverLogger.log_info "Setup disks on #{dst.host} for VM #{arg_vmid}"
+
+# The LUN maps are kept: deleting one would also unmap it from the destination
+if ft
+    OpenNebula::DriverLogger.log_info "Not cleaning up disks on #{src.host} in FT mode"
+    exit 0
+end
 
 # Clean up disks on old host
 vm_disks.each do |disk|
