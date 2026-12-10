@@ -1,11 +1,11 @@
 #!/bin/sh
 
 # Without options this is a best-effort RPM post-install helper.
-# Explicit socket mode reports failures so one-deploy can react to them.
+# Explicit options report failures so one-deploy can react to them.
 set -eu
 
 usage() {
-    echo 'Usage: gen-mycnf.sh [--socket PATH [--user USER] [--migrate | --migrate-legacy SHA256]] [ONED_CONF [MYCNF]]'
+    echo 'Usage: gen-mycnf.sh [--socket PATH] [--user USER] [--migrate | --migrate-legacy SHA256] [ONED_CONF [MYCNF]]'
 }
 
 fail() {
@@ -20,12 +20,10 @@ legacy_sha=
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --socket)
-            [ "$#" -ge 2 ] || fail 'Missing socket path'
+            if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                fail 'Missing socket path'
+            fi
             socket=$2
-            case "$socket" in
-                /*) ;;
-                *) fail 'Use an absolute socket path' ;;
-            esac
             shift 2 ;;
         --user)
             if [ "$#" -lt 2 ] || [ -z "$2" ]; then
@@ -54,15 +52,13 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 [ "$#" -le 2 ] || fail 'Too many positional arguments'
-if [ -z "$socket" ] && [ -n "$db_user$migrate" ]; then
-    fail 'Migration and --user require --socket'
-fi
+explicit=$socket$db_user$migrate
 
 ONED_CONF="${1:-/etc/one/oned.conf}"
 MYCNF="${2:-/var/lib/one/.my.cnf}"
 marker='# Managed by OpenNebula gen-mycnf.sh; payload-sha256='
 
-if [ -z "$socket" ] && { [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; }; then
+if [ -z "$explicit" ] && { [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; }; then
     exit 0
 fi
 
@@ -85,22 +81,36 @@ AUGEOF
     printf '%s' "$_val"
 }
 
-if [ -z "$db_user" ]; then
+if [ -z "$socket" ] || [ -z "$db_user" ]; then
     if [ ! -f "$ONED_CONF" ] || ! command -v augtool >/dev/null 2>&1 ||
         [ "$(aug_get BACKEND)" != mysql ]; then
-        [ -z "$socket" ] && exit 0
-        fail 'Cannot read a MySQL user from oned.conf; specify --user'
+        [ -z "$explicit" ] && exit 0
+        fail 'Cannot read MySQL configuration from oned.conf; specify --socket and --user'
     fi
-    db_user=$(aug_get USER)
+    if [ -z "$socket" ]; then
+        socket=$(aug_get SOCKET)
+    fi
     if [ -z "$db_user" ]; then
-        [ -z "$socket" ] && exit 0
-        fail 'No database user in oned.conf; specify --user'
+        db_user=$(aug_get USER)
     fi
+fi
+
+if [ -z "$db_user" ]; then
+    [ -z "$explicit" ] && exit 0
+    fail 'No database user in oned.conf; specify --user'
+fi
+
+if [ -z "$socket" ] && [ -n "$migrate" ]; then
+    fail 'Migration requires DB/SOCKET or --socket'
 fi
 
 # Restrict generated values to a single INI line. Socket mode accepts ordinary
 # Unix socket paths and database usernames without INI metacharacters.
 if [ -n "$socket" ]; then
+    case "$socket" in
+        /*) ;;
+        *) fail 'Use an absolute socket path' ;;
+    esac
     case "$db_user" in
         *[!a-zA-Z0-9_.@-]*) fail 'Unsupported character in database user' ;;
     esac
@@ -144,7 +154,7 @@ if [ -e "$MYCNF" ] || [ -L "$MYCNF" ]; then
             [ "${old_sum%% *}" = "$legacy_sha" ] || fail "Preserving file with different checksum: $MYCNF"
             ;;
         *)
-            [ -z "$socket" ] && exit 0
+            [ -z "$explicit" ] && exit 0
             fail "Preserving existing file: $MYCNF (use an explicit migration option)"
             ;;
     esac
