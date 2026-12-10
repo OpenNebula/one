@@ -327,16 +327,26 @@ esac
 #-------------------------------------------------------------------------------
 MK_CONTAINER=$LIB_LOCATION/sh/create_container_image.sh
 
-cat << EOF | sudo -n $MK_CONTAINER $TMP_DIR $id $extension $terminal
+image_options=()
+case "$distro/$version" in
+    almalinux/[89]|oracle/[89]|rockylinux/[89])
+        image_options+=(--shadow-owner-read)
+        ;;
+esac
+
+image_status=0
+cat << EOF | sudo -n "$MK_CONTAINER" "$TMP_DIR" "$id" "$extension" "$terminal" "${image_options[@]}" || image_status=$?
 $commands
 EOF
 
 
-if [ "$format" == "qcow2" ]; then
-    qemu-img convert -f raw -O qcow2 $output_raw $output_qcow > /dev/null 2>&1
-    cat $output_qcow
-else
-    cat $output_raw
+if [ "$image_status" -eq 0 ]; then
+    if [ "$format" == "qcow2" ]; then
+        qemu-img convert -f raw -O qcow2 $output_raw $output_qcow > /dev/null 2>&1
+        cat $output_qcow
+    else
+        cat $output_raw
+    fi
 fi
 
 # Clean up files & dirs
@@ -346,4 +356,4 @@ fi
 [ -f $output_raw ] && rm -f $output_raw > /dev/null 2>&1
 [ -f $output_qcow ] && rm -f $output_qcow > /dev/null 2>&1
 
-exit 0
+exit "$image_status"
