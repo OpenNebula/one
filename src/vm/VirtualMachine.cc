@@ -27,6 +27,7 @@
 #include "SecurityGroupPool.h"
 #include "Nebula.h"
 #include "ScheduledActionPool.h"
+#include "ZonePool.h"
 
 #include "vm_file_var_syntax.h"
 #include "vm_var_syntax.h"
@@ -1205,6 +1206,38 @@ int VirtualMachine::insert(SqlDB * db, string& error_str)
     // -------------------------------------------------------------------------
     // Parse the context & requirements
     // -------------------------------------------------------------------------
+    {
+        auto& nebula = Nebula::instance();
+        auto zone = nebula.get_zonepool()->get_ro(nebula.get_zone_id());
+        std::vector<const VectorAttribute*> defaults;
+
+        // The first value inserted for each key wins: VM, zone, then oned.conf.
+        if (zone)
+        {
+            zone->get_template_attribute("VM_CONTEXT_DEFAULTS", defaults);
+        }
+
+        nebula.get_configuration_attribute("VM_CONTEXT_DEFAULTS", defaults);
+
+        auto context = obj_template->get("CONTEXT");
+
+        for (const auto* values : defaults)
+        {
+            if (values->value().empty())
+            {
+                continue;
+            }
+
+            if (context == nullptr)
+            {
+                context = new VectorAttribute("CONTEXT");
+                obj_template->set(context);
+            }
+
+            context->merge(values, false);
+        }
+    }
+
     rc = parse_context(error_str, false); //Don't generate context for auto NICs
 
     if ( rc != 0 )
