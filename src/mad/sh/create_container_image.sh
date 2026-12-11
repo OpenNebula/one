@@ -42,7 +42,14 @@ id="$2"
 extension="$3"
 terminal="$4"
 shadow_owner_read=false
-[ "${5:-}" != "--shadow-owner-read" ] || shadow_owner_read=true
+kernel_mount=false
+
+for option in "${@:5}"; do
+    case "$option" in
+        --shadow-owner-read) shadow_owner_read=true ;;
+        --kernel-mount)      kernel_mount=true ;;
+    esac
+done
 
 commands=$(cat /dev/stdin)
 
@@ -61,11 +68,12 @@ esac
 
 trap clean EXIT
 
-# try first to mount with the fuse2fs command and if that fails fallback to the
-# regular mount
+# Try FUSE first unless the guest package tools need a kernel mount.
 # NOTE: fuse2fs returns zero even when actual mount fails
 _fuse_failed=''
-if ! fuse2fs -o nosuid "${tmp_dir}/${id}.raw" "${tmp_dir}/${id}" >/dev/null 2>&1 ; then
+if $kernel_mount; then
+    _fuse_failed=yes
+elif ! fuse2fs -o nosuid "${tmp_dir}/${id}.raw" "${tmp_dir}/${id}" >/dev/null 2>&1 ; then
     _fuse_failed=yes
 fi
 

@@ -41,7 +41,7 @@ PKG_el8="${PKG_RPM} network-scripts"
 PKG_el9=$PKG_RPM
 PKG_ORACLE="oracle-epel-release-el" #suffix
 PKG_DEB="util-linux bash curl bind9-host cloud-utils parted ruby sudo passwd dbus openssh-server open-vm-tools qemu-guest-agent gawk virt-what" # ifupdown|ifupdown2 acpid|systemd
-PKG_APK="util-linux bash curl udev sfdisk parted e2fsprogs-extra sudo shadow ruby ruby-json bind-tools openssh open-vm-tools qemu-guest-agent gawk virt-what"
+PKG_APK="util-linux bash curl udev sfdisk parted e2fsprogs-extra sudo shadow ruby bind-tools openssh open-vm-tools qemu-guest-agent gawk virt-what"
 PKG_SUSE="util-linux bash curl bind-utils growpart parted parted ruby sudo shadow openssh open-vm-tools qemu-guest-agent gawk virt-what"
 
 # Use frontend DNS during chroot context injection
@@ -142,18 +142,50 @@ mkdir $TMP_DIR/$id
 # 3- Download and install context package
 #--------------------------------------------------------------------
 terminal="/bin/sh"
+image_options=()
+
+# The minimal RPM images reapply systemd presets on first boot.
+context_systemd=$(cat <<'EOC'
+mkdir -p /etc/systemd/system-preset
+cat > /etc/systemd/system-preset/01-opennebula-context.preset <<'EOP'
+enable one-context-local.service
+enable one-context-online.service
+enable one-context.service
+enable one-context-reconfigure.timer
+EOP
+systemctl --root=/ preset one-context-local one-context-online one-context one-context-reconfigure.timer >> /var/log/chroot.log 2>&1
+EOC
+)
 
 case "$rootfs_url" in
 *opensuse*)
     context_pkg=$(select_context_package "suse.noarch.rpm")
+    suse_prepare=
+    suse_refresh="zypper ref"
+    if [[ "$distro/$version" == opensuse/16.* ]]; then
+        image_options+=(--kernel-mount)
+        suse_refresh="zypper --non-interactive --gpg-auto-import-keys refresh"
+        suse_prepare=$(cat <<'EOP'
+set -e
+
+# The root filesystem has an empty /dev and GnuPG needs /dev/null.
+if [ ! -e /dev/null ]; then
+    mknod -m 666 /dev/null c 1 3
+    trap 'rm -f /dev/null' EXIT
+fi
+EOP
+)
+    fi
     commands=$(cat <<EOC
+$suse_prepare
+
 [ -h /etc/resolv.conf ] && rm /etc/resolv.conf
 echo "$DNS_CONF" > /etc/resolv.conf
 
 [ ! -e /dev/tty ] && mknod /dev/tty c 5 0  >> /var/log/chroot.log 2>&1
 
 zypper clean >> /var/log/chroot.log 2>&1
-zypper ref >> /var/log/chroot.log 2>&1
+$suse_refresh >> /var/log/chroot.log 2>&1
 
 zypper install -ny $PKG_SUSE >> /var/log/chroot.log 2>&1
 
@@ -190,6 +222,10 @@ EOC
     ;;
 *ubuntu*|*debian*|*devuan*)
     context_pkg=$(select_context_package "deb")
+    apt_options=
+    if [ "$distro" = devuan ]; then
+        apt_options="-o Acquire::Retries=2"
+    fi
     commands=$(cat <<EOC
 export PATH=\$PATH:/bin:/sbin
 
@@ -199,13 +235,22 @@ echo "$DNS_CONF" > /etc/resolv.conf
 [ ! -e /dev/random ] && mknod -m 666 /dev/random c 1 8  >> /var/log/chroot.log 2>&1
 [ ! -e /dev/urandom ] && mknod -m 666 /dev/urandom c 1 9  >> /var/log/chroot.log 2>&1
 
-apt-get update >> /var/log/chroot.log 2>&1
-apt-get install $PKG_DEB -y >> /var/log/chroot.log 2>&1
+# Devuan's unprivileged APT worker needs a writable sink during retries.
+if [ "$distro" = devuan ] && [ ! -e /dev/null ]; then
+    (umask 000; : > /dev/null)
+    devuan_null=yes
+fi
+
+apt-get $apt_options update >> /var/log/chroot.log 2>&1
+apt-get $apt_options install $PKG_DEB -y >> /var/log/chroot.log 2>&1
 
 $CURL $context_pkg -Lfo /root/context.deb >> /var/log/chroot.log 2>&1
-apt-get install -y /root/context.deb >> /var/log/chroot.log 2>&1
+apt-get $apt_options install -y /root/context.deb >> /var/log/chroot.log 2>&1
 rm /root/context.deb
 
+if [ "\${devuan_null:-}" = yes ]; then
+    rm /dev/null
+fi
 rm /dev/random /dev/urandom
 EOC
 )
@@ -248,9 +293,8 @@ rm /dev/random /dev/urandom
 EOC
 )
     ;;
-*fedora*)
-    context_pkg8=$(select_context_package "el8.noarch.rpm")
-    context_pkg9=$(select_context_package "el9.noarch.rpm")
+*almalinux/10/*|*rockylinux/10/*|*oracle/10/*)
+    context_pkg=$(select_context_package "el10.noarch.rpm")
     commands=$(cat <<EOC
 [ -h /etc/resolv.conf ] && rm /etc/resolv.conf
 echo "$DNS_CONF" > /etc/resolv.conf
@@ -258,17 +302,67 @@ echo "$DNS_CONF" > /etc/resolv.conf
 [ ! -e /dev/random ] && mknod -m 666 /dev/random c 1 8  >> /var/log/chroot.log 2>&1
 [ ! -e /dev/urandom ] && mknod -m 666 /dev/urandom c 1 9  >> /var/log/chroot.log 2>&1
 
-fedora_version=\$(cat /etc/os-release | grep VERSION_ID | cut -d '=' -f 2)
-
-if [ \$fedora_version -gt 40 ]; then
-    yum install $PKG_el9 -y >> /var/log/chroot.log 2>&1
-    $CURL $context_pkg9 -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-else
-    yum install $PKG_el8 -y >> /var/log/chroot.log 2>&1
-    $CURL $context_pkg8 -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
+if [ "$distro" = oracle ]; then
+    dnf install ${PKG_ORACLE}10 -y >> /var/log/chroot.log 2>&1
 fi
 
+dnf install $PKG_RPM NetworkManager -y >> /var/log/chroot.log 2>&1
+
+$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
+dnf install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+
+$context_systemd
+
+rm /root/context.rpm
+
+rm /dev/random /dev/urandom
+EOC
+)
+    ;;
+*fedora*)
+    context_pkg=$(select_context_package "fc.noarch.rpm")
+    commands=$(cat <<EOC
+[ -h /etc/resolv.conf ] && rm /etc/resolv.conf
+echo "$DNS_CONF" > /etc/resolv.conf
+
+[ ! -e /dev/random ] && mknod -m 666 /dev/random c 1 8  >> /var/log/chroot.log 2>&1
+[ ! -e /dev/urandom ] && mknod -m 666 /dev/urandom c 1 9  >> /var/log/chroot.log 2>&1
+
+dnf install $PKG_RPM NetworkManager systemd-networkd -y >> /var/log/chroot.log 2>&1
+
+$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
+dnf install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+
+$context_systemd
+echo 'disable systemd-networkd-wait-online.service' >> /etc/systemd/system-preset/01-opennebula-context.preset
+systemctl --root=/ enable systemd-networkd >> /var/log/chroot.log 2>&1
+systemctl --root=/ disable systemd-networkd-wait-online >> /var/log/chroot.log 2>&1
+
+rm /root/context.rpm
+
+rm /dev/random /dev/urandom
+EOC
+)
+    ;;
+*amazonlinux/2023/*)
+    context_pkg=$(select_context_package "amzn2023.noarch.rpm")
+    commands=$(cat <<EOC
+[ -h /etc/resolv.conf ] && rm /etc/resolv.conf
+echo "$DNS_CONF" > /etc/resolv.conf
+
+[ ! -e /dev/random ] && mknod -m 666 /dev/random c 1 8  >> /var/log/chroot.log 2>&1
+[ ! -e /dev/urandom ] && mknod -m 666 /dev/urandom c 1 9  >> /var/log/chroot.log 2>&1
+
+yum install $PKG_RPM -y >> /var/log/chroot.log 2>&1
+
+$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
 yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+
+$context_systemd
+echo 'disable systemd-networkd.service' >> /etc/systemd/system-preset/01-opennebula-context.preset
+systemctl --root=/ disable systemd-networkd >> /var/log/chroot.log 2>&1
+chkconfig network on >> /var/log/chroot.log 2>&1
+
 rm /root/context.rpm
 
 rm /dev/random /dev/urandom
@@ -327,7 +421,6 @@ esac
 #-------------------------------------------------------------------------------
 MK_CONTAINER=$LIB_LOCATION/sh/create_container_image.sh
 
-image_options=()
 case "$distro/$version" in
     almalinux/[89]|oracle/[89]|rockylinux/[89])
         image_options+=(--shadow-owner-read)
