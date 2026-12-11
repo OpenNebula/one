@@ -25,36 +25,38 @@ module TransferManager
     def self.retry_if_no_error
       <<~SCRIPT
         # Retries if command fails and STDERR matches
+        # Keep in sync with scripts_common.sh.
         function retry_if_no_error
-        {
+        (
           MATCH=$1
           TRIES=$2
           SLEEP=$3
           shift 3
 
-          unset TSTD TERR RC
+          [ "$TRIES" -gt 0 ] || return 1
+          RETRY_DIR=$(mktemp -d) || return 1
+          trap 'rm -rf -- "$RETRY_DIR"' EXIT
 
           while [ $TRIES -gt 0 ]; do
             TRIES=$(( TRIES - 1 ))
 
-            eval "$( ("$@" ) \
-                    2> >(TERR=$(cat); typeset -p TERR) \
-                    > >(TSTD=$(cat); typeset -p TSTD); RC=$?; typeset -p RC )"
+            RC=0
+            ("$@") > "$RETRY_DIR/stdout" 2> "$RETRY_DIR/stderr" || RC=$?
 
             [ $RC -eq 0 ] && break
 
-            if echo "$TERR" | grep -q "$MATCH"; then
-                sleep $SLEEP;
+            if [ "$TRIES" -gt 0 ] && grep -q -- "$MATCH" "$RETRY_DIR/stderr"; then
+                sleep "$SLEEP"
                 continue
             fi
 
             break
           done
 
-          [ -n "$TERR" ] && echo $TERR >&2
-          [ -n "$TSTD" ] && echo $TSTD
+          cat -- "$RETRY_DIR/stderr" >&2 || return 1
+          cat -- "$RETRY_DIR/stdout" || return 1
           return $RC
-        }
+        )
       SCRIPT
     end
 
