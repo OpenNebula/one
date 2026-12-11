@@ -73,28 +73,13 @@ class LXCClient
 
     # Ask the installed LXC parser to read the config without starting a container.
     def validate_config(config)
-        Dir.mktmpdir('one-lxc-config-') do |path|
-            probe = File.join(path, 'probe')
-            Dir.mkdir(probe)
-            File.write(File.join(probe, 'config'), config)
+        status, stdout, stderr = parse_config(config)
+        return false unless validate_apparmor(config, status, stderr)
+        return true if status == 0
 
-            cmd = "#{COMMANDS[:info]} -P #{Shellwords.escape(path)} -n probe -sH"
-            status, stdout, stderr = Command.execute(cmd, false)
-
-            return true if status == 0
-
-            if stderr.include?('Built without AppArmor support')
-                setting = stderr[/\b(lxc\.apparmor\.\w+)\s*=/, 1] || 'lxc.apparmor.profile'
-                STDERR.puts "This host's LXC build lacks AppArmor support. Remove #{setting} " \
-                            'from the VM template RAW section or the included LXC profile, ' \
-                            'or deploy on a host with AppArmor-enabled LXC.'
-            else
-                output = stderr.empty? ? stdout : stderr
-                STDERR.puts "LXC configuration validation failed: #{output}"
-            end
-
-            false
-        end
+        output = stderr.empty? ? stdout : stderr
+        STDERR.puts "LXC configuration validation failed: #{output}"
+        false
     end
 
     def destroy(name, options = {})
@@ -190,6 +175,37 @@ class LXCClient
     end
 
     private
+
+    def parse_config(config)
+        Dir.mktmpdir('one-lxc-config-') do |path|
+            probe = File.join(path, 'probe')
+            Dir.mkdir(probe)
+            File.write(File.join(probe, 'config'), config)
+
+            cmd = "#{COMMANDS[:info]} -P #{Shellwords.escape(path)} -n probe -sH"
+            Command.execute(cmd, false)
+        end
+    end
+
+    def validate_apparmor(config, status, stderr)
+        if status == 0
+            # Older LXC builds can accept AppArmor settings without applying them.
+            setting = config[/^[ \t]*(lxc\.apparmor\.\w+)[ \t]*=/, 1]
+            return true unless setting && File.directory?('/sys/module') &&
+                               !File.directory?('/sys/module/apparmor')
+
+            reason = "This host's kernel lacks AppArmor support."
+        elsif stderr.include?('Built without AppArmor support')
+            setting = stderr[/\b(lxc\.apparmor\.\w+)\s*=/, 1] || 'lxc.apparmor.profile'
+            reason = "This host's LXC build lacks AppArmor support."
+        else
+            return true
+        end
+
+        STDERR.puts "#{reason} Remove #{setting} from the VM template RAW section or the " \
+                    'included LXC profile, or deploy on a host with AppArmor-enabled LXC.'
+        false
+    end
 
     # append options to cmd string
     # options name should match an existing comand option.
