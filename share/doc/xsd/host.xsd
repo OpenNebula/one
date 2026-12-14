@@ -82,6 +82,7 @@
                           <xs:element name="IFNAME" type="xs:string"/>
                           <xs:element name="NUMA_NODE" type="xs:string"/>
                           <xs:element name="PASSTHROUGH" type="xs:string" minOccurs="0"/>
+                          <xs:element name="PCIE_SWITCH" type="xs:string" minOccurs="0"/>
                           <xs:element name="PF_ADDRESS" type="xs:string" minOccurs="0"/>
                           <xs:element name="PF_IFNAME" type="xs:string" minOccurs="0"/>
                           <xs:element name="PROFILES" type="xs:string" minOccurs="0"/>

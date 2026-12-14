@@ -20,6 +20,7 @@ require 'shellwords'
 require 'yaml'
 require 'json'
 require 'open3'
+require 'set'
 
 def extract_pci_interfaces(file_path)
     return {} unless File.exist?(file_path)
@@ -132,6 +133,68 @@ end
 
 def mdev_bus_path(device)
     "/sys/class/mdev_bus/#{pci_address(device)}"
+end
+
+def parse_pci_path(path_string)
+    # Keep empty components to reject malformed paths such as a trailing slash.
+    path = path_string.downcase.split('/', -1)
+    return unless path.first&.count(':') == 2
+
+    # lspci includes the PCI domain only in the first path component.
+    domain = path.first.split(':', 2).first
+
+    path.map do |address|
+        # Add the inherited domain to abbreviated bus:slot.function addresses.
+        address = "#{domain}:#{address}" if address.count(':') == 1
+
+        return nil unless address.count(':') == 2 && address.count('.') == 1
+
+        address
+    end
+end
+
+def pcie_switches
+    # Get the complete bridge path for every enumerated PCI device.
+    output, _error, status = Open3.capture3('lspci', '-DPPn')
+
+    unless status.success?
+        STDERR.puts 'Cannot inspect PCI topology: lspci -DPPn failed'
+        return {}
+    end
+
+    paths = {}
+    downstream = Hash.new {|hash, key| hash[key] = Set.new }
+
+    output.each_line do |line|
+        # The first field is the PCI path; the remaining fields are device IDs.
+        address = line.split.first
+        next unless address
+
+        path = parse_pci_path(address)
+        next unless path
+
+        # Index each path by its final PCI device.
+        paths[path.last] = path
+
+        # Record unique downstream relationships between intermediate bridges.
+        path[0...-1].each_cons(2) do |parent, child|
+            downstream[parent] << child
+        end
+    end
+
+    switches = {}
+
+    paths.each do |address, path|
+        # Use the nearest bridge with multiple active downstream branches.
+        switches[address] = path[0...-1].reverse.find do |bridge|
+            downstream[bridge].length > 1
+        end
+    end
+
+    switches
+rescue StandardError => e
+    STDERR.puts "Cannot inspect PCI topology: #{e.message}"
+    {}
 end
 
 def get_interface_name(device)
@@ -314,6 +377,7 @@ def pval(name, value)
 end
 
 pf_names = {}
+switches = pcie_switches
 
 devices.each do |dev|
     next if !CONF[:short_address].empty? &&
@@ -332,6 +396,7 @@ devices.each do |dev|
 
     sriov = sriov_role(dev)
     sriov_num = sriov_numvfs(dev)
+    switch = switches[pci_address(dev)]
 
     # PFs with enabled virtual functions cannot be passed through.
     passthrough = sriov == 'pf' && sriov_num.to_i > 0 ? 'NO' : 'YES'
@@ -362,6 +427,7 @@ devices.each do |dev|
         pval('PASSTHROUGH', passthrough)
     ]
 
+    values << pval('PCIE_SWITCH', switch) if switch
     values << pval('SRIOV_NUM', sriov_num) if sriov == 'pf'
 
     if sriov == 'pf' && nic?(dev)

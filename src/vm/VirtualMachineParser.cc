@@ -38,12 +38,6 @@ using namespace std;
 /* Parser constanta                                                           */
 /* -------------------------------------------------------------------------- */
 
-const char * VirtualMachine::NO_NIC_DEFAULTS[] = {"NETWORK_ID", "NETWORK",
-                                                  "NETWORK_UID", "NETWORK_UNAME"
-                                                 };
-
-const int VirtualMachine::NUM_NO_NIC_DEFAULTS = 4;
-
 const char*  VirtualMachine::VROUTER_ATTRIBUTES[] =
 {
     "VROUTER_ID",
@@ -385,58 +379,47 @@ int VirtualMachine::parse_features(Template * tmpl, string& err)
 
 int VirtualMachine::parse_defaults(string& error_str, Template * tmpl)
 {
-    int num;
+    vector<unique_ptr<VectorAttribute>> defaults;
 
-    vector<Attribute *> attr;
-    VectorAttribute*    vatt = 0;
+    const int num = tmpl->remove("NIC_DEFAULT", defaults);
 
-    num = tmpl->remove("NIC_DEFAULT", attr);
-
-    if ( num == 0 )
+    if (num == 0)
     {
         return 0;
     }
 
-    if ( num > 1 )
+    if (num > 1)
     {
         error_str = "Only one NIC_DEFAULT attribute can be defined.";
-        goto error_cleanup;
+        return -1;
     }
 
-    vatt = dynamic_cast<VectorAttribute *>(attr[0]);
-
-    if ( vatt == 0 )
+    if (defaults.empty())
     {
         error_str = "Wrong format for NIC_DEFAULT attribute.";
-        goto error_cleanup;
+        return -1;
     }
 
-    for (int i=0; i < NUM_NO_NIC_DEFAULTS; i++)
+    // Keep network selection and PCI switch membership explicit on each NIC.
+    static const vector<string> forbidden = {
+        "NETWORK_ID", "NETWORK", "NETWORK_UID", "NETWORK_UNAME",
+        "SWITCH", "PCIE_SWITCH"
+    };
+
+    auto& nic_default = defaults.front();
+
+    for (const auto& name : forbidden)
     {
-        if(vatt->vector_value(NO_NIC_DEFAULTS[i]) != "")
+        if (!nic_default->vector_value(name).empty())
         {
-            ostringstream oss;
-            oss << "Attribute " << NO_NIC_DEFAULTS[i]
-                << " is not allowed inside NIC_DEFAULT.";
-
-            error_str = oss.str();
-
+            error_str = "Attribute " + name + " is not allowed inside NIC_DEFAULT.";
             return -1;
         }
     }
 
-    obj_template->set(vatt);
+    obj_template->set(nic_default.release());
 
     return 0;
-
-error_cleanup:
-
-    for (int i = 0; i < num ; i++)
-    {
-        delete attr[i];
-    }
-
-    return -1;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -577,7 +560,8 @@ int VirtualMachine::check_pci_attributes(VectorAttribute * pci, string& error_st
         "PREV_ADDRESS",
         "NUMA_NODE",
         "UUID",
-        "MDEV_MODE"
+        "MDEV_MODE",
+        "PCIE_SWITCH"
     };
 
     for (const auto& attr : rm_attr)
@@ -603,11 +587,44 @@ int VirtualMachine::parse_pci(string& error_str, Template * tmpl)
         obj_template->set(*it);
     }
 
+    const auto labels = HostSharePCI::switch_labels(array_pci);
+
     for (auto& attr : array_pci)
     {
+        // Only devices sharing a switch need an exact physical address.
+        if (labels.contains(attr->vector_value("SWITCH")) &&
+            attr->vector_value("SHORT_ADDRESS").empty())
+        {
+            error_str = "PCI SWITCH requires SHORT_ADDRESS.";
+            return -1;
+        }
+
         if ( check_pci_attributes(attr, error_str) != 0 )
         {
             return -1;
+        }
+    }
+
+    if (!labels.empty())
+    {
+        if (!test_machine_type(obj_template->get("OS"), {"q35", "virt"}))
+        {
+            error_str = "PCI SWITCH requires a Q35 or virt machine.";
+            return -1;
+        }
+
+        for (auto * pci : array_pci)
+        {
+            if (pci->vector_value("ROOT") == "dedicated")
+            {
+                error_str = "PCI SWITCH cannot be combined with ROOT=dedicated in the same VM.";
+                return -1;
+            }
+            if (pci->value().contains("VM_BUS_INDEX") || pci->value().contains("VM_ADDRESS"))
+            {
+                error_str = "VM_BUS_INDEX and VM_ADDRESS are assigned by PCI SWITCH.";
+                return -1;
+            }
         }
     }
 

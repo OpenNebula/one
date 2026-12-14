@@ -577,7 +577,7 @@ module TransferManager
             remove_keys(GRAPHICS_LIST, template['GRAPHICS'])
             remove_keys(NUMA_NODE_LIST, template['NUMA_NODE'])
             remove_keys(OS_LIST, template['OS'])
-            remove_keys(PCI_MANUAL_LIST, template['PCI'])
+            restore_pci(template['PCI'])
 
             disks = [template['DISK']].flatten
 
@@ -620,6 +620,30 @@ module TransferManager
         end
 
         private
+
+        # Only devices sharing a nonempty SWITCH label need exact host addresses.
+        def restore_pci(pci)
+            devices = [pci].flatten.compact
+
+            groups = devices.group_by {|dev| dev['SWITCH'] }
+            groups.delete_if {|label, members| label.to_s.empty? || members.size < 2 }
+
+            return remove_keys(PCI_MANUAL_LIST, pci) if groups.empty?
+
+            devices.each do |dev|
+                # The switch topology assigns guest buses to all PCI devices.
+                dev.delete('VM_BUS_INDEX')
+
+                if groups.key?(dev['SWITCH'])
+                    remove_keys(PCI_AUTO_LIST, dev)
+                elsif !dev['PF_IFNAME'].to_s.empty? || !dev['PF_ADDRESS'].to_s.empty?
+                    # Keep the PF selector so the host can allocate a free VF.
+                    remove_keys(PCI_AUTO_LIST + ['SHORT_ADDRESS'], dev)
+                else
+                    remove_keys(PCI_MANUAL_LIST, dev)
+                end
+            end
+        end
 
         # Remove keys from a hash
         # @param [Array] of keys to remove

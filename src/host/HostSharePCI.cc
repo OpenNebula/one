@@ -16,6 +16,7 @@
 
 #include <limits.h>
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -83,15 +84,17 @@ void HostSharePCI::init()
 /*  Function to test PCI availability at the host                             */
 /* -------------------------------------------------------------------------- */
 
-bool HostSharePCI::is_allocatable(const PCIDevice* pci)
+static bool is_allocatable(const auto* pci)
 {
+    // Older probes may omit PASSTHROUGH.
     return pci->vmid == -1 &&
            pci->attrs->vector_value("PASSTHROUGH") != "NO";
 }
 
 /* -------------------------------------------------------------------------- */
 
-bool HostSharePCI::test_by_addr(const VectorAttribute *dev, const string& short_addr) const
+bool HostSharePCI::test_by_addr(const string& short_addr, map<string, string>& groups,
+        const string& label) const
 {
     for (auto jt = pci_devices.begin(); jt != pci_devices.end(); jt++)
     {
@@ -107,7 +110,22 @@ bool HostSharePCI::test_by_addr(const VectorAttribute *dev, const string& short_
             return false;
         }
 
-        return true;
+        if (label.empty())
+        {
+            return true;
+        }
+
+        const auto& physical_switch = pci->attrs->vector_value("PCIE_SWITCH");
+
+        if (physical_switch.empty())
+        {
+            return false;
+        }
+
+        // The first device sets the physical switch for the group.
+        auto [it, inserted] = groups.try_emplace(label, physical_switch);
+
+        return inserted || it->second == physical_switch;
     }
 
     return false;
@@ -211,11 +229,66 @@ bool HostSharePCI::test_by_name(const VectorAttribute *device, std::set<string>&
 
 /* -------------------------------------------------------------------------- */
 
+std::set<string> HostSharePCI::switch_labels(std::span<const VectorAttribute * const> devices)
+{
+    std::set<string> seen;
+    std::set<string> shared;
+
+    for (const auto* device : devices)
+    {
+        const auto& label = device->vector_value("SWITCH");
+
+        if (!label.empty() && !seen.insert(label).second)
+        {
+            shared.insert(label);
+        }
+    }
+
+    return shared;
+}
+
+/* -------------------------------------------------------------------------- */
+
 bool HostSharePCI::test(const vector<VectorAttribute *> &devs) const
 {
+    const auto labels   = switch_labels(devs);
+    const bool switched = !labels.empty();
+
     std::set<string> assigned;
 
     std::set<const VectorAttribute *> tested;
+
+    map<string, string> groups;
+
+    // Check SWITCH requests first so PF and vendor selectors cannot take their devices.
+    if (switched)
+    {
+        for (const auto * device : devs)
+        {
+            if (device->vector_value("ROOT") == "dedicated")
+            {
+                return false;
+            }
+
+            const auto& label = device->vector_value("SWITCH");
+
+            if (!labels.contains(label))
+            {
+                continue;
+            }
+
+            const auto& addr = device->vector_value("SHORT_ADDRESS");
+
+            if (addr.empty() || !assigned.insert(addr).second ||
+                !test_by_addr(addr, groups, label))
+            {
+                return false;
+            }
+
+            tested.insert(device);
+        }
+    }
+
     unsigned int vendor_id, device_id, class_id;
 
     // Test fixed "SHORT_ADDRESS" requests before selecting any VFs by PF.
@@ -224,16 +297,18 @@ bool HostSharePCI::test(const vector<VectorAttribute *> &devs) const
         const string& pf_ifname  = device->vector_value("PF_IFNAME");
         const string& pf_address = device->vector_value("PF_ADDRESS");
 
-        string short_addr = device->vector_value("SHORT_ADDRESS");
+        string saddr = device->vector_value("SHORT_ADDRESS");
 
-        if (!pf_ifname.empty() || !pf_address.empty())
+        // Skip requests handled by the SWITCH pass and defer PF selectors to
+        // the next pass.
+        if (tested.contains(device) || !pf_ifname.empty() || !pf_address.empty())
         {
             continue;
         }
 
         // Be aware of special case after migration, when
         // !short_addr.empty() and at least one of vendor/device/class is set
-        if (short_addr.empty() ||
+        if (saddr.empty() ||
             get_pci_value("VENDOR", device, vendor_id) > 0 ||
             get_pci_value("DEVICE", device, device_id) > 0 ||
             get_pci_value("CLASS", device, class_id) > 0)
@@ -241,14 +316,12 @@ bool HostSharePCI::test(const vector<VectorAttribute *> &devs) const
             continue;
         }
 
-        if (!test_by_addr(device, short_addr))
+        if (!assigned.insert(saddr).second || !test_by_addr(saddr, groups))
         {
             return false;
         }
 
         tested.insert(device);
-
-        assigned.insert(short_addr);
     }
 
     // Test "PF_IFNAME/PF_ADDRESS" requests using the remaining free VFs.
@@ -273,8 +346,7 @@ bool HostSharePCI::test(const vector<VectorAttribute *> &devs) const
         tested.insert(device);
     }
 
-    // Test for "VENDOR/DEVICE/CLASS" PCI selection
-    // use any remaining free device
+    // Test for "VENDOR/DEVICE/CLASS" selection use any remaining free device
     for (const auto& device : devs)
     {
         if (tested.find(device) != tested.end())
@@ -294,8 +366,8 @@ bool HostSharePCI::test(const vector<VectorAttribute *> &devs) const
 /* -------------------------------------------------------------------------- */
 /*  Function to assign host PCI devices to a VM                               */
 /* -------------------------------------------------------------------------- */
-void HostSharePCI::pci_attribute(VectorAttribute *device, PCIDevice *pci,
-                                 bool set_prev, const std::string& vprofile)
+static void pci_attribute(VectorAttribute *device, const VectorAttribute *attrs,
+                          bool set_prev, const std::string& vprofile)
 {
     static vector<string> cp_attr = {"DOMAIN", "BUS", "SLOT", "FUNCTION", "ADDRESS",
                                      "SHORT_ADDRESS", "VENDOR", "DEVICE", "CLASS"};
@@ -320,13 +392,13 @@ void HostSharePCI::pci_attribute(VectorAttribute *device, PCIDevice *pci,
     //Set PCI device attributes
     for (const auto& attr : cp_attr)
     {
-        device->replace(attr, pci->attrs->vector_value(attr));
+        device->replace(attr, attrs->vector_value(attr));
     }
 
     //Set Optional PCI attributes
     for (const auto& attr : cp_check_attr)
     {
-        string vvalue = pci->attrs->vector_value(attr);
+        string vvalue = attrs->vector_value(attr);
 
         if (!vvalue.empty())
         {
@@ -342,8 +414,8 @@ void HostSharePCI::pci_attribute(VectorAttribute *device, PCIDevice *pci,
         unsigned int vendor_id;
         unsigned int class_id;
 
-        get_pci_value("VENDOR", pci->attrs, vendor_id);
-        get_pci_value("CLASS", pci->attrs, class_id);
+        HostSharePCI::get_pci_value("VENDOR", attrs, vendor_id);
+        HostSharePCI::get_pci_value("CLASS", attrs, class_id);
 
         // NVIDIA Corporation && 3D controller
         if ((vendor_id == 0x10de) && (class_id == 0x0302))
@@ -360,9 +432,32 @@ void HostSharePCI::pci_attribute(VectorAttribute *device, PCIDevice *pci,
 
 /* -------------------------------------------------------------------------- */
 
+// VMs with a shared switch receive guest addresses during topology generation.
+static bool reserve_device(VectorAttribute *device,
+        auto *pci,
+        std::map<unsigned int, std::set<unsigned int>>& palloc,
+        const HostShareCapacity &sr,
+        bool switched)
+{
+    pci_attribute(device, pci->attrs, !switched, sr.vgpu_profile);
+
+    if (!switched &&
+            HostSharePCI::set_pci_address(device, palloc, sr.is_q35, sr.nodes) == -1)
+    {
+        return false;
+    }
+
+    pci->vmid = sr.vmid;
+    pci->attrs->replace("VMID", sr.vmid);
+
+    return true;
+}
+
+/* -------------------------------------------------------------------------- */
+
 bool HostSharePCI::add_by_addr(VectorAttribute *device, const string& short_addr,
                                std::map<unsigned int, std::set<unsigned int>>& palloc,
-                               HostShareCapacity &sr)
+                               HostShareCapacity &sr, bool switched)
 {
     for (auto jt = pci_devices.begin(); jt != pci_devices.end(); jt++)
     {
@@ -378,20 +473,7 @@ bool HostSharePCI::add_by_addr(VectorAttribute *device, const string& short_addr
             return false;
         }
 
-        pci->vmid = sr.vmid;
-
-        pci->attrs->replace("VMID", sr.vmid);
-
-        pci_attribute(device, pci, true, sr.vgpu_profile);
-
-        if (set_pci_address(device, palloc, sr.is_q35, sr.nodes) == -1)
-        {
-            pci->attrs->replace("VMID", "-1");
-
-            return false;
-        }
-
-        return true;
+        return reserve_device(device, pci, palloc, sr, switched);
     }
 
     return false;
@@ -401,7 +483,7 @@ bool HostSharePCI::add_by_addr(VectorAttribute *device, const string& short_addr
 
 bool HostSharePCI::add_by_pf(VectorAttribute *device,
                              std::map<unsigned int, std::set<unsigned int>>& palloc,
-                             HostShareCapacity &sr)
+                             HostShareCapacity &sr, bool switched)
 {
     string pf_address       = device->vector_value("PF_ADDRESS");
     const string& pf_ifname = device->vector_value("PF_IFNAME");
@@ -450,20 +532,7 @@ bool HostSharePCI::add_by_pf(VectorAttribute *device,
             continue;
         }
 
-        pci->vmid = sr.vmid;
-
-        pci->attrs->replace("VMID", sr.vmid);
-
-        pci_attribute(device, pci, true, sr.vgpu_profile);
-
-        if (set_pci_address(device, palloc, sr.is_q35, sr.nodes) == -1)
-        {
-            pci->attrs->replace("VMID", "-1");
-
-            return false;
-        }
-
-        return true;
+        return reserve_device(device, pci, palloc, sr, switched);
     }
 
     return false;
@@ -473,7 +542,7 @@ bool HostSharePCI::add_by_pf(VectorAttribute *device,
 
 bool HostSharePCI::add_by_name(VectorAttribute *device,
                                std::map<unsigned int, std::set<unsigned int>>& palloc,
-                               HostShareCapacity &sr)
+                               HostShareCapacity &sr, bool switched)
 {
     unsigned int vendor_id, device_id, class_id;
 
@@ -495,20 +564,7 @@ bool HostSharePCI::add_by_name(VectorAttribute *device,
             (device_rc == 0 || pci->device_id == device_id) &&
             is_allocatable(pci))
         {
-            pci->vmid = sr.vmid;
-
-            pci->attrs->replace("VMID", sr.vmid);
-
-            pci_attribute(device, pci, true, sr.vgpu_profile);
-
-            if (set_pci_address(device, palloc, sr.is_q35, sr.nodes) == -1)
-            {
-                pci->attrs->replace("VMID", "-1");
-
-                return false;
-            }
-
-            return true;
+            return reserve_device(device, pci, palloc, sr, switched);
         }
     }
 
@@ -522,9 +578,42 @@ bool HostSharePCI::add(HostShareCapacity &sr)
     std::set<VectorAttribute *> added;
     unsigned int vendor_id, device_id, class_id;
 
+    const auto labels   = switch_labels(sr.pci);
+    const bool switched = !labels.empty();
+
     vector<VectorAttribute *> &devs = sr.pci;
 
     std::map<unsigned int, std::set<unsigned int>> palloc;
+
+    if (switched)
+    {
+        for (auto * device : devs)
+        {
+            device->remove("ADDRESS");
+        }
+
+        if (!test(devs))
+        {
+            return false;
+        }
+
+        for (auto * device : devs)
+        {
+            if (!labels.contains(device->vector_value("SWITCH")))
+            {
+                continue;
+            }
+
+            const string addr = device->vector_value("SHORT_ADDRESS");
+
+            if (!add_by_addr(device, addr, palloc, sr, switched))
+            {
+                return false;
+            }
+
+            added.insert(device);
+        }
+    }
 
     // Reserve fixed "SHORT_ADDRESS" requests before selecting any VFs by PF.
     for (auto& device : devs)
@@ -534,7 +623,7 @@ bool HostSharePCI::add(HostShareCapacity &sr)
 
         string short_addr = device->vector_value("SHORT_ADDRESS");
 
-        if (!pf_ifname.empty() || !pf_address.empty())
+        if (added.contains(device) || !pf_ifname.empty() || !pf_address.empty())
         {
             continue;
         }
@@ -547,7 +636,7 @@ bool HostSharePCI::add(HostShareCapacity &sr)
             continue;
         }
 
-        if (!add_by_addr(device, short_addr, palloc, sr))
+        if (!add_by_addr(device, short_addr, palloc, sr, switched))
         {
             return false;
         }
@@ -569,7 +658,7 @@ bool HostSharePCI::add(HostShareCapacity &sr)
             continue;
         }
 
-        if (!add_by_pf(device, palloc, sr))
+        if (!add_by_pf(device, palloc, sr, switched))
         {
             return false;
         }
@@ -585,7 +674,7 @@ bool HostSharePCI::add(HostShareCapacity &sr)
             continue;
         }
 
-        if (!add_by_name(device, palloc, sr))
+        if (!add_by_name(device, palloc, sr, switched))
         {
             return false;
         }
@@ -653,7 +742,7 @@ void HostSharePCI::revert(vector<VectorAttribute *> &devs)
             continue;
         }
 
-        pci_attribute(device, pci, false, "");
+        pci_attribute(device, pci->attrs, false, "");
     }
 }
 
@@ -794,6 +883,7 @@ void HostSharePCI::set_monitorization(Template& ht, const HostShareConf& hconf)
             update_monitor_attr(pci_it->second->attrs, pci, "ESWITCH_MODE", true);
             update_monitor_attr(pci_it->second->attrs, pci, "PF_ADDRESS", true);
             update_monitor_attr(pci_it->second->attrs, pci, "PF_IFNAME", true);
+            update_monitor_attr(pci_it->second->attrs, pci, "PCIE_SWITCH", true);
 
             delete pci;
             continue;

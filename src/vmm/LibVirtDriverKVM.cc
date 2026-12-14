@@ -27,6 +27,7 @@
 
 #include <sstream>
 #include <fstream>
+#include <algorithm>
 #include <libgen.h>
 #include <math.h>
 #include <iomanip>
@@ -565,6 +566,481 @@ int LibVirtDriver::validate_template(const VirtualMachine* vm, int hid,
 }
 
 /* -------------------------------------------------------------------------- */
+
+static void write_pci_controller(ostream& xml, string_view model,
+                                 unsigned int index, int parent = -1,
+                                 unsigned int slot = 0, unsigned int function = 0)
+{
+    xml << "\t\t<controller type='pci' index='" << index
+        << "' model='" << model << "'";
+
+    if (parent < 0)
+    {
+        // Omit the PCI address and let libvirt place the controller on a compatible bus.
+        xml << "/>\n";
+        return;
+    }
+
+    // The root ports on an expander share one slot.
+    const bool multifunction = function == 0 && model == "pcie-root-port";
+
+    xml << ">\n\t\t\t<address type='pci' domain='0x0000' bus='" << parent
+        << "' slot='" << slot << "' function='" << function << "'"
+        << (multifunction ? " multifunction='on'" : "")
+        << "/>\n\t\t</controller>\n";
+}
+
+static void write_pci_expander(ostream& xml, unsigned int index,
+        unsigned int bus, int node)
+{
+    xml << "\t\t<controller type='pci' index='" << index
+        << "' model='pcie-expander-bus'>\n"
+        << "\t\t\t<target busNr='" << bus << "'";
+
+    if (node >= 0)
+    {
+        xml << "><node>" << node << "</node></target>\n";
+    }
+    else
+    {
+        xml << "/>\n";
+    }
+
+    xml << "\t\t</controller>\n";
+}
+
+static map<int, int> map_pci_nodes(const vector<VectorAttribute *>& nodes)
+{
+    // Map each host NUMA node to the guest node's position in NUMA_NODE.
+    map<int, int> node_map;
+
+    for (size_t i = 0; i < nodes.size(); ++i)
+    {
+        auto* node = nodes[i];
+
+        int cpus;
+        int host_node;
+
+        long long memory;
+
+        node->vector_value("TOTAL_CPUS", cpus, 0);
+        node->vector_value("MEMORY", memory, 0LL);
+
+        if (cpus <= 0 || memory <= 0)
+        {
+            continue;
+        }
+
+        if (node->vector_value("NODE_ID", host_node) != 0 || host_node < 0)
+        {
+            continue;
+        }
+
+        const int guest_node = static_cast<int>(i);
+        auto [it, inserted]  = node_map.emplace(host_node, guest_node);
+
+        if (!inserted)
+        {
+            // -1 marks a host node that maps to multiple guest nodes.
+            it->second = -1;
+        }
+    }
+
+    return node_map;
+}
+
+/* -------------------------------------------------------------------------- */
+
+// Each PCI slot supports one root port per function.
+#define PCI_FUNCTIONS_PER_SLOT 8
+
+// Each downstream port occupies one slot on the switch bus.
+#define PCI_MAX_DOWNSTREAM_PORTS 32
+
+// Q35 reserves root bus slots 0 and 31.
+#define Q35_AVAILABLE_SLOTS 30
+
+// PCI bus numbers range from 0x00 to 0xFF.
+#define PCI_BUS_COUNT 0x100
+
+// Start the first expander here unless the primary hierarchy needs more buses.
+#define PCI_EXPANDER_START_BUS 0x20
+
+// Allow extra primary ports for implicit controllers created by libvirt.
+#define PCI_RESERVED_PORTS 9
+
+// One root port leads to either a standalone device or a virtual switch.
+struct PciPort
+{
+    vector<VectorAttribute *> devices;
+
+    bool switched() const
+    {
+        return devices.size() > 1;
+    }
+};
+
+using PciPortMap = map<int, vector<PciPort>>;
+
+/**
+ * Groups PCI devices by root port and guest NUMA node.
+ *
+ * Devices sharing a nonempty SWITCH label share a root port.
+ * Devices with unique or empty labels attach directly to their own root port.
+ *
+ * Ports are grouped by guest NUMA node, preserving PCI_ID order.
+ * The first device in PCI_ID order determines each switch's affinity.
+ * Flat mode and ports without a unique guest node use -1 for no affinity.
+ *
+ * Each expander supports up to 8 root ports and each switch supports
+ * up to 32 downstream ports.
+ *
+ * @return An empty string on success or an error message.
+ */
+static string collect_pci_ports(const HostShareCapacity& sr, bool numa,
+        PciPortMap& ports_by_node)
+{
+    auto pci = sr.pci;
+
+    std::ranges::stable_sort(pci, {}, [](const auto* device)
+    {
+        unsigned int id;
+
+        device->vector_value("PCI_ID", id, 0u);
+
+        return id;
+    });
+
+    vector<PciPort> ports;
+
+    map<string, size_t> switch_ports;
+
+    // Build one root port per switch or standalone PCI device.
+    for (auto* device : pci)
+    {
+        if (device->vector_value("ROOT") == "dedicated")
+        {
+            return "PCI SWITCH cannot be combined with dedicated PCI root.";
+        }
+
+        const string label = device->vector_value("SWITCH");
+
+        // Standalone PCI devices use their own root port.
+        if (label.empty())
+        {
+            ports.push_back({{device}});
+            continue;
+        }
+
+        // Reuse the root port for devices sharing the same SWITCH label.
+        auto [it, inserted] = switch_ports.try_emplace(label, ports.size());
+
+        if (inserted)
+        {
+            ports.push_back({{device}});
+            continue;
+        }
+
+        auto& port = ports[it->second];
+
+        if (port.devices.size() >= PCI_MAX_DOWNSTREAM_PORTS)
+        {
+            return "PCI SWITCH '" + label + "' supports at most 32 ports.";
+        }
+
+        port.devices.push_back(device);
+    }
+
+    // Map physical NUMA nodes to guest NUMA nodes.
+    const auto node_map = numa ? map_pci_nodes(sr.nodes) : map<int, int>{};
+
+    // Group completed ports by guest NUMA node (-1 for no affinity).
+    // Each group shares one PCIe expander with up to 8 root ports.
+    for (auto& port : ports)
+    {
+        int node = -1;
+
+        if (numa)
+        {
+            int host_node;
+
+            port.devices.front()->vector_value("NUMA_NODE", host_node, -1);
+
+            if (auto it = node_map.find(host_node); it != node_map.end())
+            {
+                node = it->second;
+            }
+        }
+
+        auto& node_ports = ports_by_node[node];
+
+        if (node_ports.size() >= PCI_FUNCTIONS_PER_SLOT)
+        {
+            return "A shared PCIe expander cannot use more than eight ports.";
+        }
+
+        node_ports.push_back(std::move(port));
+    }
+
+    return {};
+}
+
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Generates the PCIe controller topology for VMs using PCI switches.
+ *
+ * Each NUMA group gets a PCIe expander with one root port per switch
+ * or standalone device.
+ * Standalone PCI devices attach directly to a root port, while SWITCH
+ * devices attach through upstream and downstream switch ports.
+ *
+ * Example with two guest NUMA nodes. Each port contains its devices.
+ * @code
+ * ports_by_node[0] = {PciPort{{gpu0, ib0}}, PciPort{{nic0}}};
+ * ports_by_node[1] = {PciPort{{gpu1, ib1}}};
+ * @endcode
+ * Each node gets an expander with one root port for the PCIe switch shared
+ * by its GPU and InfiniBand adapter. Node 0 uses a second root port for nic0.
+ *
+ * Controller indices and guest PCI addresses are assigned sequentially.
+ * Reuse the initial expander bus when possible. Changes to the PCIe
+ * topology can move devices to different guest addresses.
+ *
+ * Device addresses are updated only after all checks succeed.
+ *
+ * @return An empty string on success or an error message. The caller must
+ *         discard the generated XML on error.
+ */
+static string write_pci_switch_topology(
+        ostream&          xml,
+        const PciPortMap& ports_by_node,
+        int               base_ports,
+        size_t            primary_ports)
+{
+    // Tracks assignments until the full topology is validated.
+    struct PciGuestAddress
+    {
+        VectorAttribute* device;
+        unsigned int     index;
+        string           address;
+    };
+
+    vector<PciGuestAddress> assignments;
+
+    unsigned int next_bus   = std::max<size_t>(PCI_EXPANDER_START_BUS, primary_ports + 2);
+    unsigned int next_index = base_ports + 2;
+    const size_t root_slots = (primary_ports + PCI_FUNCTIONS_PER_SLOT - 1) / PCI_FUNCTIONS_PER_SLOT;
+
+    if (root_slots + ports_by_node.size() > Q35_AVAILABLE_SLOTS)
+    {
+        return "PCI SWITCH topology exhausted PCIe root slots.";
+    }
+
+    const auto& first_port   = ports_by_node.begin()->second.front();
+    const auto* first_device = first_port.devices.front();
+
+    const unsigned int first_offset = first_port.switched() ? 3 : 1;
+    unsigned int saved_index;
+
+    // Recover the expander bus only if the first device kept its controller index.
+    if (first_device->vector_value("VM_BUS_INDEX", saved_index) == 0 &&
+        saved_index == next_index + first_offset)
+    {
+        unsigned int endpoint_bus;
+
+        istringstream iss(first_device->vector_value("VM_ADDRESS").substr(0, 2));
+
+        if (!(iss >> hex >> endpoint_bus) ||
+            endpoint_bus < first_offset + PCI_EXPANDER_START_BUS)
+        {
+            return "PCI SWITCH has an invalid saved guest PCI address.";
+        }
+
+        next_bus = std::max(next_bus, endpoint_bus - first_offset);
+    }
+
+    for (int index = 1; index <= base_ports; ++index)
+    {
+        write_pci_controller(xml, "pcie-root-port", index);
+    }
+
+    write_pci_controller(xml, "pcie-to-pci-bridge", base_ports + 1);
+
+    // Create one expander per guest NUMA node used and one for any unbound ports.
+    for (const auto& [node, ports] : ports_by_node)
+    {
+        const unsigned int expander = next_index++;
+        const unsigned int bus      = next_bus++;
+
+        write_pci_expander(xml, expander, bus, node);
+
+        // Root ports share slot 0 on the expander, one function per port.
+        for (unsigned int function = 0; function < ports.size(); ++function)
+        {
+            const auto& port = ports[function];
+            const bool switched = port.switched();
+
+            const unsigned int root_port = next_index;
+            const unsigned int root_bus  = next_bus;
+
+            unsigned int count = 1;
+
+            if (switched)
+            {
+                count = 2 + port.devices.size();
+            }
+
+            if (next_bus + count > PCI_BUS_COUNT)
+            {
+                return "PCI SWITCH topology exhausted guest PCI buses.";
+            }
+
+            next_index += count;
+            next_bus   += count;
+
+            write_pci_controller(xml, "pcie-root-port",
+                                 root_port, expander, 0, function);
+
+            if (switched)
+            {
+                write_pci_controller(xml, "pcie-switch-upstream-port",
+                                     root_port + 1, root_port);
+            }
+
+            // Assign each device to its root port or switch downstream port.
+            for (unsigned int slot = 0; slot < port.devices.size(); ++slot)
+            {
+                ostringstream address;
+
+                auto* device = port.devices[slot];
+
+                const unsigned int offset = switched ? slot + 2 : 0;
+                const unsigned int index  = root_port + offset;
+                const unsigned int bus    = root_bus + offset;
+
+                address << hex << setfill('0') << setw(2) << bus << ":00.0";
+
+                assignments.push_back({device, index, address.str()});
+
+                if (switched)
+                {
+                    write_pci_controller(xml, "pcie-switch-downstream-port",
+                                         index, root_port + 1, slot);
+                }
+            }
+        }
+    }
+
+    // Commit new addresses only after the complete topology passes validation.
+    for (const auto& [device, index, address] : assignments)
+    {
+        device->replace("VM_BUS_INDEX", index);
+        device->replace("VM_ADDRESS", address);
+    }
+
+    return {};
+}
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Validates and generates the PCIe switch topology for a VM.
+ *
+ * Checks the machine configuration, determines whether NUMA-aware PCIe
+ * topology is enabled, and calculates the required controller capacity.
+ *
+ * PCI devices are then grouped by root port and passed to the topology
+ * generator, which creates the controllers and assigns guest PCI addresses.
+ *
+ * @return An empty string on success or an error message. The caller must
+ *         discard the generated XML on error.
+ */
+string LibVirtDriver::pci_switch_layout(const VirtualMachine& vm, const Host* host,
+        const Cluster* cluster, HostShareCapacity& sr, ostream& xml) const
+{
+    if (sr.pci.empty())
+    {
+        return "PCI SWITCH requires at least one PCI device.";
+    }
+
+    // PCIe switches require Q35 on x86_64 or virt on AArch64.
+    string arch, machine;
+
+    get_attribute(&vm, host, cluster, "OS", "ARCH", arch);
+    get_attribute(&vm, host, cluster, "OS", "MACHINE", machine);
+
+    const bool q35 = arch == "x86_64" &&
+                     (machine == "q35" || machine.starts_with("pc-q35-"));
+
+    const bool virt = arch == "aarch64" &&
+                      (machine == "virt" || machine.starts_with("virt-"));
+
+    if ((!q35 && !virt) || (emulator != "kvm" && emulator != "qemu"))
+    {
+        return "PCI SWITCH requires a KVM x86_64 Q35 or AArch64 virt profile.";
+    }
+
+    // QEMU's generated Device Tree omits the extra PCIe roots used here.
+    // ACPI describes them, and libvirt requires UEFI for AArch64 ACPI.
+    if (virt)
+    {
+        string firmware;
+        bool acpi = false;
+
+        get_attribute(&vm, host, cluster, "OS", "FIRMWARE", firmware);
+        get_attribute(&vm, host, cluster, "FEATURES", "ACPI", acpi);
+
+        if (firmware.empty() || one_util::icasecmp(firmware, "BIOS") || !acpi)
+        {
+            return "PCI SWITCH on AArch64 virt requires UEFI firmware and ACPI.";
+        }
+    }
+
+    // Use NUMA-aware PCIe topology only when NUMA is enabled and configured.
+    bool numa = true;
+    get_attribute(nullptr, host, cluster, "Q35_NUMA_PCIE", numa);
+
+    numa = numa && sr.topology && !sr.nodes.empty();
+
+    // NUMA topology uses one base root port; flat topology uses the configured count.
+    int configured_ports = 0;
+    get_attribute(nullptr, host, cluster, "Q35_ROOT_PORTS", configured_ports);
+
+    const int flat_root_ports = configured_ports == 0
+                              ? Q35_ROOT_DEFAULT_PORTS : configured_ports;
+
+    const int base_ports = numa ? 1 : flat_root_ports;
+
+    if (base_ports < 1 || base_ports >= PCI_BUS_COUNT - 2)
+    {
+        return "Q35_ROOT_PORTS leaves no PCI bus space for SWITCH.";
+    }
+
+    // Reserve bus space for disks, NICs and the implicit controllers that
+    // libvirt places in the primary hierarchy.
+    vector<const VectorAttribute*> primary_devices;
+
+    vm.get_template_attribute("DISK", primary_devices);
+    vm.get_template_attribute("NIC", primary_devices);
+
+    const size_t primary_ports =
+        std::max<size_t>(base_ports, primary_devices.size() + PCI_RESERVED_PORTS);
+
+    // Group PCI devices by root port before generating the controller XML.
+    PciPortMap ports_by_node;
+
+    if (auto error = collect_pci_ports(sr, numa, ports_by_node);
+        !error.empty())
+    {
+        return error;
+    }
+
+    return write_pci_switch_topology(xml, ports_by_node,
+                                     base_ports, primary_ports);
+}
+
 /* -------------------------------------------------------------------------- */
 
 int LibVirtDriver::deployment_description_kvm(
@@ -2326,130 +2802,14 @@ int LibVirtDriver::deployment_description_kvm(
     }
 
     // ------------------------------------------------------------------------
-    // PCI Passthrough
+    // PCI controllers
     // ------------------------------------------------------------------------
-    string pci_devices;
 
     num = vm->get_template_attribute("PCI", pci);
 
-    for (int i=0; i < num ; i++)
-    {
-        domain  = pci[i]->vector_value("DOMAIN");
-        bus     = pci[i]->vector_value("BUS");
-        slot    = pci[i]->vector_value("SLOT");
-        func    = pci[i]->vector_value("FUNCTION");
+    const bool switched = HostSharePCI::has_switch(pci);
 
-        vm_domain  = pci[i]->vector_value("VM_DOMAIN");
-        vm_bus     = pci[i]->vector_value("VM_BUS");
-        vm_slot    = pci[i]->vector_value("VM_SLOT");
-        vm_func    = pci[i]->vector_value("VM_FUNCTION");
-        vm_index   = pci[i]->vector_value("VM_BUS_INDEX");
-
-        string uuid = pci[i]->vector_value("UUID");
-        string mdev = pci[i]->vector_value("MDEV_MODE");
-
-        string acpi_nodes = pci[i]->vector_value("ACPI_NODES");
-
-        bool iommufd = false;
-
-        pci[i]->vector_value("IOMMUFD", iommufd);
-
-        string _vendor = pci[i]->vector_value("VENDOR");
-        one_util::tolower(_vendor);
-
-        string _device = pci[i]->vector_value("DEVICE");
-        one_util::tolower(_device);
-
-        string _class = pci[i]->vector_value("CLASS");
-        one_util::tolower(_class);
-
-        string pci_device = _vendor + ":" + _device + ":" + _class;
-
-        if (pci_devices.empty())
-        {
-            pci_devices = pci_device;
-        }
-        else
-        {
-            pci_devices += "," + pci_device;
-        }
-
-        one_util::tolower(mdev);
-
-        if ( domain.empty() || bus.empty() || slot.empty() || func.empty() )
-        {
-            vm->log("VMM", Log::WARNING,
-                    "DOMAIN, BUS, SLOT and FUNC must be defined for PCI "
-                    "passthrough. Ignored.");
-            continue;
-        }
-
-        if ( !uuid.empty() && (mdev == "legacy" || mdev.empty()) )
-        {
-            file << "\t\t<hostdev mode='subsystem' type='mdev' model='vfio-pci'>\n";
-            file << "\t\t\t<source>\n";
-            file << "\t\t\t\t<address "
-                 << " uuid="   << one_util::escape_xml_attr(uuid)
-                 << "/>\n";
-            file << "\t\t\t</source>\n";
-        }
-        else
-        {
-            file << "\t\t<hostdev mode='subsystem' type='pci' ";
-
-            if ( mdev == "nvidia" )
-            {
-                file << "managed='no'>\n";
-            }
-            else
-            {
-                file << "managed='yes'>\n";
-            }
-
-            file << "\t\t\t<source>\n";
-            file << "\t\t\t\t<address "
-                 << " domain="   << one_util::escape_xml_attr("0x" + domain)
-                 << " bus="      << one_util::escape_xml_attr("0x" + bus)
-                 << " slot="     << one_util::escape_xml_attr("0x" + slot)
-                 << " function=" << one_util::escape_xml_attr("0x" + func)
-                 << "/>\n";
-            file << "\t\t\t</source>\n";
-        }
-
-        if (iommufd)
-        {
-            file << "\t\t\t<driver iommufd='yes'/>\n";
-        }
-
-        if (!acpi_nodes.empty())
-        {
-            file << "\t\t\t<acpi nodeset="
-                 << one_util::escape_xml_attr(acpi_nodes) << "/>\n";
-        }
-
-        if (!vm_index.empty())
-        {
-            file << "\t\t\t<address type='pci'"
-                 << " domain='0x0000' slot='0x00' function='0x0' "
-                 << " bus=" << one_util::escape_xml_attr(vm_index)
-                 << "/>\n";
-        }
-        else if (!vm_domain.empty() && !vm_bus.empty() && !vm_slot.empty() &&
-             !vm_func.empty())
-        {
-            file << "\t\t\t<address type='pci'"
-                 << " domain="   << one_util::escape_xml_attr(vm_domain)
-                 << " bus="      << one_util::escape_xml_attr(vm_bus)
-                 << " slot="     << one_util::escape_xml_attr(vm_slot)
-                 << " function=" << one_util::escape_xml_attr(vm_func)
-                 << "/>\n";
-        }
-
-        file << "\t\t</hostdev>" << endl;
-    }
-
-
-    if (is_q35 || arch == "aarch64" )
+    if (switched || is_q35 || arch == "aarch64")
     {
         int  q35_root_ports = 0;
         bool q35_numa_topo  = true;
@@ -2476,7 +2836,21 @@ int LibVirtDriver::deployment_description_kvm(
             file << "\t\t<controller index='0' type='pci' model='pcie-root'/>" << endl;
         }
 
-        if (nodes.empty() || !q35_numa_topo) //Flat PCI hierarchy
+        if (switched)
+        {
+            HostShareCapacity sr;
+
+            vm->get_capacity(sr);
+
+            const auto error = pci_switch_layout(*vm, host, cluster, sr, file);
+
+            if (!error.empty())
+            {
+                vm->log("VMM", Log::ERROR, error);
+                return -1;
+            }
+        }
+        else if (nodes.empty() || !q35_numa_topo) //Flat PCI hierarchy
         {
             int idx;
 
@@ -2602,6 +2976,127 @@ int LibVirtDriver::deployment_description_kvm(
                 ddev  += 1;
             }
         }
+    }
+
+    // ------------------------------------------------------------------------
+    // PCI Passthrough
+    // ------------------------------------------------------------------------
+    string pci_devices;
+
+    for (int i=0; i < num ; i++)
+    {
+        domain  = pci[i]->vector_value("DOMAIN");
+        bus     = pci[i]->vector_value("BUS");
+        slot    = pci[i]->vector_value("SLOT");
+        func    = pci[i]->vector_value("FUNCTION");
+
+        vm_domain  = pci[i]->vector_value("VM_DOMAIN");
+        vm_bus     = pci[i]->vector_value("VM_BUS");
+        vm_slot    = pci[i]->vector_value("VM_SLOT");
+        vm_func    = pci[i]->vector_value("VM_FUNCTION");
+        vm_index   = pci[i]->vector_value("VM_BUS_INDEX");
+
+        string uuid = pci[i]->vector_value("UUID");
+        string mdev = pci[i]->vector_value("MDEV_MODE");
+
+        string acpi_nodes = pci[i]->vector_value("ACPI_NODES");
+
+        bool iommufd = false;
+
+        pci[i]->vector_value("IOMMUFD", iommufd);
+
+        string _vendor = pci[i]->vector_value("VENDOR");
+        one_util::tolower(_vendor);
+
+        string _device = pci[i]->vector_value("DEVICE");
+        one_util::tolower(_device);
+
+        string _class = pci[i]->vector_value("CLASS");
+        one_util::tolower(_class);
+
+        string pci_device = _vendor + ":" + _device + ":" + _class;
+
+        if (pci_devices.empty())
+        {
+            pci_devices = pci_device;
+        }
+        else
+        {
+            pci_devices += "," + pci_device;
+        }
+
+        one_util::tolower(mdev);
+
+        if ( domain.empty() || bus.empty() || slot.empty() || func.empty() )
+        {
+            vm->log("VMM", Log::WARNING,
+                    "DOMAIN, BUS, SLOT and FUNC must be defined for PCI "
+                    "passthrough. Ignored.");
+            continue;
+        }
+
+        if ( !uuid.empty() && (mdev == "legacy" || mdev.empty()) )
+        {
+            file << "\t\t<hostdev mode='subsystem' type='mdev' model='vfio-pci'>\n";
+            file << "\t\t\t<source>\n";
+            file << "\t\t\t\t<address "
+                 << " uuid="   << one_util::escape_xml_attr(uuid)
+                 << "/>\n";
+            file << "\t\t\t</source>\n";
+        }
+        else
+        {
+            file << "\t\t<hostdev mode='subsystem' type='pci' ";
+
+            if ( mdev == "nvidia" )
+            {
+                file << "managed='no'>\n";
+            }
+            else
+            {
+                file << "managed='yes'>\n";
+            }
+
+            file << "\t\t\t<source>\n";
+            file << "\t\t\t\t<address "
+                 << " domain="   << one_util::escape_xml_attr("0x" + domain)
+                 << " bus="      << one_util::escape_xml_attr("0x" + bus)
+                 << " slot="     << one_util::escape_xml_attr("0x" + slot)
+                 << " function=" << one_util::escape_xml_attr("0x" + func)
+                 << "/>\n";
+            file << "\t\t\t</source>\n";
+        }
+
+        if (iommufd)
+        {
+            file << "\t\t\t<driver iommufd='yes'/>\n";
+        }
+
+        if (!acpi_nodes.empty())
+        {
+            file << "\t\t\t<acpi nodeset="
+                 << one_util::escape_xml_attr(acpi_nodes) << "/>\n";
+        }
+
+        if (!vm_index.empty())
+        {
+            file << "\t\t\t<address type='pci'"
+                 << " domain='0x0000' slot='0x00' function='0x0' "
+                 << " bus=" << one_util::escape_xml_attr(vm_index)
+                 << "/>\n";
+        }
+        else if (!vm_domain.empty() && !vm_bus.empty() && !vm_slot.empty() &&
+             !vm_func.empty())
+        {
+            file << "\t\t\t<address type='pci'"
+                 << " domain="   << one_util::escape_xml_attr(vm_domain)
+                 << " bus="      << one_util::escape_xml_attr(vm_bus)
+                 << " slot="     << one_util::escape_xml_attr(vm_slot)
+                 << " function=" << one_util::escape_xml_attr(vm_func)
+                 << "/>\n";
+        }
+
+        file << "\t\t</hostdev>" << endl;
     }
 
     string tpm_model;

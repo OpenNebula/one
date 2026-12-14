@@ -22,6 +22,7 @@
 #include <time.h>
 #include <set>
 #include <map>
+#include <span>
 
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
@@ -67,6 +68,17 @@ public:
      *    @return 0 on success
      */
     int from_xml_node(const xmlNodePtr node);
+
+    /**
+     *  Return nonempty SWITCH labels shared by at least two VM devices.
+     *  A device with a unique label is an ordinary PCI request.
+     */
+    static std::set<std::string> switch_labels(std::span<const VectorAttribute * const> devices);
+
+    static bool has_switch(std::span<const VectorAttribute * const> devices)
+    {
+        return !switch_labels(devices).empty();
+    }
 
     /**
      *  Test whether this PCI device set has the requested devices available.
@@ -187,12 +199,6 @@ private:
     void init();
 
     /**
-     *  Checks whether the device is free and monitoring allows passthrough.
-     *  An absent PASSTHROUGH attribute is allowed for older probes.
-     */
-    static bool is_allocatable(const PCIDevice* pci);
-
-    /**
      *  Test if there is a suitable PCI device for the VM request. The test
      *  is done using the VENDOR/DEVICE/CLASS attributes
      *
@@ -205,14 +211,16 @@ private:
 
     /**
      *  Test if there is a suitable PCI device for the VM request. The test
-     *  is done using the specific address
+     *  is done using the specific address and checks the physical switch for grouped requests.
      *
-     *  @param device VM attribute that represents the device request
      *  @param addr the requested address
+     *  @param groups physical switch selected for each SWITCH label
+     *  @param label shared SWITCH label, empty for standalone devices
      *
-     *  @return true if a free matching PCI device is found
+     *  @return true if the device can be allocated to this host
      */
-    bool test_by_addr(const VectorAttribute *device, const std::string& addr) const;
+    bool test_by_addr(const std::string& addr, std::map<std::string, std::string>& groups,
+                      const std::string& label = {}) const;
 
     /**
      *  Test if a VF of the requested physical function is available
@@ -228,7 +236,7 @@ private:
      */
     bool add_by_name(VectorAttribute *device,
                      std::map<unsigned int, std::set<unsigned int>>& palloc,
-                     HostShareCapacity &sr);
+                     HostShareCapacity &sr, bool switched);
 
     /**
      *  Allocates the given VM device using the SHORT_ADDRESS attribute
@@ -237,27 +245,14 @@ private:
     bool add_by_addr(VectorAttribute *device,
                      const std::string& addr,
                      std::map<unsigned int, std::set<unsigned int>>& palloc,
-                     HostShareCapacity &sr);
+                     HostShareCapacity &sr, bool switched);
 
     /**
      *  Allocates a VF of the requested physical function
      */
     bool add_by_pf(VectorAttribute *device,
                    std::map<unsigned int, std::set<unsigned int>>& palloc,
-                   HostShareCapacity &sr);
-
-    /**
-     *  Adds PCI attributes of the selected PCI to the VM PCI device
-     *
-     *  Sets the VGPU profile for NVIDIA cards NOTE: A migration may overwrite
-     *  this value if the new host uses a different profile.
-     *
-     *  @param device VM attribute
-     *  @param pci Host device
-     *  @param sp if true set the "PREVIOUS_ADDRESS" attribute
-     */
-    static void pci_attribute(VectorAttribute *device, PCIDevice *pci, bool sp,
-            const std::string& vprofile);
+                   HostShareCapacity &sr, bool switched);
 };
 
 #endif /*HOST_SHARE_PCI_H_*/

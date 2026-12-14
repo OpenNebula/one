@@ -46,6 +46,10 @@ public:
     using VirtualMachineManagerDriver::get_default;
 
 private:
+    std::string pci_switch_layout(const VirtualMachine& vm, const Host * host,
+                                  const Cluster * cluster, HostShareCapacity& sr,
+                                  std::ostream& xml) const;
+
     static constexpr int CEPH_DEFAULT_PORT = 6789;
 
     static constexpr int GLUSTER_DEFAULT_PORT = 24007;

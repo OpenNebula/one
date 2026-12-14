@@ -1603,6 +1603,11 @@ public:
     VectorAttribute * get_pci(int pci_id);
 
     /**
+     *  Check for a shared SWITCH label, optionally including a device to attach.
+     */
+    bool has_pci_switch(const VectorAttribute* attaching = nullptr) const;
+
+    /**
      *  Attach/Detach a PCI attribute to the VM it generates the PCI_ID and VM_BUS
      *  paratmeters.
      *
@@ -2143,13 +2148,6 @@ private:
     // -------------------------------------------------------------------------
     // Attribute Parser
     // -------------------------------------------------------------------------
-
-    /**
-     *  Attributes not allowed in NIC_DEFAULT to avoid authorization bypass and
-     *  inconsistencies for NIC_DEFAULTS
-     */
-    static const char* NO_NIC_DEFAULTS[];
-    static const int   NUM_NO_NIC_DEFAULTS;
 
     /**
      * Known Virtual Router attributes, to be moved from the user template

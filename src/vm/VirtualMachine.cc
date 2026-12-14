@@ -4284,6 +4284,22 @@ int VirtualMachine::attach_pci(VectorAttribute * vpci, string& err)
 
 // -----------------------------------------------------------------------------
 
+bool VirtualMachine::has_pci_switch(const VectorAttribute* attaching) const
+{
+    vector<const VectorAttribute *> pci;
+
+    get_template_attribute("PCI", pci);
+
+    if (attaching)
+    {
+        pci.push_back(attaching);
+    }
+
+    return HostSharePCI::has_switch(pci);
+}
+
+// -----------------------------------------------------------------------------
+
 VectorAttribute * VirtualMachine::get_pci(int pci_id)
 {
     std::vector<VectorAttribute*> pcis;

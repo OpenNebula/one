@@ -853,6 +853,12 @@ int DispatchManager::resched(int vid, bool do_resched,
     {
         if (do_resched)
         {
+            if (vm->has_pci_switch())
+            {
+                error_str = "Rescheduling is unsupported for a VM with PCI SWITCH.";
+                return -2;
+            }
+
             set<int> cluster_ids;
             int rc = vm->automatic_requirements(cluster_ids, error_str);
 
@@ -1649,6 +1655,19 @@ int DispatchManager::attach_nic(int vid, VirtualMachineTemplate* tmpl,
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
+static bool can_change_pci(const VirtualMachine& vm, string& error,
+        const VectorAttribute* attaching = nullptr)
+{
+    // Reject changes to an existing switch topology or an attach that creates one.
+    if (vm.has_pci_switch(attaching))
+    {
+        error = "PCI devices cannot be changed with a PCIe switch topology.";
+        return false;
+    }
+
+    return true;
+}
+
 int DispatchManager::detach_nic(int vid, int nic_id, const RequestAttributes& ra,
                                 string&  error_str)
 {
@@ -1682,6 +1701,12 @@ int DispatchManager::detach_nic(int vid, int nic_id, const RequestAttributes& ra
 
         NebulaLog::log("DiM", Log::ERROR, error_str);
 
+        return -1;
+    }
+
+    if (auto * nic = vm->get_nic(nic_id); nic && nic->is_pci() &&
+        !can_change_pci(*vm, error_str))
+    {
         return -1;
     }
 
@@ -2766,6 +2791,12 @@ static int test_set_capacity(VirtualMachine * vm, float cpu, long mem, int vcpu,
 
         vm->get_capacity(sr);
 
+        if (HostSharePCI::has_switch(sr.pci))
+        {
+            error = "Resize requiring PCI reallocation is unsupported with PCIe switches.";
+            return -1;
+        }
+
         host->del_capacity(sr);
 
         rc = vm->resize(cpu, mem, vcpu, error);
@@ -2936,6 +2967,11 @@ int DispatchManager::attach_pci(int vid, VectorAttribute * pci,
         return -1;
     }
 
+    if (!can_change_pci(*vm, error_str, pci))
+    {
+        return -1;
+    }
+
     unique_ptr<Host> host;
 
     if (vm->get_state() == VirtualMachine::POWEROFF)
@@ -3028,6 +3064,11 @@ int DispatchManager::detach_pci(int vid, int pci_id, const RequestAttributes& ra
     if ( vpci->vector_value("TYPE") == "NIC" )
     {
         error_str = "Use one.vm.detachnic to detach this PCI device";
+        return -1;
+    }
+
+    if (!can_change_pci(*vm, error_str))
+    {
         return -1;
     }
 

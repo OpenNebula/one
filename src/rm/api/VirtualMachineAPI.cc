@@ -21,6 +21,7 @@
 #include "DatastorePool.h"
 #include "HostPool.h"
 #include "ImagePool.h"
+#include "LibVirtDriver.h"
 #include "ScheduledActionPool.h"
 #include "VirtualNetworkPool.h"
 #include "DispatchManager.h"
@@ -628,6 +629,13 @@ Request::ErrorCode VirtualMachineAPI::deploy(int vid,
         return Request::ACTION;
     }
 
+    // Only LibVirtDriver can translate SWITCH groups into a guest PCIe topology.
+    if (!dynamic_cast<const LibVirtDriver *>(nd.get_vmm()->get(vmm_mad)) && vm->has_pci_switch())
+    {
+        att.resp_msg = "PCI SWITCH requires the KVM driver.";
+        return Request::ACTION;
+    }
+
     bool do_running_quota = vm->get_state() == VirtualMachine::STOPPED ||
                             vm->get_state() == VirtualMachine::UNDEPLOYED;
 
@@ -999,6 +1007,12 @@ Request::ErrorCode VirtualMachineAPI::migrate(int vid,
 
     // Check we are not migrating to the same host and the same system DS
     c_hid = vm->get_hid();
+
+    if (c_hid != hid && vm->has_pci_switch())
+    {
+        att.resp_msg = "Cross-host migration is unsupported for a VM with PCI SWITCH.";
+        return Request::ACTION;
+    }
 
     if (c_hid == hid && (ds_id == -1 || ds_id == c_ds_id))
     {
@@ -2355,6 +2369,12 @@ Request::ErrorCode VirtualMachineAPI::nic_attach(int vid,
         {
             hid = vm->get_hid();
             cid = vm->get_cid();
+        }
+
+        if (pci != nullptr && vm->has_pci_switch(pci))
+        {
+            att.resp_msg = "PCI NIC attach is unsupported for a VM with PCI SWITCH.";
+            return Request::ACTION;
         }
 
         if (pci != nullptr && vm->check_pci_attributes(pci,  att.resp_msg) != 0)
@@ -4346,12 +4366,12 @@ bool VirtualMachineAPI::check_host(int hid,
         return false;
     }
 
-    if ( enforce )
+    if ( enforce || HostSharePCI::has_switch(sr.pci) )
     {
         test = host->test_capacity(sr, capacity_error, enforce);
     }
 
-    if (enforce && !test)
+    if ( !test )
     {
         ostringstream oss;
 
