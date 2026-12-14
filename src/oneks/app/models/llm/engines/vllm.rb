@@ -35,7 +35,7 @@ module OneKS
                         :type        => 'number',
                         :selector    => {
                             :type  => 'float',
-                            :props => { :inputProps => { :step => 0.1 } }
+                            :props => { :inputProps => { :step => 0.01 } }
                         },
                         :match       => { :type => 'number', :values => { :min => 0, :max => 1 } }
                     }

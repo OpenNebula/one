@@ -3,7 +3,7 @@ chart: oci://ghcr.io/kserve/charts/kserve-runtime-configs
 version: v0.20.0
 
 metadata:
-  name: OneLLM Ready v0.1.0
+  name: OneLLM Ready
   description: Private OneLLM platform dependencies for KServe LLMInferenceService, LocalModel caching, Longhorn shared model storage, Envoy AI Gateway, NVIDIA GPUs, and Prometheus.
 
 userInputs:

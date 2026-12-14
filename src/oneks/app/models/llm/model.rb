@@ -85,6 +85,21 @@ module OneKS
             super(template)
         end
 
+        # Check every owner's deployments before deleting the model
+        def delete
+            client = ModelDeployment.lcm.pool.impersonate(nil)
+            ids    = ModelDeployment.ids_by_model(client, id)
+            return ids if OpenNebula.is_error?(ids)
+
+            return OpenNebula::Error.new(
+                "Cannot delete Model #{id} with existing Model Deployments: " \
+                "#{ids.join(', ')}. Delete them first",
+                OpenNebula::Error::EACTION
+            ) unless ids.empty?
+
+            super
+        end
+
         #------------------------------------------------------
         # Serialization
         #------------------------------------------------------

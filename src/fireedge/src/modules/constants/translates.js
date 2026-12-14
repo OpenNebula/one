@@ -3245,7 +3245,7 @@ gpgkey=https://downloads.opennebula.io/repo/repo2.key...`,
     'View used by the admin users of the group',
   'groups.view.aioperator.name': 'AI Operator view',
   'groups.view.aioperator.description':
-    'View used by AI operators with OneKS and OneLLM sections',
+    'View used by AI operators with KUbernetes and Inference sections',
 
   /* User */
   'users.actions.add.to.group': 'Add to group',

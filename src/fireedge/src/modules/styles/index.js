@@ -16,3 +16,4 @@
 
 export { aliases, variables, schemes } from '@modules/styles/colors'
 export * from '@modules/styles/themes'
+export { getShimmerStyles } from '@modules/styles/themes/layout/effects'

@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { getShimmerStyles } from '@modules/styles/themes/layout/effects'
+import { getShimmerStyles } from '@StylesModule'
 
 const normalizeDimension = (dimension) => {
   if (typeof dimension === 'number') return `${dimension}px`

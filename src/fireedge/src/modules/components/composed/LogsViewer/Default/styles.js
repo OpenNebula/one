@@ -15,7 +15,7 @@
  * ------------------------------------------------------------------------- */
 /* eslint-disable jsdoc/require-jsdoc */
 import { css } from '@emotion/css'
-import { getShimmerStyles } from '@modules/styles/themes/layout/effects'
+import { getShimmerStyles } from '@StylesModule'
 
 export const getStyles = ({
   palette = {},

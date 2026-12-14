@@ -1,4 +1,4 @@
-- title: OneLLM
+- title: Inference
   icon: Cpu
   routes:
     - title: Create Model

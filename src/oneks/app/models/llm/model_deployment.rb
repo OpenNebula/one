@@ -131,6 +131,19 @@ module OneKS
             end
         end
 
+        # Returns deployment IDs for a model
+        def self.ids_by_model(client, model_id)
+            pool = ModelDeploymentDocumentPool.new(:client => client)
+            rc   = pool.info
+            return rc if OpenNebula.is_error?(rc)
+
+            pool.filter_map do |deployment|
+                return deployment if OpenNebula.is_error?(deployment)
+
+                deployment.id if deployment.model_id == model_id
+            end
+        end
+
         def self.preview(client, attributes)
             prepared = prepare_manifest(client, attributes)
             return prepared if OpenNebula.is_error?(prepared)

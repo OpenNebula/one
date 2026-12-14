@@ -51,13 +51,21 @@ const MONITORING_DOC_PATH =
 /**
  * @param {object} props - Dialog properties
  * @param {string} props.releaseName - Application release name
+ * @param {string[]} props.releaseNames - Application and dependency release names
  * @param {Function} props.onClose - Close the dialog
  * @returns {object} Application log instructions dialog
  */
-const ApplicationLogInstructions = ({ releaseName, onClose }) => {
+const ApplicationLogInstructions = ({ releaseName, releaseNames, onClose }) => {
   const { translate } = useTranslation()
   const { copy, isCopied } = useClipboard()
-  const code = `kubectl -n kube-system logs -f --all-containers=true --tail=-1 -l helmcharts.helm.cattle.io/chart=${releaseName}`
+  const code = [
+    'kubectl get helmcharts -n kube-system --watch',
+    '  -l oneks.opennebula.io/managed=true',
+    "  -o 'custom-columns=COMPONENT:.metadata.name,PARENT:.metadata.annotations.oneks\\.opennebula\\.io/parent,STATUS:.metadata.annotations.oneks\\.opennebula\\.io/state,ERROR:.metadata.annotations.oneks\\.opennebula\\.io/error'",
+    `  | grep --line-buffered -E '^(COMPONENT|${releaseNames.join(
+      '|'
+    )})[[:space:]]'`,
+  ].join(' \\\n')
 
   return (
     <AlertDialog
@@ -101,6 +109,7 @@ const ApplicationLogInstructions = ({ releaseName, onClose }) => {
 
 ApplicationLogInstructions.propTypes = {
   releaseName: PropTypes.string.isRequired,
+  releaseNames: PropTypes.arrayOf(PropTypes.string).isRequired,
   onClose: PropTypes.func.isRequired,
 }
 
@@ -164,7 +173,12 @@ const ApplicationStateCell = ({ row }) => {
                 showModal({
                   isCustomDialog: true,
                   form: ApplicationLogInstructions,
-                  customDialogProps: { releaseName: application.release_name },
+                  customDialogProps: {
+                    releaseName: application.release_name,
+                    releaseNames: components.map(
+                      ({ release_name: name }) => name
+                    ),
+                  },
                 })
               }}
             >
