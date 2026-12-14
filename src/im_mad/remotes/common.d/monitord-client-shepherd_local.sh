@@ -17,27 +17,33 @@
 #--------------------------------------------------------------------------- #
 
 HID=$2
-HNAME=$3
 
 STDIN=`cat -`
 
 CLIENT_PID_FILE=/tmp/one-monitord-$HID.pid
 
 (
-[ -f $CLIENT_PID_FILE ] || exit 0
+[ -f "$CLIENT_PID_FILE" ] || exit 0
+running_pid=$(<"$CLIENT_PID_FILE") || exit 0
+[[ $running_pid =~ ^[1-9][0-9]*$ ]] || exit 0
 
-running_pid=$(cat $CLIENT_PID_FILE)
-pids=$(ps axuwww | grep "/monitord-client.rb [^\s]* ${HID} ${HNAME}" | grep -v grep | \
-    awk '{ print $2 }' | grep -v "^${running_pid}$")
-
-if [ -n "$pids" ]; then
-    kill $pids
-fi
+# Between fork and exec a probe still has the client's command line.
+# Exclude both the active client and its children from duplicate cleanup.
+# Match the PID file's host ID even when a later test reuses it with a new name.
+# Expected columns: PID PPID ruby /path/monitord-client.rb dummy HID HNAME
+ps -ww -eo pid=,ppid=,args= | awk -v active="$running_pid" -v hid="$HID" '
+    $1 != active && $2 != active && NF == 7 &&
+    $4 ~ /\/monitord-client\.rb$/ && $5 == "dummy" && $6 == hid {
+        print $1
+    }
+' | while read -r pid; do
+    kill "$pid" || echo "Could not stop duplicate monitor client $pid" >&2
+done
 
 oned=`ps auxwww | grep oned | grep -v grep | wc -l`
 
 if [ ${oned} -eq 0 ]; then
-    kill ${running_pid}
+    kill "$running_pid"
 fi
 
 ) > /dev/null
