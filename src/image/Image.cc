@@ -1108,15 +1108,6 @@ void Image::set_state(ImageState _state)
             lcm->trigger_disk_lock_failure(vm_id);
         }
     }
-    else if (state == LOCKED)
-    {
-        lock_db(-1, -1, PoolObjectSQL::LockStates::ST_USE, true);
-    }
-
-    if (_state != LOCKED )
-    {
-        unlock_db(-1, -1);
-    }
 
     state = _state;
 }
@@ -1133,7 +1124,6 @@ void Image::set_state_unlock()
     switch (state)
     {
         case LOCKED:
-            unlock_db(-1, -1);
             set_state(READY);
             break;
 
