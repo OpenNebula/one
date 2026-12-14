@@ -298,7 +298,7 @@ begin
             :path => 'vm/status'
         },
 
-        :exec_vm_udp => {
+        :exec_vm_tcp => {
             :period => probe_period(config, 'EXEC_VM'),
             :elem_name => 'EXEC_VM',
             :path => 'vm/execution'
