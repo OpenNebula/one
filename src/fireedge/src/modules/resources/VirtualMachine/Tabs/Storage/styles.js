@@ -28,6 +28,15 @@ export const getStyles = ({ theme }) => {
     gap: '8px',
     overflowY: 'auto',
   }
+  const cardContainer = {
+    '& .card-container': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(20rem, 1fr))',
+      gap: `${theme.scale[200]}px`,
+      alignItems: 'start',
+      flex: '0 0 auto',
+    },
+  }
   const tableContainer = {
     '& .table-container': {
       display: 'flex',
@@ -45,6 +54,7 @@ export const getStyles = ({ theme }) => {
 
   return {
     ...baseStyles,
+    ...cardContainer,
     ...tableContainer,
     ...graphContainer,
   }

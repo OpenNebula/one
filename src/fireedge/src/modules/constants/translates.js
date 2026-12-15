@@ -1238,6 +1238,7 @@ module.exports = {
   BackupJobRefresh:
     'There are machines in outdated, you can refresh to see if the backups are already done',
   Datastore: 'Datastore',
+  SystemDatastore: 'System Datastore',
   DatastoreDriver: 'Datastore driver',
   Datastores: 'Datastores',
   TotalSize: 'Total size',
