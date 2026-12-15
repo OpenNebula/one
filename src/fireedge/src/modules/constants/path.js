@@ -150,6 +150,12 @@ export const PATH = {
     },
   },
   SYSTEM: {
+    HOOKS: {
+      LIST: `/${RESOURCE_NAMES.HOOK}`,
+      DETAIL: `/${RESOURCE_NAMES.HOOK}/:id`,
+      CREATE: `/${RESOURCE_NAMES.HOOK}/create`,
+      UPDATE: `/${RESOURCE_NAMES.HOOK}/update`,
+    },
     USERS: {
       LIST: `/${RESOURCE_NAMES.USER}`,
       DETAIL: `/${RESOURCE_NAMES.USER}/:id`,

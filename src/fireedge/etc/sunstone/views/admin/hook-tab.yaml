@@ -1,0 +1,24 @@
+---
+# Information and actions available in the Hooks tab.
+
+resource_name: "HOOK"
+
+actions:
+  create_dialog: true
+  update_dialog: true
+  delete: true
+  lock: true
+  unlock: true
+
+filters:
+  type: true
+  resource: true
+  locked: true
+
+info-tabs:
+  info:
+    enabled: true
+  template:
+    enabled: true
+  executions:
+    enabled: true

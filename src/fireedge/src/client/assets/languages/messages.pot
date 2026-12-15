@@ -3582,6 +3582,701 @@ msgstr ""
 msgid "ACLs"
 msgstr ""
 
+#. T.Hook
+#: ./src/modules/constants/translates.js
+msgid "Hook"
+msgstr ""
+
+#. T.CreateHook
+#: ./src/modules/constants/translates.js
+msgid "Create hook"
+msgstr ""
+
+#. T.HookSearchPlaceholder
+#: ./src/modules/constants/translates.js
+msgid "Search hooks..."
+msgstr ""
+
+#. T.HookApplyFilters
+#: ./src/modules/constants/translates.js
+msgid "Apply filters"
+msgstr ""
+
+#. T.HookAllTypes
+#: ./src/modules/constants/translates.js
+msgid "All types"
+msgstr ""
+
+#. T.HookAllResources
+#: ./src/modules/constants/translates.js
+msgid "All resources"
+msgstr ""
+
+#. T.UpdateHook
+#: ./src/modules/constants/translates.js
+msgid "Update hook"
+msgstr ""
+
+#. T.Hooks
+#: ./src/modules/constants/translates.js
+msgid "Hooks"
+msgstr ""
+
+#. T.HookListName
+#: ./src/modules/constants/translates.js
+msgid "hooks"
+msgstr ""
+
+#. T.HookTrigger
+#: ./src/modules/constants/translates.js
+msgid "Trigger"
+msgstr ""
+
+#. T.HookTypeState
+#: ./src/modules/constants/translates.js
+msgid "State change"
+msgstr ""
+
+#. T.HookTypeApi
+#: ./src/modules/constants/translates.js
+msgid "API call"
+msgstr ""
+
+#. T.HookApiTag
+#: ./src/modules/constants/translates.js
+msgid "API"
+msgstr ""
+
+#. T.HookAfterApiCall
+#: ./src/modules/constants/translates.js
+msgid "After %s"
+msgstr ""
+
+#. T.HookVmEntersState
+#: ./src/modules/constants/translates.js
+msgid "Any virtual machine enters %s"
+msgstr ""
+
+#. T.HookHostEntersState
+#: ./src/modules/constants/translates.js
+msgid "Any host enters %s"
+msgstr ""
+
+#. T.HookImageEntersState
+#: ./src/modules/constants/translates.js
+msgid "Any image enters %s"
+msgstr ""
+
+#. T.HookNetworkEntersState
+#: ./src/modules/constants/translates.js
+msgid "Any virtual network enters %s"
+msgstr ""
+
+#. T.HookExecutionSettings
+#: ./src/modules/constants/translates.js
+msgid "Execution settings"
+msgstr ""
+
+#. T.HookApiMethod
+#: ./src/modules/constants/translates.js
+msgid "API method"
+msgstr ""
+
+#. T.HookEveryMatchingCall
+#: ./src/modules/constants/translates.js
+msgid "Every matching API call"
+msgstr ""
+
+#. T.HookExecutionServer
+#: ./src/modules/constants/translates.js
+msgid "Hook execution server"
+msgstr ""
+
+#. T.HookRemoteHost
+#: ./src/modules/constants/translates.js
+msgid "Host associated with the event"
+msgstr ""
+
+#. T.HookDelivery
+#: ./src/modules/constants/translates.js
+msgid "Delivery"
+msgstr ""
+
+#. T.HookStandardInput
+#: ./src/modules/constants/translates.js
+msgid "Standard input"
+msgstr ""
+
+#. T.HookCommandLine
+#: ./src/modules/constants/translates.js
+msgid "Command line"
+msgstr ""
+
+#. T.HookNoTimeout
+#: ./src/modules/constants/translates.js
+msgid "No timeout"
+msgstr ""
+
+#. T.HookTimeoutSeconds
+#: ./src/modules/constants/translates.js
+msgid "%s seconds"
+msgstr ""
+
+#. T.HookLcmState
+#: ./src/modules/constants/translates.js
+msgid "LCM state"
+msgstr ""
+
+#. T.HookDeleteNamed
+#: ./src/modules/constants/translates.js
+msgid "Delete “%s”?"
+msgstr ""
+
+#. T.HookDeleteCommand
+#: ./src/modules/constants/translates.js
+msgid "Future matching events will no longer run %s. This action cannot be undone; an already running command may continue."
+msgstr ""
+
+#. T.HookScopeDescription
+#: ./src/modules/constants/translates.js
+msgid "Applies to: %s."
+msgstr ""
+
+#. T.HookLoadForEditError
+#: ./src/modules/constants/translates.js
+msgid "Unable to load the hook. Reload to retry; a deleted hook will not be recreated."
+msgstr ""
+
+#. T.HookUnknownType
+#: ./src/modules/constants/translates.js
+msgid "Unrecognized hook type"
+msgstr ""
+
+#. T.HookUnknownTypeEditHint
+#: ./src/modules/constants/translates.js
+msgid "This hook can be inspected as a template, but structured editing is unavailable."
+msgstr ""
+
+#. T.HookLockRestriction
+#: ./src/modules/constants/translates.js
+msgid "The current lock level restricts changes to this hook."
+msgstr ""
+
+#. T.HookLockedWhileEditing
+#: ./src/modules/constants/translates.js
+msgid "This hook is locked. Refresh its details before editing."
+msgstr ""
+
+#. T.HookChangedWhileEditing
+#: ./src/modules/constants/translates.js
+msgid "This hook changed while you were editing. Your draft is preserved. Review the current hook before saving."
+msgstr ""
+
+#. T.HookRemovedWhileEditing
+#: ./src/modules/constants/translates.js
+msgid "This hook was removed. Your changes cannot be saved because the original hook no longer exists."
+msgstr ""
+
+#. T.HookDraftPreserved
+#: ./src/modules/constants/translates.js
+msgid "The request failed. Your draft has been preserved."
+msgstr ""
+
+#. T.HookConfigurationSavedButRenamingFailed
+#: ./src/modules/constants/translates.js
+msgid "Configuration saved, but renaming failed."
+msgstr ""
+
+#. T.HookRequestFailed
+#: ./src/modules/constants/translates.js
+msgid "Request failed."
+msgstr ""
+
+#. T.HookSaveResultUncertain
+#: ./src/modules/constants/translates.js
+msgid "The result is uncertain. Check the list before attempting another write."
+msgstr ""
+
+#. T.HookReturnToHooks
+#: ./src/modules/constants/translates.js
+msgid "Return to Hooks"
+msgstr ""
+
+#. T.HookActionNotPermitted
+#: ./src/modules/constants/translates.js
+msgid "Your current view does not permit this action."
+msgstr ""
+
+#. T.HookRetryDelete
+#: ./src/modules/constants/translates.js
+msgid "Retry delete"
+msgstr ""
+
+#. T.HookDeleteHook
+#: ./src/modules/constants/translates.js
+msgid "Delete hook"
+msgstr ""
+
+#. T.HookDeleteError
+#: ./src/modules/constants/translates.js
+msgid "The hook could not be deleted"
+msgstr ""
+
+#. T.HookDeleteErrorDescription
+#: ./src/modules/constants/translates.js
+msgid "The server could not complete the request. The hook remains visible until deletion is confirmed."
+msgstr ""
+
+#. T.HookEveryCall
+#: ./src/modules/constants/translates.js
+msgid "Every call"
+msgstr ""
+
+#. T.HookEveryMatchingResource
+#: ./src/modules/constants/translates.js
+msgid "Every matching resource"
+msgstr ""
+
+#. T.HookUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Unavailable"
+msgstr ""
+
+#. T.HookLastExecution
+#: ./src/modules/constants/translates.js
+msgid "Last execution"
+msgstr ""
+
+#. T.HookLoadDetailsError
+#: ./src/modules/constants/translates.js
+msgid "Unable to load this hook. It may have been deleted or access may have changed. Use Refresh to retry."
+msgstr ""
+
+#. T.HookDeleteSelectedHooks
+#: ./src/modules/constants/translates.js
+msgid "Delete selected hooks"
+msgstr ""
+
+#. T.HooksSelected
+#: ./src/modules/constants/translates.js
+msgid "%s hooks selected"
+msgstr ""
+
+#. T.HookBulkDeleteDescription
+#: ./src/modules/constants/translates.js
+msgid "Future matching events will no longer start these hooks. Already running commands may continue."
+msgstr ""
+
+#. T.HookBulkDeletePartialFailure
+#: ./src/modules/constants/translates.js
+msgid "Some hooks could not be deleted. Failed hooks remain selected."
+msgstr ""
+
+#. T.HookRefreshError
+#: ./src/modules/constants/translates.js
+msgid "The list could not be refreshed"
+msgstr ""
+
+#. T.HookCachedListDescription
+#: ./src/modules/constants/translates.js
+msgid "Showing the last loaded data. Try refreshing again."
+msgstr ""
+
+#. T.HookCommandOrScriptPath
+#: ./src/modules/constants/translates.js
+msgid "Command or script path"
+msgstr ""
+
+#. T.HookCommandHint
+#: ./src/modules/constants/translates.js
+msgid "Use a command or script already present where the hook runs."
+msgstr ""
+
+#. T.HookCommandTooltip
+#: ./src/modules/constants/translates.js
+msgid "Use an absolute path or a path relative to the hook directory configured for the execution location. The command or script must already exist and be executable there."
+msgstr ""
+
+#. T.HookArgumentsTooltip
+#: ./src/modules/constants/translates.js
+msgid "Separate arguments with spaces. Use $API as an argument for API call details or $TEMPLATE for the resource template on a state change. Both variables provide Base64-encoded XML."
+msgstr ""
+
+#. T.HookApiArgumentHint
+#: ./src/modules/constants/translates.js
+msgid "$API passes the API event payload."
+msgstr ""
+
+#. T.HookStateArgumentHint
+#: ./src/modules/constants/translates.js
+msgid "$TEMPLATE passes the resource template."
+msgstr ""
+
+#. T.HookExecutionLocation
+#: ./src/modules/constants/translates.js
+msgid "Execution location"
+msgstr ""
+
+#. T.HookExecutionLocationTooltip
+#: ./src/modules/constants/translates.js
+msgid "Run the command on the Hook Execution Manager server or on the host associated with the event."
+msgstr ""
+
+#. T.HookHostRunningTheVirtualMachine
+#: ./src/modules/constants/translates.js
+msgid "Host running the virtual machine"
+msgstr ""
+
+#. T.HookArgumentDelivery
+#: ./src/modules/constants/translates.js
+msgid "Argument delivery"
+msgstr ""
+
+#. T.HookArgumentDeliveryTooltip
+#: ./src/modules/constants/translates.js
+msgid "Command line passes the values as arguments to the script. Standard input lets the script read them from stdin."
+msgstr ""
+
+#. T.HookTimeoutHint
+#: ./src/modules/constants/translates.js
+msgid "Enter a positive whole number of seconds. Leave empty for no timeout."
+msgstr ""
+
+#. T.HookAdvancedSettings
+#: ./src/modules/constants/translates.js
+msgid "Advanced settings"
+msgstr ""
+
+#. T.HookRequired
+#: ./src/modules/constants/translates.js
+msgid "Required"
+msgstr ""
+
+#. T.HookInvalidTimeout
+#: ./src/modules/constants/translates.js
+msgid "Use a positive integer in seconds, or leave empty"
+msgstr ""
+
+#. T.HookEvent
+#: ./src/modules/constants/translates.js
+msgid "Event"
+msgstr ""
+
+#. T.HookChangesApplyToFutureMatchingEvents
+#: ./src/modules/constants/translates.js
+msgid "Changes apply to future matching events"
+msgstr ""
+
+#. T.HookAutomaticExecutionWarning
+#: ./src/modules/constants/translates.js
+msgid "This hook can run automatically after creation"
+msgstr ""
+
+#. T.HookChangedFields
+#: ./src/modules/constants/translates.js
+msgid "Changed fields"
+msgstr ""
+
+#. T.HookEditTrigger
+#: ./src/modules/constants/translates.js
+msgid "Edit trigger"
+msgstr ""
+
+#. T.HookEditExecution
+#: ./src/modules/constants/translates.js
+msgid "Edit execution"
+msgstr ""
+
+#. T.HookViewTemplate
+#: ./src/modules/constants/translates.js
+msgid "View template"
+msgstr ""
+
+#. T.HookTemplatePreview
+#: ./src/modules/constants/translates.js
+msgid "Hook template"
+msgstr ""
+
+#. T.HookTemplatePreviewDescription
+#: ./src/modules/constants/translates.js
+msgid "Read-only preview of the configuration to be submitted."
+msgstr ""
+
+#. T.HookCopyTemplate
+#: ./src/modules/constants/translates.js
+msgid "Copy template"
+msgstr ""
+
+#. T.HookTemplateCopied
+#: ./src/modules/constants/translates.js
+msgid "Template copied"
+msgstr ""
+
+#. T.HookTemplateCopiedDescription
+#: ./src/modules/constants/translates.js
+msgid "The exact configuration is on your clipboard."
+msgstr ""
+
+#. T.HookCopyTemplateError
+#: ./src/modules/constants/translates.js
+msgid "Could not copy the template."
+msgstr ""
+
+#. T.HookRenameDescription
+#: ./src/modules/constants/translates.js
+msgid "Name changes use a separate request. Configuration and rename can succeed independently."
+msgstr ""
+
+#. T.HookTriggeringHost
+#: ./src/modules/constants/translates.js
+msgid "Triggering host"
+msgstr ""
+
+#. T.HookEveryMatchingVirtualMachine
+#: ./src/modules/constants/translates.js
+msgid "Every matching virtual machine"
+msgstr ""
+
+#. T.HookEveryMatchingHost
+#: ./src/modules/constants/translates.js
+msgid "Every matching host"
+msgstr ""
+
+#. T.HookEveryMatchingImage
+#: ./src/modules/constants/translates.js
+msgid "Every matching image"
+msgstr ""
+
+#. T.HookEveryMatchingVirtualNetwork
+#: ./src/modules/constants/translates.js
+msgid "Every matching virtual network"
+msgstr ""
+
+#. T.HookScriptRequired
+#: ./src/modules/constants/translates.js
+msgid "The script must already exist"
+msgstr ""
+
+#. T.HookScriptRequiredDescription
+#: ./src/modules/constants/translates.js
+msgid "Creating a hook does not install its script. Use a command already present where the hook runs."
+msgstr ""
+
+#. T.HookType
+#: ./src/modules/constants/translates.js
+msgid "Hook type"
+msgstr ""
+
+#. T.HookTypeTooltip
+#: ./src/modules/constants/translates.js
+msgid "API call runs the hook after the selected API method is called. State change runs it when a resource enters the selected state."
+msgstr ""
+
+#. T.HookVmEventTooltip
+#: ./src/modules/constants/translates.js
+msgid "Choose a predefined virtual machine event such as Running, or choose Custom to specify the state and LCM state."
+msgstr ""
+
+#. T.HookStateTooltip
+#: ./src/modules/constants/translates.js
+msgid "The hook runs when the resource enters this state. For a virtual machine, the LCM state must also match."
+msgstr ""
+
+#. T.HookLcmStateTooltip
+#: ./src/modules/constants/translates.js
+msgid "The Life Cycle Manager state describes the current phase of the virtual machine, such as Prolog or Running."
+msgstr ""
+
+#. T.HookSelectAType
+#: ./src/modules/constants/translates.js
+msgid "Select a type"
+msgstr ""
+
+#. T.HookResourceType
+#: ./src/modules/constants/translates.js
+msgid "Resource type"
+msgstr ""
+
+#. T.HookSelectAResource
+#: ./src/modules/constants/translates.js
+msgid "Select a resource"
+msgstr ""
+
+#. T.HookSelectAState
+#: ./src/modules/constants/translates.js
+msgid "Select a state"
+msgstr ""
+
+#. T.HookSelectAnEvent
+#: ./src/modules/constants/translates.js
+msgid "Select an event"
+msgstr ""
+
+#. T.HookSelectAnLCMState
+#: ./src/modules/constants/translates.js
+msgid "Select an LCM state"
+msgstr ""
+
+#. T.HookEnterAName
+#: ./src/modules/constants/translates.js
+msgid "Enter a name."
+msgstr ""
+
+#. T.HookInvalidName
+#: ./src/modules/constants/translates.js
+msgid "Use a name of at most 128 UTF-8 bytes without reserved characters."
+msgstr ""
+
+#. T.HookInvalidApiMethod
+#: ./src/modules/constants/translates.js
+msgid "Enter a supported API method, for example one.user.allocate."
+msgstr ""
+
+#. T.HookSelectAValidState
+#: ./src/modules/constants/translates.js
+msgid "Select a valid state."
+msgstr ""
+
+#. T.HookImageUsedPersistent
+#: ./src/modules/constants/translates.js
+msgid "Used (persistent)"
+msgstr ""
+
+#. T.HookImageLockedUsed
+#: ./src/modules/constants/translates.js
+msgid "Locked (used)"
+msgstr ""
+
+#. T.HookImageLockedUsedPersistent
+#: ./src/modules/constants/translates.js
+msgid "Locked (used, persistent)"
+msgstr ""
+
+#. T.HookNetworkLockedCreating
+#: ./src/modules/constants/translates.js
+msgid "Locked (creating)"
+msgstr ""
+
+#. T.HookNetworkLockedDeleting
+#: ./src/modules/constants/translates.js
+msgid "Locked (deleting)"
+msgstr ""
+
+#. T.HookUnknownTypeTemplateHint
+#: ./src/modules/constants/translates.js
+msgid "The configuration can be inspected as a template. Structured editing is unavailable."
+msgstr ""
+
+#. T.HookConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Hook configuration"
+msgstr ""
+
+#. T.HookReadOnlyTemplateDescription
+#: ./src/modules/constants/translates.js
+msgid "Read-only configuration. Script contents are managed on the execution server."
+msgstr ""
+
+#. T.HookResult
+#: ./src/modules/constants/translates.js
+msgid "Result"
+msgstr ""
+
+#. T.HookExitCode
+#: ./src/modules/constants/translates.js
+msgid "Exit code"
+msgstr ""
+
+#. T.HookNoExecutions
+#: ./src/modules/constants/translates.js
+msgid "No executions"
+msgstr ""
+
+#. T.HookExecutionHistory
+#: ./src/modules/constants/translates.js
+msgid "Execution history"
+msgstr ""
+
+#. T.HookExecutionSelectionHint
+#: ./src/modules/constants/translates.js
+msgid "Select an execution to view its details, standard output and standard error"
+msgstr ""
+
+#. T.HookHistoryLoadError
+#: ./src/modules/constants/translates.js
+msgid "Execution history could not be loaded. Refresh to retry."
+msgstr ""
+
+#. T.HookHistoryRetentionDescription
+#: ./src/modules/constants/translates.js
+msgid "Showing retained execution records. History is limited by configured log retention."
+msgstr ""
+
+#. T.HookExecutionDetails
+#: ./src/modules/constants/translates.js
+msgid "Details"
+msgstr ""
+
+#. T.HookExecutionOutput
+#: ./src/modules/constants/translates.js
+msgid "Output"
+msgstr ""
+
+#. T.HookCopyOutput
+#: ./src/modules/constants/translates.js
+msgid "Copy output"
+msgstr ""
+
+#. T.HookDecodedArguments
+#: ./src/modules/constants/translates.js
+msgid "Arguments (decoded)"
+msgstr ""
+
+#. T.HookNoArguments
+#: ./src/modules/constants/translates.js
+msgid "No arguments"
+msgstr ""
+
+#. T.HookNoStdout
+#: ./src/modules/constants/translates.js
+msgid "No standard output"
+msgstr ""
+
+#. T.HookNoStderr
+#: ./src/modules/constants/translates.js
+msgid "No error output"
+msgstr ""
+
+#. T.HookStandardOutput
+#: ./src/modules/constants/translates.js
+msgid "Standard output"
+msgstr ""
+
+#. T.HookStandardError
+#: ./src/modules/constants/translates.js
+msgid "Standard error"
+msgstr ""
+
+#. T.HookExecutions
+#: ./src/modules/constants/translates.js
+msgid "Executions"
+msgstr ""
+
+#. T.HookNoRecords
+#: ./src/modules/constants/translates.js
+msgid "No records"
+msgstr ""
+
+#. T.HookSucceeded
+#: ./src/modules/constants/translates.js
+msgid "Succeeded"
+msgstr ""
+
+#. T.HookUnableToDecodeStoredOutput
+#: ./src/modules/constants/translates.js
+msgid "[Unable to decode stored output]"
+msgstr ""
+
 #. T.DatastoreSize
 #: ./src/modules/constants/translates.js
 msgid "Datastore Size"
@@ -12255,6 +12950,16 @@ msgstr ""
 #. T.SuccessGroupUpdated
 #: ./src/modules/constants/translates.js
 msgid "Group updated - #%s"
+msgstr ""
+
+#. T.SuccessHookCreated
+#: ./src/modules/constants/translates.js
+msgid "Hook created - #%s"
+msgstr ""
+
+#. T.SuccessHookUpdated
+#: ./src/modules/constants/translates.js
+msgid "Hook updated - #%s"
 msgstr ""
 
 #. T.SuccessHostCreated

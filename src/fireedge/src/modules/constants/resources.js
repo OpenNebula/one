@@ -32,6 +32,8 @@ export const RESOURCE_NAMES = {
   DATASTORE: 'datastore',
   DRIVER: 'driver',
   GROUP: 'group',
+  HOOK: 'hook',
+  HOOK_EXECUTION: 'hook-execution',
   HOST: 'host',
   IMAGE: 'image',
   FILE: 'file',

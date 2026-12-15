@@ -48,3 +48,18 @@
       sidebar: true
       icon: KeyAlt
       Component: ACLs
+    - title: Create hook
+      path: /hook/create
+      Component: CreateHook
+    - title: Update hook
+      path: /hook/update
+      Component: CreateHook
+    - title: Hooks
+      path: /hook
+      sidebar: true
+      icon: Tools
+      Component: Hooks
+    - title: Hook
+      path: /hook/:id
+      listPath: /hook
+      Component: HookDetail

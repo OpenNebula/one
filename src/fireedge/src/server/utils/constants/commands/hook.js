@@ -21,6 +21,7 @@ const {
 
 const HOOK_ALLOCATE = 'hook.allocate'
 const HOOK_DELETE = 'hook.delete'
+const HOOK_UPDATE = 'hook.update'
 const HOOK_INFO = 'hook.info'
 const HOOK_RENAME = 'hook.rename'
 const HOOK_LOCK = 'hook.lock'
@@ -32,6 +33,7 @@ const HOOK_LOG_INFO = 'hooklog.info'
 const Actions = {
   HOOK_ALLOCATE,
   HOOK_DELETE,
+  HOOK_UPDATE,
   HOOK_INFO,
   HOOK_RENAME,
   HOOK_LOCK,
@@ -64,7 +66,7 @@ module.exports = {
         },
       },
     },
-    [HOOK_DELETE]: {
+    [HOOK_UPDATE]: {
       // inspected
       httpMethod: PUT,
       params: {
@@ -167,23 +169,22 @@ module.exports = {
       },
     },
     [HOOK_LOG_INFO]: {
-      // inspected
       httpMethod: GET,
       params: {
         minimun: {
-          from: postBody, // epoch time
-          default: '',
+          from: query,
+          default: -1,
         },
         maximun: {
-          from: postBody, // epoch time
-          default: '',
+          from: query,
+          default: -1,
         },
         id: {
-          from: postBody,
-          default: '', // check
+          from: query,
+          default: -1,
         },
         execution: {
-          from: postBody,
+          from: query,
           default: 0,
         },
       },

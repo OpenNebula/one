@@ -14,13 +14,85 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
+const compactStatusStyles = {
+  default: {
+    color: 'text.headings',
+    borderColor: 'border.primary',
+    surface: 'surface.mute',
+  },
+  error: {
+    color: 'text.error',
+    borderColor: 'border.error',
+    surface: 'surface.error',
+  },
+}
+
+const getCompactStyles = ({ theme, status, isDisabled, hasCode }) => {
+  const { color, borderColor, surface } =
+    compactStatusStyles[status] ?? compactStatusStyles.default
+
+  return {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    alignSelf: 'stretch',
+
+    '& .code-container': {
+      display: 'flex',
+      alignItems: 'flex-start',
+      gap: `${theme.scale[100]}px`,
+      padding: `${theme.scale[150]}px ${theme.scale[150]}px ${theme.scale[150]}px ${theme.scale[500]}px`,
+      border: theme.borderWidth.sm,
+      borderColor,
+      borderRadius: `${theme.borderRadius['2xl']}px`,
+      bgcolor: isDisabled ? 'surface.disabled' : surface,
+
+      '> code': {
+        flex: 1,
+        minWidth: 0,
+        paddingBlock: `${theme.scale[150]}px`,
+        color: hasCode ? color : 'text.body',
+        fontFamily: 'monospace',
+        fontSize: {
+          xs: theme.fontSize.body.caption.mobile,
+          sm: theme.fontSize.body.caption.tablet,
+          md: theme.fontSize.body.caption.desktop,
+        },
+        lineHeight: {
+          xs: theme.lineHeight.body.sm.mobile,
+          sm: theme.lineHeight.body.sm.tablet,
+          md: theme.lineHeight.body.sm.desktop,
+        },
+        whiteSpace: 'break-spaces',
+        overflowWrap: 'anywhere',
+      },
+
+      '& .code-snippet-copy-button': {
+        display: 'flex',
+        flexShrink: 0,
+      },
+    },
+  }
+}
+
 /**
  * @param {object} root0 - Params
  * @param {object} root0.theme - Current theme in use
  * @param {boolean} root0.isDisabled - Is disabled
+ * @param {boolean} root0.isCompact - Whether to use the compact layout
+ * @param {string} root0.status - Visual status of the compact snippet
+ * @param {boolean} root0.hasCode - Whether code is present
  * @returns {object} - CodeSnippet SX style
  */
-export const getStyles = ({ theme, isDisabled }) => {
+export const getStyles = ({
+  theme,
+  isDisabled,
+  isCompact,
+  status,
+  hasCode,
+}) => {
+  if (isCompact) return getCompactStyles({ theme, status, isDisabled, hasCode })
+
   const baseStyle = {
     overflow: 'auto',
     position: 'relative',

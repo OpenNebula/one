@@ -114,6 +114,18 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     'selectedGroups',
     'getGroup'
   ),
+  [RESOURCE_NAMES.HOOK]: drawer(
+    () => import('@modules/containers/Hooks/Details'),
+    'selectedHooks',
+    'getHook'
+  ),
+  [RESOURCE_NAMES.HOOK_EXECUTION]: drawer(
+    () => import('@modules/containers/Hooks/ExecutionDetails'),
+    'selectedExecutions',
+    undefined,
+    undefined,
+    { hydrate: false }
+  ),
   [RESOURCE_NAMES.HOST]: drawer(
     () => import('@modules/containers/Hosts/Details'),
     'selectedHosts',

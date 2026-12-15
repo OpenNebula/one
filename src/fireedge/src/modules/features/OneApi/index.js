@@ -56,6 +56,7 @@ import VmTemplateAPI from '@modules/features/OneApi/vmTemplate'
 import VrAPI from '@modules/features/OneApi/vrouter'
 import VrTemplateAPI from '@modules/features/OneApi/vrouterTemplate'
 import ZoneAPI from '@modules/features/OneApi/zone'
+import HookAPI from '@modules/features/OneApi/hook'
 
 export {
   getGroupProfileLabels,
@@ -103,4 +104,5 @@ export {
   VrAPI,
   VrTemplateAPI,
   ZoneAPI,
+  HookAPI,
 }
