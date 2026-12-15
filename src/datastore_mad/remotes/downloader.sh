@@ -454,10 +454,11 @@ onebex://*)
     file_type="application/octet-stream"
     INTERACTIVE=true
 
-    defs=`$VAR_LOCATION/remotes/datastore/onebex_downloader.rb "$FROM" "$TO" | grep -e '^command=' -e '^clean_command='`
+    defs=`$VAR_LOCATION/remotes/datastore/onebex_downloader.rb "$FROM" "$TO" | grep -e '^command=' -e '^clean_command=' -e '^cleanup_command='`
     ret=$?
     [ $ret -ne 0 ] && exit $ret
     eval "$defs"
+    trap 'eval "$cleanup_command"' EXIT
     ;;
 *)
     if [ ! -r "$FROM" ]; then

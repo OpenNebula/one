@@ -73,6 +73,7 @@ CERT_PATH = CONFIG['app']['cert_path']
 PUBLIC_IP = CONFIG['app']['public_ip']
 ONEBEX_PORT = CONFIG['app']['onebex_port']
 ONEBEX_PORT_SSL = CONFIG['app']['onebex_port_ssl']
+MAX_WRITERS = CONFIG['app'].fetch('max_writers', 4)
 TMP_IMAGES_PATH = CONFIG['app']['tmp_images_path']
 DEBUG = CONFIG['app']['debug'] == 'true'
 BACKUP_FREEZE = CONFIG['app']['backup_freeze'] || 'NONE'
@@ -1038,7 +1039,7 @@ options '/images/:transfer_id' do
                 'zero'
             ],
           :max_readers => 1,
-          :max_writers => 1
+          :max_writers => MAX_WRITERS.to_i
         }.to_json
 
         halt 200, response

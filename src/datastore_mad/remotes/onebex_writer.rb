@@ -37,135 +37,160 @@ $LOAD_PATH << File.dirname(__FILE__)
 
 require 'socket'
 
-bind_addr = ARGV[0]
-port      = ARGV[1].to_i
-to        = ARGV[2]
+# Serves interactive restore frames with a fixed pool of connection workers.
+class OneBEXWriter
 
-def read_exact(io, size)
-    data = +''
+    CHUNK_SIZE = 1024 * 1024
 
-    while data.bytesize < size
-        chunk = io.read(size - data.bytesize)
+    def initialize(bind_addr, port, destination)
+        @destination = destination
 
-        raise EOFError, 'Unexpected EOF' if chunk.nil? || chunk.empty?
+        @clients     = []
+        @mutex       = Mutex.new
+        @error       = nil
+        @max_threads = Integer(ENV.fetch('ONE_BEX_WRITER_MAX_THREADS', '4'), 10)
 
-        data << chunk
+        File.open(@destination, 'wb') {}
+        @server = TCPServer.new(bind_addr, port)
     end
 
-    data
-end
+    def run
+        pipe_r, pipe_w = IO.pipe
 
-server = nil
-socket = nil
-pipe_r = nil
-pipe_w = nil
-
-begin
-    if bind_addr.nil? || bind_addr.empty?
-        raise StandardError, 'Missing bind address'
-    end
-
-    if port <= 0
-        raise StandardError, 'Missing or invalid port'
-    end
-
-    if to.nil? || to.empty?
-        raise StandardError, 'Missing destination path'
-    end
-
-    File.open(to, 'wb') {}
-
-    server = TCPServer.new(bind_addr, port)
-
-    pipe_r, pipe_w = IO.pipe
-
-    Thread.new do
-        loop do
-            rs, _ws, _es = IO.select([pipe_r])
-            break if rs[0] == pipe_r
+        Thread.new do
+            pipe_r.read(1)
+            stop('Restore interrupted')
         end
 
-        server.close rescue nil
-        socket.close rescue nil
+        Signal.trap(:TERM) { pipe_w.write('W') rescue nil }
+
+        workers = Array.new(@max_threads) { Thread.new { accept_connections } }
+
+        workers.each(&:join)
+
+        raise @error if @error
+
+        @finish_client&.close
     end
 
-    Signal.trap(:TERM) do
-        pipe_w.write('W') rescue nil
-    end
+    private
 
-    loop do
-        begin
-            socket = server.accept
-            socket.binmode
+    def accept_connections
+        loop do
+            socket = @server.accept
 
-            #-------------------------------------------------------------------
-            # OneBEX frame types:
-            #
-            #   0x00 - DATA
-            #          Followed by:
-            #            start byte : uint64
-            #            data size  : uint64
-            #            total size : uint64
-            #            payload    : data size bytes
-            #
-            #   0x01 - FINISH
-            #          No additional data. Terminates the server.
-            #-------------------------------------------------------------------
-            frame_type = socket.read(1)
-            next if frame_type.nil?
+            @mutex.synchronize do
+                return socket.close if @error
 
-            frame_type = frame_type.unpack1('C')
-
-            case frame_type
-            when 0x01
-                break
-
-            when 0x00
-                header = read_exact(socket, 24)
-
-                start_byte, bytes_to_write, total_size =
-                    header.unpack('Q>Q>Q>')
-
-                payload = read_exact(socket, bytes_to_write)
-
-                File.open(to, 'r+b') do |file|
-                    if total_size > 0 && file.size.zero? # rubocop:disable Style/ZeroLengthPredicate
-                        file.truncate(total_size)
-                    end
-
-                    file.seek(start_byte)
-
-                    bytes_written = file.write(payload)
-
-                    if bytes_written != bytes_to_write
-                        raise StandardError,
-                              "Partial write: #{bytes_written}/" \
-                              "#{bytes_to_write} bytes written"
-                    end
-
-                    file.flush
-                    file.fsync
-                end
-
-            else
-                raise StandardError,
-                      "Invalid OneBEX frame type: #{frame_type}"
+                @clients << socket
             end
+
+            handle_connection(socket)
         rescue IOError, Errno::EBADF
-            break if server.closed?
+            break if @server.closed?
 
             raise
-        ensure
-            socket.close rescue nil
-            socket = nil
         end
     end
+
+    def handle_connection(client)
+        client.binmode
+
+        # One frame per connection: DATA (0x00) or FINISH (0x01).
+        frame_type = client.read(1)
+
+        case frame_type
+        when "\x00"
+            write_data(client)
+        when "\x01"
+            # Keep FINISH open until active data writers finalize.
+            @finish_client = client
+            @server.close
+        when nil
+            return
+        else
+            raise "Invalid OneBEX frame type: #{frame_type.unpack1('C')}"
+        end
+    rescue StandardError => e
+        return if e.is_a?(IOError) && client.closed?
+
+        stop(e)
+    ensure
+        @mutex.synchronize { @clients.delete(client) }
+        client.close rescue nil unless frame_type == "\x01"
+    end
+
+    def write_data(client)
+        start_byte, bytes_to_write, total_size = read_exact(client, 24).unpack('Q>Q>Q>')
+
+        # Each connection owns its file offset.
+        File.open(@destination, 'r+b') do |file|
+            if total_size > 0 && file.size.zero? # rubocop:disable Style/ZeroLengthPredicate
+                file.truncate(total_size)
+            end
+
+            file.seek(start_byte)
+            copy_exact(client, file, bytes_to_write)
+            file.flush
+            file.fsync
+        end
+    end
+
+    # Unblock workers waiting for data after SIGTERM or a restore error.
+    def stop(error)
+        @mutex.synchronize do
+            @error ||= error
+
+            @server.close rescue nil
+            @clients.each {|client| client.close rescue nil }
+        end
+    end
+
+    def read_exact(io, size)
+        data = +''
+
+        while data.bytesize < size
+            chunk = io.read(size - data.bytesize)
+
+            raise EOFError, 'Unexpected EOF' if chunk.nil? || chunk.empty?
+
+            data << chunk
+        end
+
+        data
+    end
+
+    # Copies size bytes from io to file in chunks
+    def copy_exact(io, file, size)
+        remaining = size
+        buffer    = +''
+
+        while remaining > 0
+            chunk = io.read([CHUNK_SIZE, remaining].min, buffer)
+
+            raise EOFError, 'Unexpected EOF' if chunk.nil? || chunk.empty?
+
+            bytes_written = file.write(chunk)
+
+            if bytes_written != chunk.bytesize
+                raise StandardError,
+                      "Partial write: #{bytes_written}/" \
+                      "#{chunk.bytesize} bytes written"
+            end
+
+            remaining -= chunk.bytesize
+        end
+    end
+
+end
+
+begin
+    bind  = ARGV[0]
+    port  = Integer(ARGV[1], 10)
+    dst   = ARGV[2]
+
+    OneBEXWriter.new(bind, port, dst).run
 rescue StandardError => e
     STDERR.puts e.full_message
     exit(-1)
-ensure
-    socket.close rescue nil
-    server.close rescue nil
-    pipe_r.close rescue nil
-    pipe_w.close rescue nil
 end

@@ -11,6 +11,7 @@ app:
   public_ip: "nil"
   onebex_port: 13014
   onebex_port_ssl: 13015
+  max_writers: 4
   finalize_marker_timeout: 300
   tmp_images_path: "/var/tmp/one_ovirt_wrapper"
   debug: "false"

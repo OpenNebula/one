@@ -83,28 +83,24 @@ begin
 
         raw_command = 'qemu-img convert -f raw -O qcow2 ' \
                       "#{tmp_to_s} #{tmp_qcow2_s} && " \
-                      "dd if=#{tmp_qcow2_s} bs=64K status=none && " \
-                      "rm -f #{tmp_to_s} #{tmp_qcow2_s}"
+                      "dd if=#{tmp_qcow2_s} bs=64K status=none"
 
-        qcow2_command = "dd if=#{tmp_to_s} bs=64K status=none && " \
-                        "rm -f #{tmp_to_s} #{tmp_qcow2_s}"
-
-        unsupported_command = "rm -f #{tmp_to_s} #{tmp_qcow2_s}; " \
-                              'echo "Unsupported OneBEX image format: $fmt" >&2; ' \
-                              'exit 1'
+        qcow2_command = "dd if=#{tmp_to_s} bs=64K status=none"
     else
         to_s = Shellwords.escape(to)
 
         raw_command = "rm -f #{to_s} && " \
                       'qemu-img convert -f raw -O qcow2 ' \
-                      "#{tmp_to_s} #{to_s} && " \
-                      "rm -f #{tmp_to_s}"
+                      "#{tmp_to_s} #{to_s}"
 
         qcow2_command = "mv #{tmp_to_s} #{to_s}"
-
-        unsupported_command = 'echo "Unsupported OneBEX image format: $fmt" >&2; ' \
-                              'exit 1'
     end
+
+    unsupported_command = 'echo "Unsupported OneBEX image format: $fmt" >&2; ' \
+                          'exit 1'
+
+    # Cleanup runs on downloader exit.
+    cleanup_command = ['rm', '-f', tmp_to, tmp_qcow2].compact.shelljoin
 
     clean_command = [
         'sh',
@@ -122,7 +118,10 @@ begin
 
     puts "command=#{Shellwords.escape(command)}"
     puts "clean_command=#{Shellwords.escape(clean_command)}"
+    puts "cleanup_command=#{Shellwords.escape(cleanup_command)}"
 rescue StandardError => e
+    File.unlink(tmp_to_file.path) if tmp_to_file
+    File.unlink(tmp_qcow2_file.path) if tmp_qcow2_file
     STDERR.puts e.message
     exit(-1)
 ensure
