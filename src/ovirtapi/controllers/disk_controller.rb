@@ -22,6 +22,7 @@ require 'socket'
 require_relative 'vm_controller'
 require_relative 'storage_controller'
 require_relative 'helper_functions'
+require_relative 'disk_size'
 
 # DiskController is responsible for managing disks in OpenNebula.
 class DiskController
@@ -97,6 +98,18 @@ class DiskController
         return hash
     end
 
+    # Size of a VM disk in bytes: the size of its file or device as the guest sees it (see
+    # DiskSize), its OpenNebula size in MiB if that can't be read
+    def self.disk_size_bytes(client, vm_id, disk, size_mib)
+        size = size_mib.to_i * 1024 * 1024
+        return size if disk.nil? || vm_id.to_i <= 0
+
+        vm = VmController.get_one_vms(client, :vm_id => vm_id.to_i)
+        DiskSize.bytes(client, Helper.resource_hash(client, vm), disk['DISK_ID']) || size
+    rescue VmController::LookupError
+        size
+    end
+
     # Struct Reference: http://ovirt.github.io/ovirt-engine-api-model/master/#types/disk
     def self.persistentdisk_to_ovirtdisk(client, onedisk, vm_disk: nil)
         disk_hash = Helper.resource_hash(client, onedisk)
@@ -154,10 +167,14 @@ class DiskController
 
         disk_id = generate_disk_uuid(0, 0, onedisk.id.to_i)
         size = disk_hash['IMAGE']['SIZE'].to_i
-        if vm_disk && vm_disk['PERSISTENT'] == 'YES' &&
-                vm_disk['IMAGE_ID'].to_i == onedisk.id.to_i && vm_disk['SIZE']
-            size = vm_disk['SIZE'].to_i
-        end
+        attached = vm_disk && vm_disk['PERSISTENT'] == 'YES' &&
+                   vm_disk['IMAGE_ID'].to_i == onedisk.id.to_i
+        size = vm_disk['SIZE'].to_i if attached && vm_disk['SIZE']
+
+        # A persistent image is attached to one VM at most
+        image_vms = disk_hash.dig('IMAGE', 'VMS')
+        image_vm_id = image_vms.is_a?(Hash) ? Array(image_vms['ID']).first : nil
+        size_bytes = disk_size_bytes(client, image_vm_id, attached ? vm_disk : nil, size)
 
         return {
             :name => onedisk.name,
@@ -183,8 +200,8 @@ class DiskController
                   }
               ]
           },
-          :provisioned_size => size * 1024 * 1024, # MB to bytes
-          :actual_size => size * 1024 * 1024, # MB to bytes
+          :provisioned_size => size_bytes,
+          :actual_size => size_bytes,
           :status => status
         }
     end
@@ -223,6 +240,8 @@ class DiskController
             end
         end
 
+        size_bytes = disk_size_bytes(client, vm_id, disk_hash, disk_hash['SIZE'])
+
         return {
             :name => disk_hash['IMAGE'],
           :id => uuid,
@@ -247,8 +266,8 @@ class DiskController
                   }
               ]
           },
-          :provisioned_size => disk_hash['SIZE'].to_i * 1024 * 1024, # MB to bytes
-          :actual_size => disk_hash['SIZE'].to_i * 1024 * 1024, # MB to bytes
+          :provisioned_size => size_bytes,
+          :actual_size => size_bytes,
           :status => status
         }
     end
@@ -318,6 +337,8 @@ class DiskController
             LOGGER.info("Disk #{uuid} is in a locked status (volatiledisk_to_ovirtdisk)." \
                 " State: #{disk_hash['IMAGE_STATE']}")
         end
+        size_bytes = disk_size_bytes(client, vm_id, disk_hash, disk_hash['SIZE'])
+
         return {
             :name => "volatile_#{vm_id}_#{disk_hash['DISK_ID']}",
           :id => uuid,
@@ -342,8 +363,8 @@ class DiskController
                   }
               ]
           },
-          :provisioned_size => disk_hash['SIZE'].to_i * 1024 * 1024, # MB to bytes
-          :actual_size => disk_hash['SIZE'].to_i * 1024 * 1024, # MB to bytes
+          :provisioned_size => size_bytes,
+          :actual_size => size_bytes,
           :status => status
         }
     end
@@ -502,7 +523,8 @@ class DiskController
 
     # Create a new empty disk
     def self.create_disk(client, name, storage_id, size, backup_ds)
-        size = size.to_i / (1024*1024)
+        # Disks report the size of their device in bytes, which needn't be whole MiB
+        size = (size.to_i + 1024 * 1024 - 1) / (1024 * 1024)
         base_name = name.sub(/\s*restore_\d+$/, '')
         name_rand = "#{base_name} restore_#{Time.now.to_i}"
 
