@@ -667,17 +667,23 @@ int ScheduledActionManager::vm_action_call(int vmid, int sa_id, string& error)
     {
         int diskid = 0;
         string name;
+        string fs_freeze;
 
-        if (!parse_args(args, diskid, name))
+        if (args.size() == 2)
+        {
+            args.push("NONE"); // For backward compatibility disable quiescing
+        }
+
+        if (!parse_args(args, diskid, name, fs_freeze))
         {
             error = "Missing or malformed ARGS for: disk-snapshot-create."
-                    " Format: disk-id, snapshot-name";
+                    " Format: disk-id, snapshot-name, fs_freeze";
             return -1;
         }
 
         int snap_id;
 
-        ec = api.disk_snapshot_create(vmid, diskid, name, snap_id, ra);
+        ec = api.disk_snapshot_create(vmid, diskid, name, fs_freeze, snap_id, ra);
     }
     else if (aname == "disk-snapshot-revert")
     {

@@ -35,10 +35,11 @@ arg_src = ARGV[0]
 arg_snapid = ARGV[1]
 arg_vmid = ARGV[2]
 _arg_sysds_id = ARGV[3]
+live = File.basename($PROGRAM_NAME, '.rb').end_with?('_live')
 
 src = TransferManager::Action::Location.new(arg_src)
 
 MAD::LVMVM
     .get_from_id(arg_vmid)
     .disk(src.disk_id)
-    .snap_create(arg_snapid)
+    .snap_create(arg_snapid, :live => live)

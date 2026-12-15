@@ -61,11 +61,13 @@ while IFS= read -r -d '' element; do
     XPATH_ELEMENTS[i++]="$element"
 done < <(onevm show -x $VM_ID| $XPATH \
                     /VM/DEPLOY_ID \
+                    /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/DISK_SNAPSHOT_FS_FREEZE \
                     /VM/HISTORY_RECORDS/HISTORY[last\(\)]/VM_MAD \
                     /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/SIZE \
                     /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/CLONE )
 
 DEPLOY_ID="${XPATH_ELEMENTS[j++]}"
+FS_FREEZE="${XPATH_ELEMENTS[j++]:-NONE}"
 VMM_MAD="${XPATH_ELEMENTS[j++]}"
 SIZE="${XPATH_ELEMENTS[j++]}"
 CLONE="${XPATH_ELEMENTS[j++]}"
@@ -79,11 +81,22 @@ LV_NAME="lv-one-$VM_ID-$DISK_ID"
 VG_NAME="vg-one-$DS_SYS_ID"
 SNAP_NAME="${LV_NAME}_s$SNAP_ID"
 
+FREEZE_CMD=""
+THAW_CMD=""
+
+if [[ $VMM_MAD != 'lxc' ]]; then
+    fsfreeze "$SRC_HOST" "$DEPLOY_ID" "$FS_FREEZE" || exit $?
+fi
+
 LVM_SNAP_CMD=$(cat <<EOF
         ${SYNC}
         ${SUDO} ${LVSCAN}
 
+        $FREEZE_CMD
+
         $SUDO $LVCREATE -s -n $SNAP_NAME $VG_NAME/$LV_NAME
+
+        $THAW_CMD
 
         # Extend the pool as needed
         pool_size="\$($SUDO $LVS --nosuffix --noheadings --units B -o lv_size $VG_NAME/$POOL_NAME)"
@@ -117,13 +130,7 @@ else
     SNAP_CREATE_CMD=$(cat <<EOF
     set -e -o pipefail
 
-    if timeout ${VIRSH_TIMEOUT:-60} virsh -c $LIBVIRT_URI domfsfreeze $DEPLOY_ID ; then
-        trap "virsh -c $LIBVIRT_URI domfsthaw $DEPLOY_ID || true" EXIT
-        $LVM_SNAP_CMD
-    else
-        echo "Unable to freeze VM; aborting"
-        exit 1
-    fi
+    $LVM_SNAP_CMD
 EOF
 )
 fi

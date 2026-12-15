@@ -385,6 +385,7 @@ public:
      * @param vid VirtualMachine identification
      * @param did DISK identification
      * @param name Description for the new snapshot
+     * @param fs_freeze Snapshot freeze mode (ignored when powered off)
      * @param snap_id Will contain the new snapshot ID
      * @param ra information about the API call request
      * @param error_str Error reason, if any
@@ -392,7 +393,8 @@ public:
      * @return 0 on success, -1 otherwise
      */
     int disk_snapshot_create(int vid, int did, const std::string& name,
-                             int& snap_id, const RequestAttributes& ra, std::string& error_str);
+                             std::string fs_freeze, int& snap_id, const RequestAttributes& ra,
+                             std::string& error_str);
 
     /**
      * Reverts the disk state to a previous snapshot

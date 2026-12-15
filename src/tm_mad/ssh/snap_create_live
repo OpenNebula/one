@@ -46,6 +46,8 @@ SRC_HOST=$(arg_host $SRC)
 #-------------------------------------------------------------------------------
 # Get VM information
 #-------------------------------------------------------------------------------
+DISK_ID=$(basename "$SRC_PATH" | cut -d. -f2)
+
 XPATH="${DRIVER_PATH}/../../datastore/xpath.rb --stdin"
 
 unset i j XPATH_ELEMENTS
@@ -54,10 +56,12 @@ while IFS= read -r -d '' element; do
     XPATH_ELEMENTS[i++]="$element"
 done < <(onevm show -x $VMID| $XPATH \
                     /VM/DEPLOY_ID \
+                    /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/DISK_SNAPSHOT_FS_FREEZE \
                     /VM/HISTORY_RECORDS/HISTORY[last\(\)]/VM_MAD \
                     /VM/HISTORY_RECORDS/HISTORY[last\(\)]/DS_ID)
 
 DEPLOY_ID="${XPATH_ELEMENTS[j++]}"
+FS_FREEZE="${XPATH_ELEMENTS[j++]:-NONE}"
 VMM_MAD="${XPATH_ELEMENTS[j++]}"
 DS_ID="${XPATH_ELEMENTS[j++]}"
 
@@ -81,9 +85,15 @@ if [[ $VMM_MAD == 'lxc' ]]; then
 EOT
 )
 else
+    fsfreeze "$SRC_HOST" "$DEPLOY_ID" "$FS_FREEZE" || exit $?
+
     HYPERVISOR_CMD=$(cat <<EOT
+    $FREEZE_CMD
+
     retry_if_no_error "active block job" 3 5  virsh -q -c ${LIBVIRT_URI} blockcopy ${DEPLOY_ID} \
     --path \${REAL_DISK} --dest $SNAP_PATH --wait --finish
+
+    $THAW_CMD
 EOT
 )
 fi

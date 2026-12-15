@@ -233,7 +233,7 @@ public:
     VirtualMachineDiskSnapshotCreateXRPC()
         : RequestXRPC("one.vm.disksnapshotcreate",
                       "Create a snapshot of a Virtual Machine Disk",
-                      "A:siis")
+                      "A:siis,A:siiss")
         , VirtualMachineAPI(static_cast<Request&>(*this))
     {}
 

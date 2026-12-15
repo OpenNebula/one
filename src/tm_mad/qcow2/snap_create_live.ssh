@@ -52,11 +52,13 @@ done < <(onevm show -x $VMID| $XPATH \
                     /VM/TEMPLATE/DISK\[DISK_ID=$DISK_ID\]/TARGET \
                     /VM/TEMPLATE/DISK\[DISK_ID=$DISK_ID\]/FORMAT \
                     /VM/DEPLOY_ID \
+                    /VM/TEMPLATE/DISK\[DISK_ID=$DISK_ID\]/DISK_SNAPSHOT_FS_FREEZE \
                     '%m%/VM/TEMPLATE/DISK/TARGET')
 
 TARGET="${XPATH_ELEMENTS[j++]}"
 FORMAT="${XPATH_ELEMENTS[j++]}"
 DEPLOY_ID="${XPATH_ELEMENTS[j++]}"
+FS_FREEZE="${XPATH_ELEMENTS[j++]:-NONE}"
 ALL_DISKS="${XPATH_ELEMENTS[j++]}"
 
 SYSTEM_DS_PATH=$(dirname ${SRC_PATH})
@@ -144,20 +146,15 @@ else
     CREATE_CMD="cp \"$DISK_PATH\" \"$SNAP_PATH\""
 fi
 
+fsfreeze "$SRC_HOST" "$DEPLOY_ID" "$FS_FREEZE" || exit $?
+
 CMD=$(cat <<EOT
     set -ex -o pipefail
     mkdir -p "$SNAP_DIR"
 
-    if timeout ${VIRSH_TIMEOUT:-60} virsh -c $LIBVIRT_URI domfsfreeze $DEPLOY_ID ; then
-        trap "virsh -c $LIBVIRT_URI domfsthaw $DEPLOY_ID" EXIT
-    elif virsh -c $LIBVIRT_URI suspend $DEPLOY_ID; then
-        trap "virsh -c $LIBVIRT_URI resume $DEPLOY_ID" EXIT
-    else
-        echo "Could not domfsfreeze or suspend domain" >&2
-        exit 1
-    fi
-
+    $FREEZE_CMD
     $CREATE_CMD
+    $THAW_CMD
 EOT
 )
 

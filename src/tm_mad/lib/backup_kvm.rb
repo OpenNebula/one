@@ -84,41 +84,23 @@ class KVMDomain
         @socket  = @vm_dir.join('backup.socket')
 
         # State variables for domain operations
-        @frozen  = nil
+        @thaw = nil
     end
 
-    # "pause" the VM before excuting any FS related operation. The modes are:
-    #   - NONE (no operation)
-    #   - AGENT (domfsfreeze - domfsthaw)
-    #   - SUSPEND (suspend - resume)
-    #
-    # @return [String, String] freeze and thaw commands
+    # Resolve the backup policy with the common KVM helper.
     def fsfreeze
-        @frozen = begin
-            @vm.elements['/VM/BACKUPS/BACKUP_CONFIG/FS_FREEZE'].text.upcase
-        rescue StandardError
-            'NONE'
+        mode = @vm.elements['BACKUPS/BACKUP_CONFIG/FS_FREEZE']&.text
+        freeze, @thaw = super(@dom, mode, false) do |command|
+            cmd(command, '')
         end
 
-        case @frozen
-        when 'AGENT'
-            cmd("#{virsh} domfsfreeze", @dom)
-        when 'SUSPEND'
-            cmd("#{virsh} suspend", @dom)
-        end
+        cmd(freeze, '') unless freeze.empty?
     end
 
     def fsthaw
-        return unless @frozen
-
-        case @frozen
-        when 'AGENT'
-            cmd("#{virsh} domfsthaw", @dom)
-        when 'SUSPEND'
-            cmd("#{virsh} resume", @dom)
-        end
+        cmd(@thaw, '') unless @thaw.to_s.empty?
     ensure
-        @frozen = nil
+        @thaw = nil
     end
 
     # Check if the TM driver is in shared storage

@@ -229,7 +229,7 @@ type RPCCaller interface {
 	VMAction(ctx context.Context, action string, id int) (*Response, error)
 	VMMigrate(ctx context.Context, id, hid int, live, no_overcommit bool, ds_id, migration_type int) (*Response, error)
 	VMDiskSaveAs(ctx context.Context, id, disk_id int, name, image_type string, snap_id int) (*Response, error)
-	VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string) (*Response, error)
+	VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string, fs_freeze ...string) (*Response, error)
 	VMDiskSnapshotDelete(ctx context.Context, id, disk_id, snap_id int) (*Response, error)
 	VMDiskSnapshotRevert(ctx context.Context, id, disk_id, snap_id int) (*Response, error)
 	VMDiskSnapshotRename(ctx context.Context, id, disk_id, snap_id int, name string) (*Response, error)

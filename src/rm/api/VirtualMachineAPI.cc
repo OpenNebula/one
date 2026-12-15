@@ -1542,6 +1542,7 @@ error_common:
 Request::ErrorCode VirtualMachineAPI::disk_snapshot_create(int vid,
                                                            int disk_id,
                                                            const std::string& name,
+                                                           const std::string& fs_freeze,
                                                            int& snap_id,
                                                            RequestAttributes& att)
 {
@@ -1697,7 +1698,7 @@ Request::ErrorCode VirtualMachineAPI::disk_snapshot_create(int vid,
     // Do the snapshot
     // ------------------------------------------------------------------------
     auto dm = Nebula::instance().get_dm();
-    int rc = dm->disk_snapshot_create(vid, disk_id, name, snap_id, att, att.resp_msg);
+    int rc = dm->disk_snapshot_create(vid, disk_id, name, fs_freeze, snap_id, att, att.resp_msg);
 
     if ( rc != 0 )
     {

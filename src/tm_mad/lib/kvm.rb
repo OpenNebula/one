@@ -16,6 +16,9 @@
 # limitations under the License.                                             #
 #--------------------------------------------------------------------------- #
 
+require 'json'
+require 'shellwords'
+
 # rubocop:disable-next Style/ClassVars
 module TransferManager
 
@@ -69,42 +72,105 @@ module TransferManager
             SCRIPT
         end
 
-        # Genetate virsh command to "pause" the VM before excuting any FS related
+        # Check agent before requesting guest filesystem freezing.
+        def agent_freeze_available?(deploy_id)
+            domain = Shellwords.escape(deploy_id)
+            timeout = ENV.fetch('VIRSH_TIMEOUT', '60')
+            output = yield "timeout #{timeout} #{virsh} qemu-agent-command #{domain} " \
+                           "'{\"execute\":\"guest-info\"}'"
+
+            commands = JSON.parse(output)['return']['supported_commands']
+            freeze_available = false
+            thaw_available = false
+
+            commands.each do |command|
+                next unless command['enabled'] == true
+
+                case command['name']
+                when 'guest-fsfreeze-freeze'
+                    freeze_available = true
+                when 'guest-fsfreeze-thaw'
+                    thaw_available = true
+                end
+            end
+
+            freeze_available && thaw_available
+        rescue StandardError
+            false
+        end
+
+        # Generate virsh commands to "pause" the VM before any FS related
         # operation. The modes are:
         #   - NONE (no operation)
         #   - AGENT (domfsfreeze - domfsthaw)
         #   - SUSPEND (suspend - resume)
-        #   - TRY (tries to freeze if fails supends the VM)
+        #   - AGENT_TRY (uses SUSPEND if the agent is unavailable)
+        #   - TRY (legacy alias for AGENT_TRY)
         #
         # @param [String] deploy_id of the VM
         # @param [String, nil] mode freeze mode
+        # @param [Boolean] cleanup register shell cleanup (false for Ruby ensure)
+        # @yield execute the guest-agent capability query and return stdout
         #
         # @return [String, String] freeze and thaw commands
-        def fsfreeze(deploy_id, mode)
+        def fsfreeze(deploy_id, mode, cleanup = true, &executor)
             mode = mode&.upcase || 'NONE'
+
+            if executor && ['AGENT', 'AGENT_TRY'].include?(mode)
+                if agent_freeze_available?(deploy_id, &executor)
+                    mode = 'AGENT'
+                elsif mode == 'AGENT_TRY'
+                    mode = 'SUSPEND'
+                else
+                    raise "Guest filesystem freeze/thaw is not available for #{deploy_id}. " \
+                          'Check the QEMU Guest Agent.'
+                end
+            end
+
+            deploy_id = Shellwords.escape(deploy_id)
 
             case mode
             when 'NONE'
                 ['', '']
             when 'AGENT'
+                freeze = "#{virsh} domfsfreeze #{deploy_id}"
+                thaw = "#{virsh} domfsthaw #{deploy_id}"
+
+                return [freeze, thaw] unless cleanup
+
                 freeze = <<~EOS
-                    #{virsh} domfsfreeze #{deploy_id} || exit $?
+                    #{freeze} || exit $?
                     export FROZEN="TRUE"
-                    trap '[ -n "${FROZEN}" ] && #{virsh} domfsthaw #{deploy_id}' EXIT
+                    trap '[ -n "${FROZEN}" ] && #{thaw}' EXIT
                 EOS
 
-                [freeze, "#{virsh} domfsthaw #{deploy_id} || exit $?; unset FROZEN"]
+                thaw = <<~EOS
+                    #{thaw} || exit $?
+                    unset FROZEN
+                EOS
+
+                [freeze, thaw]
 
             when 'SUSPEND'
+                freeze = "#{virsh} suspend #{deploy_id}"
+                thaw = "#{virsh} resume #{deploy_id}"
+
+                return [freeze, thaw] unless cleanup
+
                 freeze = <<~EOS
-                    #{virsh} suspend #{deploy_id} || exit $?
+                    #{freeze} || exit $?
                     export SUSPENDED="TRUE"
-                    trap '[ -n "${SUSPENDED}" ] && #{virsh} resume #{deploy_id}' EXIT
+                    trap '[ -n "${SUSPENDED}" ] && #{thaw}' EXIT
                 EOS
 
-                [freeze, "#{virsh} resume #{deploy_id} || exit $?; unset SUSPENDED"]
+                thaw = <<~EOS
+                    #{thaw} || exit $?
+                    unset SUSPENDED
+                EOS
 
-            when 'TRY'
+                [freeze, thaw]
+
+            when 'AGENT_TRY', 'TRY'
 
                 freeze = <<~EOS
                     if #{virsh} domfsfreeze #{deploy_id}; then
@@ -113,6 +179,9 @@ module TransferManager
                     elif #{virsh} suspend #{deploy_id}; then
                         export SUSPENDED="TRUE"
                         trap '[ -n "${SUSPENDED}" ] && #{virsh} resume #{deploy_id}' EXIT
+                    else
+                        echo "Could not freeze or suspend domain #{deploy_id}" >&2
+                        exit 1
                     fi
                 EOS
 

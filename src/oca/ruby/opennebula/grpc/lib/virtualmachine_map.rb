@@ -142,7 +142,8 @@ module GRPCMappings
             req  = One::Vm::DiskSnapshotCreateRequest.new(:session_id => one_auth,
                                                           :oid        => args[0],
                                                           :disk_id    => args[1],
-                                                          :name       => args[2])
+                                                          :name       => args[2],
+                                                          :fs_freeze  => args.fetch(3, 'NONE'))
             stub.disk_snapshot_create(req, options)
         end,
 

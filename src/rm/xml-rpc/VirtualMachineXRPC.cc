@@ -221,6 +221,7 @@ void VirtualMachineDiskSnapshotCreateXRPC::request_execute(xmlrpc_c::paramList c
     auto ec = disk_snapshot_create(paramList.getInt(1),    // oid
                                    paramList.getInt(2),    // disk_id
                                    paramList.getString(3), // name
+                                   paramList.size() > 4 ? paramList.getString(4) : "NONE", // fs_freeze
                                    snap_id,
                                    att);
 

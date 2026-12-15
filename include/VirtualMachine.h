@@ -1699,9 +1699,10 @@ public:
      *    @param error if any
      *    @return the id of the new snapshot or -1 if error
      */
-    int new_disk_snapshot(int disk_id, const std::string& name, std::string& error)
+    int new_disk_snapshot(int disk_id, const std::string& name, std::string& error,
+                          const std::string& fs_freeze)
     {
-        return disks.create_snapshot(disk_id, name, error);
+        return disks.create_snapshot(disk_id, name, error, fs_freeze);
     }
 
     /**

@@ -89,14 +89,16 @@ public:
         return is_flag("CLONING");
     }
 
-    void set_active_snapshot()
+    void set_active_snapshot(const std::string& fs_freeze)
     {
         set_flag("DISK_SNAPSHOT_ACTIVE");
+        replace("DISK_SNAPSHOT_FS_FREEZE", fs_freeze);
     };
 
     void clear_active_snapshot()
     {
         clear_flag("DISK_SNAPSHOT_ACTIVE");
+        remove("DISK_SNAPSHOT_FS_FREEZE");
     };
 
     bool is_active_snapshot() const
@@ -285,7 +287,8 @@ public:
      *    @param error if any
      *    @return the id of the new snapshot or -1 if error
      */
-    int create_snapshot(const std::string& name, std::string& error);
+    int create_snapshot(const std::string& name, std::string& error,
+                        const std::string& fs_freeze);
 
     /**
      *  Sets the snap_id as active, the VM will boot from it next time
@@ -814,7 +817,8 @@ public:
      *    @param error if any
      *    @return the id of the new snapshot or -1 if error
      */
-    int create_snapshot(int disk_id, const std::string& name, std::string& error);
+    int create_snapshot(int disk_id, const std::string& name, std::string& error,
+                        const std::string& fs_freeze);
 
     /**
      *  Sets the snap_id as active, the VM will boot from it next time

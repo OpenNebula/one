@@ -702,7 +702,7 @@ func (c *Client) ImageRestore(ctx context.Context, id, dsid int, opt_tmpl string
 }
 
 func (c *Client) ImagePoolInfo(ctx context.Context, filter, start, end int) (*Response, error) {
-	return c.CallContext(ctx, "one.imagepool.info", filter, start, end);
+	return c.CallContext(ctx, "one.imagepool.info", filter, start, end)
 }
 
 func (c *Client) UserAllocate(ctx context.Context, name, password, driver string, groupIDs []int) (*Response, error) {
@@ -1067,8 +1067,12 @@ func (c *Client) VMDiskSaveAs(ctx context.Context, id, disk_id int, name, image_
 	return c.CallContext(ctx, "one.vm.disksaveas", id, disk_id, name, image_type, snap_id)
 }
 
-func (c *Client) VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string) (*Response, error) {
-	return c.CallContext(ctx, "one.vm.disksnapshotcreate", id, disk_id, name)
+func (c *Client) VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string, fs_freeze ...string) (*Response, error) {
+	mode := "NONE"
+	if len(fs_freeze) > 0 {
+		mode = fs_freeze[0]
+	}
+	return c.CallContext(ctx, "one.vm.disksnapshotcreate", id, disk_id, name, mode)
 }
 
 func (c *Client) VMDiskSnapshotDelete(ctx context.Context, id, disk_id, snap_id int) (*Response, error) {
@@ -1319,7 +1323,7 @@ func (c *Client) VNetUnlock(ctx context.Context, id int) (*Response, error) {
 	return c.CallContext(ctx, "one.vn.unlock", id)
 }
 
-func (c *Client) VNetAddAR(ctx context.Context, id int, tmpl string ) (*Response, error) {
+func (c *Client) VNetAddAR(ctx context.Context, id int, tmpl string) (*Response, error) {
 	return c.CallContext(ctx, "one.vn.add_ar", id, tmpl)
 }
 

@@ -61,6 +61,7 @@ public:
     Request::ErrorCode disk_snapshot_create(int vid,
                                             int disk_id,
                                             const std::string& name,
+                                            const std::string& fs_freeze,
                                             int& snap_id,
                                             RequestAttributes& att);
 

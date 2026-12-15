@@ -92,6 +92,13 @@ CommandParser::CmdParser.new(ARGV) do
                         ' (Only KVM driver)'
     }
 
+    FS_FREEZE_OPTION = {
+        :name => 'fs_freeze',
+        :large => '--fs-freeze mode',
+        :format => String,
+        :description => 'FS freeze mode: NONE, AGENT, SUSPEND or AGENT_TRY'
+    }
+
     ENFORCE = {
         :name => 'enforce',
         :short => '-e',
@@ -1181,16 +1188,18 @@ CommandParser::CmdParser.new(ARGV) do
 
     command :"disk-snapshot-create", disk_snapshot_create_desc,
             :vmid, :diskid, :name,
-            :options => OpenNebulaHelper::SCHEDULE_OPTIONS do
+            :options => [FS_FREEZE_OPTION] + OpenNebulaHelper::SCHEDULE_OPTIONS do
+        fs_freeze = options[:fs_freeze] || 'NONE'
+
         if !options[:schedule].nil?
             # add disk ID and name as arguments
-            options[:args] = "#{args[1]},#{args[2]}"
+            options[:args] = "#{args[1]},#{args[2]},#{fs_freeze}"
 
             helper.schedule_actions([args[0]], options, @comm_name)
         else
             helper.perform_action(args[0], options,
                                   'creating disk snapshot') do |o|
-                o.disk_snapshot_create(args[1].to_i, args[2])
+                o.disk_snapshot_create(args[1].to_i, args[2], fs_freeze)
             end
         end
     end

@@ -606,7 +606,23 @@ public class VirtualMachine extends PoolElement{
     public static OneResponse diskSnapshotCreate(Client client, int id,
         int diskId, String name)
     {
-        return client.call(DISKSNAPSHOTCREATE, id, diskId, name);
+        return diskSnapshotCreate(client, id, diskId, name, "NONE");
+    }
+
+    /**
+     * Takes a new snapshot of a disk with optional guest filesystem quiescing.
+     *
+     * @param client XML-RPC Client.
+     * @param id The VM id of the target VM.
+     * @param diskId Id of the disk
+     * @param name description for the snapshot
+     * @param fs_freeze NONE, AGENT, SUSPEND or AGENT_TRY
+     * @return New snapshot Id, or the error message
+     */
+    public static OneResponse diskSnapshotCreate(Client client, int id,
+        int diskId, String name, String fs_freeze)
+    {
+        return client.call(DISKSNAPSHOTCREATE, id, diskId, name, fs_freeze);
     }
 
     /**
@@ -1352,6 +1368,19 @@ public class VirtualMachine extends PoolElement{
     public OneResponse diskSnapshotCreate(int diskId, String name)
     {
         return diskSnapshotCreate(client, id, diskId, name);
+    }
+
+    /**
+     * Takes a new snapshot of a disk with optional guest filesystem quiescing.
+     *
+     * @param diskId Id of the disk
+     * @param name description for the snapshot
+     * @param fs_freeze NONE, AGENT, SUSPEND or AGENT_TRY
+     * @return New snapshot Id, or the error message
+     */
+    public OneResponse diskSnapshotCreate(int diskId, String name, String fs_freeze)
+    {
+        return diskSnapshotCreate(client, id, diskId, name, fs_freeze);
     }
 
     /**

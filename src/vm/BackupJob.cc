@@ -561,7 +561,8 @@ int BackupJob::parse(string& error)
     {
         one_util::toupper(sattr);
 
-        if ((sattr != "NONE") && (sattr != "AGENT") && (sattr != "SUSPEND"))
+        if ((sattr != "NONE") && (sattr != "AGENT") &&
+            (sattr != "SUSPEND") && (sattr != "AGENT_TRY"))
         {
             sattr = "NONE";
         }

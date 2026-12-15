@@ -37,12 +37,18 @@ module TransferManager
             end
 
             def run_backup(action, host, options)
-                script = backup_disks_sh(options)
-                return unless script
-
                 run = proc do |cmds|
                     action.ssh(:host => host, :cmds => cmds, :nostdout => false, :nostderr => false)
                 end
+
+                script = backup_disks_sh(options) do |command|
+                    rc = action.ssh(:host => host, :cmds => command,
+                                    :silent => true, :nostdout => false, :nostderr => false)
+                    rc.stdout if rc.code == 0
+                end
+
+                return unless script
+
                 return run.call(script) unless script.is_a?(Hash)
 
                 # Wrap only the existing locked operations

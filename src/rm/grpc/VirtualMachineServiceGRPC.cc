@@ -630,6 +630,7 @@ void VirtualMachineDiskSnapshotCreateGRPC::request_execute(const google::protobu
     auto ec = disk_snapshot_create(request->oid(),
                                    request->disk_id(),
                                    request->name(),
+                                   request->fs_freeze(),
                                    snap_id,
                                    att);
 

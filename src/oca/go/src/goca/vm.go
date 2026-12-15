@@ -541,14 +541,16 @@ func (vc *VMDiskController) SaveasContext(ctx context.Context, imageName, imageT
 	return response.BodyInt(), nil
 }
 
-// SnapshotCreate will create a snapshot of the disk image
-func (vc *VMDiskController) SnapshotCreate(description string) (int, error) {
-	return vc.SnapshotCreateContext(context.Background(), description)
+// SnapshotCreate will create a snapshot of the disk image.
+// The optional fs_freeze mode is NONE, AGENT, SUSPEND or AGENT_TRY and defaults to NONE.
+func (vc *VMDiskController) SnapshotCreate(description string, fs_freeze ...string) (int, error) {
+	return vc.SnapshotCreateContext(context.Background(), description, fs_freeze...)
 }
 
-// SnapshotCreateContext will create a snapshot of the disk image
-func (vc *VMDiskController) SnapshotCreateContext(ctx context.Context, description string) (int, error) {
-	response, err := vc.c.Client.VMDiskSnapshotCreate(ctx, vc.entityID, vc.ID, description)
+// SnapshotCreateContext will create a snapshot of the disk image.
+// The optional fs_freeze mode is NONE, AGENT, SUSPEND or AGENT_TRY and defaults to NONE.
+func (vc *VMDiskController) SnapshotCreateContext(ctx context.Context, description string, fs_freeze ...string) (int, error) {
+	response, err := vc.c.Client.VMDiskSnapshotCreate(ctx, vc.entityID, vc.ID, description, fs_freeze...)
 	if err != nil {
 		return -1, err
 	}

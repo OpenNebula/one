@@ -49,6 +49,7 @@ vm = snapcl.vm
 
 vm_mad    = vm.retrieve_xmlelements('//HISTORY_RECORDS/HISTORY[last()]/VM_MAD')&.first&.text
 deploy_id = vm.deploy_id
+fs_freeze = vm["TEMPLATE/DISK[DISK_ID='#{disk_id}']/DISK_SNAPSHOT_FS_FREEZE"] || 'NONE'
 
 snap_cmd =
     case snapcl.disk_format(disk_id)
@@ -184,9 +185,16 @@ freeze, thaw = if vm_mad == 'lxc'
 
                    [freeze, thaw]
                else
-                   mode = snapcl.vm['/VM/BACKUPS/BACKUP_CONFIG/FS_FREEZE']
-
-                   fsfreeze(deploy_id, mode)
+                   begin
+                       fsfreeze(deploy_id, fs_freeze) do |command|
+                           result = snapcl.ssh(:host => src.host, :cmds => command,
+                                               :silent => true, :nostdout => false,
+                                               :nostderr => false)
+                           result.stdout if result.code == 0
+                       end
+                   rescue StandardError => e
+                       e.die('Cannot quiesce disk snapshot', e.message)
+                   end
                end
 
 snap_cmd = <<~EOF

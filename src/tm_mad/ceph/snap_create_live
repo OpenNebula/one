@@ -62,6 +62,7 @@ while IFS= read -r -d '' element; do
     XPATH_ELEMENTS[i++]="$element"
 done < <(onevm show -x $VM_ID| $XPATH \
                     /VM/DEPLOY_ID \
+                    /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/DISK_SNAPSHOT_FS_FREEZE \
                     /VM/HISTORY_RECORDS/HISTORY[last\(\)]/VM_MAD \
                     /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/SOURCE \
                     /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/CLONE \
@@ -71,6 +72,7 @@ done < <(onevm show -x $VM_ID| $XPATH \
                     /VM/TEMPLATE/DISK[DISK_ID=$DISK_ID]/TYPE )
 
 DEPLOY_ID="${XPATH_ELEMENTS[j++]}"
+FS_FREEZE="${XPATH_ELEMENTS[j++]:-NONE}"
 VMM_MAD="${XPATH_ELEMENTS[j++]}"
 RBD_SRC="${XPATH_ELEMENTS[j++]}"
 CLONE="${XPATH_ELEMENTS[j++]}"
@@ -117,24 +119,22 @@ if [[ $VMM_MAD == 'lxc' ]]; then
 EOT
 )
 else
-    FREEZE_CMD=$(cat <<EOT
-    if timeout ${VIRSH_TIMEOUT:-60} virsh -c $LIBVIRT_URI domfsfreeze $DEPLOY_ID ; then
-        trap "virsh -c $LIBVIRT_URI domfsthaw $DEPLOY_ID || true" EXIT
-    fi
-EOT
-)
+    fsfreeze "$SRC_HOST" "$DEPLOY_ID" "$FS_FREEZE" || exit $?
 fi
 
 SNAP_CREATE_CMD=$(cat <<EOF
     set -e -o pipefail
 
-    $FREEZE_CMD
-
     RBD="${RBD}"
 
     rbd_check_2 $RBD_DST
 
+    $FREEZE_CMD
+
     $RBD snap create $RBD_DST@$SNAP_ID
+
+    $THAW_CMD
+
     $RBD snap protect $RBD_DST@$SNAP_ID
 EOF
 )

@@ -309,7 +309,8 @@ int Backups::parse(Template *tmpl,
 
     if ( !sattr.empty() )
     {
-        if ((sattr != "NONE") && (sattr != "AGENT") && (sattr != "SUSPEND"))
+        if ((sattr != "NONE") && (sattr != "AGENT") &&
+            (sattr != "SUSPEND") && (sattr != "AGENT_TRY"))
         {
             sattr = "NONE";
         }

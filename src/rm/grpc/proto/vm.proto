@@ -131,6 +131,7 @@ message DiskSnapshotCreateRequest
   int32 oid         = 2;
   int32 disk_id     = 3;
   string name       = 4;
+  string fs_freeze  = 5;
 }
 
 message DiskSnapshotDeleteRequest

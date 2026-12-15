@@ -237,6 +237,70 @@ function qcow_dir_cmd
     echo "popd"
 }
 
+# Set FREEZE_CMD and THAW_CMD for a KVM snapshot or backup.
+# Arguments: host, deployment ID, freeze mode.
+function fsfreeze
+{
+    local HOST="$1"
+    local DEPLOY_ID="$2"
+    local MODE="${3^^}"
+    local AGENT_INFO
+    local FREEZE_ACTION
+    local THAW_ACTION
+
+    FREEZE_CMD=""
+    THAW_CMD=""
+
+    case "${MODE:-NONE}" in
+        NONE) return 0 ;;
+        AGENT|AGENT_TRY)
+            if command -v jq >/dev/null &&
+                AGENT_INFO=$($SSH "$HOST" bash -s <<EOF
+                    timeout ${VIRSH_TIMEOUT:-60} virsh -c "$LIBVIRT_URI" \
+                        qemu-agent-command "$DEPLOY_ID" '{"execute":"guest-info"}'
+EOF
+                ) && jq -e '
+                    .return.supported_commands |
+                    any(.name == "guest-fsfreeze-freeze" and .enabled == true) and
+                    any(.name == "guest-fsfreeze-thaw" and .enabled == true)
+                ' <<< "$AGENT_INFO" >/dev/null; then
+                MODE="AGENT"
+            elif [ "$MODE" = "AGENT_TRY" ]; then
+                MODE="SUSPEND"
+            else
+                error_message "Guest filesystem freeze/thaw is not available for $DEPLOY_ID. Check the QEMU Guest Agent and jq."
+                return 1
+            fi
+            ;;
+        SUSPEND) ;;
+        *)
+            error_message "Invalid filesystem freeze mode: $MODE"
+            return 1
+            ;;
+    esac
+
+    if [ "$MODE" = "AGENT" ]; then
+        FREEZE_ACTION="domfsfreeze"
+        THAW_ACTION="domfsthaw"
+    else
+        FREEZE_ACTION="suspend"
+        THAW_ACTION="resume"
+    fi
+
+    FREEZE_CMD=$(cat <<EOF
+        virsh -c "$LIBVIRT_URI" $FREEZE_ACTION "$DEPLOY_ID" || exit \$?
+        export FROZEN="TRUE"
+        trap '[ -n "\${FROZEN}" ] && virsh -c "$LIBVIRT_URI" $THAW_ACTION "$DEPLOY_ID"' EXIT
+EOF
+    )
+
+    THAW_CMD=$(cat <<EOF
+        virsh -c "$LIBVIRT_URI" $THAW_ACTION "$DEPLOY_ID" || exit \$?
+        unset FROZEN
+EOF
+    )
+}
+
 # To allow more positive parameters options
 function is_yes
 {

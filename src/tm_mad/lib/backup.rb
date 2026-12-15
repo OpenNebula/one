@@ -39,7 +39,7 @@ module TransferManager
             @disks  = disks
         end
 
-        def backup_disks_sh(options = {})
+        def backup_disks_sh(options = {}, &executor)
             disks      = options[:disks]
             backup_dir = options[:backup_dir]
             ds         = options[:ds]
@@ -106,7 +106,7 @@ module TransferManager
                 if live
                     mode = @xml.elements['BACKUPS/BACKUP_CONFIG/FS_FREEZE']&.text
 
-                    fsfreeze(deploy_id, mode)
+                    fsfreeze(deploy_id, mode, &executor)
                 else
                     ['', '']
                 end

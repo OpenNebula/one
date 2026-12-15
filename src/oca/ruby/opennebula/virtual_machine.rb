@@ -743,10 +743,11 @@ module OpenNebula
         #
         # @param disk_id [Integer] Id of the disk
         # @param name [String] description for the snapshot
+        # @param fs_freeze [String] NONE, AGENT, SUSPEND or AGENT_TRY (default NONE)
         #
         # @return [Integer, OpenNebula::Error] The new snapshot ID or error
-        def disk_snapshot_create(disk_id, name)
-            call(VM_METHODS[:disksnapshotcreate], @pe_id, disk_id, name)
+        def disk_snapshot_create(disk_id, name, fs_freeze = 'NONE')
+            call(VM_METHODS[:disksnapshotcreate], @pe_id, disk_id, name, fs_freeze)
         end
 
         # Reverts disk state to a previously taken snapshot

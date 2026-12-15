@@ -32,7 +32,7 @@ arg_snapid = ARGV[1]
 arg_vmid   = ARGV[2]
 arg_dsid   = ARGV[3]
 
-live = __FILE__.end_with? '_live'
+live = File.basename($PROGRAM_NAME, '.rb').end_with?('_live')
 snap_create = Action.new(:vm_id => arg_vmid, :action_name => 'snap_create')
 
 src = Action::Location.new(arg_src)
@@ -66,11 +66,20 @@ rescue StandardError => e
 end
 
 begin
-    freeze_cmd, thaw_cmd = live ? fsfreeze(snap_create.vm, snap_create.vm.deploy_id) : nil
+    freeze_cmd, thaw_cmd = ['', '']
 
     if live
-        rc = snap_create.ssh(:host => src.host, :cmds => freeze_cmd)
-        raise rc.message if OpenNebula.is_error?(rc)
+        fs_freeze = snap_create.vm["TEMPLATE/DISK[DISK_ID='#{src.disk_id}']/DISK_SNAPSHOT_FS_FREEZE"] || 'NONE'
+        freeze_cmd, thaw_cmd = fsfreeze(snap_create.vm.deploy_id, fs_freeze, false) do |command|
+            rc = snap_create.ssh(:host => src.host, :cmds => command,
+                                 :silent => true, :nostdout => false, :nostderr => false)
+            rc.stdout if rc.code == 0
+        end
+    end
+
+    unless freeze_cmd.empty?
+        rc = snap_create.ssh(:host => src.host, :cmds => freeze_cmd, :nostderr => false)
+        raise "Could not freeze VM #{arg_vmid} before snapshot #{arg_snapid}" if rc.code != 0
     end
 
     _snapshot = source_volume.create_snapshot(arg_snapid)
@@ -80,9 +89,12 @@ rescue StandardError => e
     "for #{volume_name}: #{e.message}"
     exit 1
 ensure
-    if live
-        rc = snap_create.ssh(:host => src.host, :cmds => thaw_cmd)
-        raise rc.message if OpenNebula.is_error?(rc)
+    unless thaw_cmd.empty?
+        rc = snap_create.ssh(:host => src.host, :cmds => thaw_cmd, :nostderr => false)
+        if rc.code != 0
+            OpenNebula::DriverLogger.log_error "Could not thaw VM #{arg_vmid} after snapshot #{arg_snapid}"
+            exit 1
+        end
     end
 end
 

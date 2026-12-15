@@ -2109,9 +2109,13 @@ func (c *GRPCClient) VMDiskSaveAs(ctx context.Context, id, disk_id int, name, im
 	return &Response{status: true, bodyInt: int(res.Oid)}, nil
 }
 
-func (c *GRPCClient) VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string) (*Response, error) {
+func (c *GRPCClient) VMDiskSnapshotCreate(ctx context.Context, id, disk_id int, name string, fs_freeze ...string) (*Response, error) {
+	mode := "NONE"
+	if len(fs_freeze) > 0 {
+		mode = fs_freeze[0]
+	}
 	client := vm.NewVirtualMachineServiceClient(c.conn)
-	req := &vm.DiskSnapshotCreateRequest{SessionId: c.token, Oid: int32(id), DiskId: int32(disk_id), Name: name}
+	req := &vm.DiskSnapshotCreateRequest{SessionId: c.token, Oid: int32(id), DiskId: int32(disk_id), Name: name, FsFreeze: mode}
 	res, err := client.DiskSnapshotCreate(ctx, req)
 	if err != nil {
 		return MakeErrorResponse(err)

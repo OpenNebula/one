@@ -73,7 +73,7 @@ class NetappBackup
     private
 
     def live?
-        __FILE__.end_with? '_live'
+        File.basename($PROGRAM_NAME, '.rb').end_with?('_live')
     end
 
     def incremental?
@@ -137,11 +137,20 @@ class NetappBackup
     end
 
     def create_snapshots
-        freeze_cmd, thaw_cmd = live? ? fsfreeze(@action.vm, @action.vm.deploy_id) : nil
+        freeze_cmd, thaw_cmd = ['', '']
 
         if live?
-            rc = @action.ssh(:host => @rhost, :cmds => freeze_cmd)
-            raise rc.message if OpenNebula.is_error?(rc)
+            mode = @action.vm['BACKUPS/BACKUP_CONFIG/FS_FREEZE'] || 'NONE'
+            freeze_cmd, thaw_cmd = fsfreeze(@action.vm.deploy_id, mode, false) do |command|
+                rc = @action.ssh(:host => @rhost, :cmds => command,
+                                 :silent => true, :nostdout => false, :nostderr => false)
+                rc.stdout if rc.code == 0
+            end
+        end
+
+        unless freeze_cmd.empty?
+            rc = @action.ssh(:host => @rhost, :cmds => freeze_cmd, :nostderr => false)
+            raise "Could not freeze VM #{@vm_id} before backup" if rc.code != 0
         end
 
         @disk_ids.each do |disk_id|
@@ -174,9 +183,9 @@ class NetappBackup
             end
         end
     ensure
-        if live?
-            rc = @action.ssh(:host => @rhost, :cmds => thaw_cmd)
-            raise rc.message if OpenNebula.is_error?(rc)
+        unless thaw_cmd.empty?
+            rc = @action.ssh(:host => @rhost, :cmds => thaw_cmd, :nostderr => false)
+            raise "Could not thaw VM #{@vm_id} after backup" if rc.code != 0
         end
     end
 

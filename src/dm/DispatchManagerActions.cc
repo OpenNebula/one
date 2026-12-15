@@ -16,6 +16,7 @@
 
 #include "DispatchManager.h"
 #include "NebulaLog.h"
+#include <algorithm>
 #include <fstream>
 
 #include "DatastorePool.h"
@@ -1968,7 +1969,8 @@ int DispatchManager::recover_nic(int vid, int nic_id, int network_id,
 /* -------------------------------------------------------------------------- */
 
 int DispatchManager::disk_snapshot_create(int vid, int did, const string& name,
-                                          int& snap_id, const RequestAttributes& ra, string& error_str)
+                                          string fs_freeze, int& snap_id, const RequestAttributes& ra,
+                                          string& error_str)
 {
     ostringstream oss;
 
@@ -1980,6 +1982,27 @@ int DispatchManager::disk_snapshot_create(int vid, int did, const string& name,
             << ", VM does not exist";
         error_str = oss.str();
 
+        NebulaLog::log("DiM", Log::ERROR, error_str);
+
+        return -1;
+    }
+
+    static const vector<string> fs_modes = {
+        "NONE", "AGENT", "SUSPEND", "AGENT_TRY"
+    };
+
+    one_util::toupper(fs_freeze);
+
+    if (fs_freeze.empty())
+    {
+        fs_freeze = "NONE";
+    }
+    else if (std::find(fs_modes.begin(), fs_modes.end(), fs_freeze) == fs_modes.end())
+    {
+        oss << "Invalid FS_FREEZE mode '" << fs_freeze
+            << "'. Valid modes are NONE, AGENT, SUSPEND, and AGENT_TRY.";
+
+        error_str = oss.str();
         NebulaLog::log("DiM", Log::ERROR, error_str);
 
         return -1;
@@ -2001,10 +2024,40 @@ int DispatchManager::disk_snapshot_create(int vid, int did, const string& name,
         return -1;
     }
 
+    // Powered-off snapshots always use the existing offline path.
+    if (state == VirtualMachine::POWEROFF)
+    {
+        fs_freeze = "NONE";
+    }
+
+    if (fs_freeze != "NONE")
+    {
+        string reason;
+
+        if (state == VirtualMachine::SUSPENDED)
+        {
+            reason = "guest filesystem quiescing is not supported for suspended VMs";
+        }
+        else if (vm->get_vmm_mad() != "kvm")
+        {
+            reason = "guest filesystem quiescing is only supported for KVM VMs"
+                " (VMM_MAD=" + vm->get_vmm_mad() + ")";
+        }
+
+        if (!reason.empty())
+        {
+            oss << "Could not create a new disk snapshot for VM " << vid
+                << " in state " << vm->state_str() << ", " << reason;
+            error_str = oss.str();
+            NebulaLog::log("DiM", Log::ERROR, error_str);
+            return -1;
+        }
+    }
+
     // Set the VM info in the history before the snapshot is added to VM
     vm->set_vm_info();
 
-    snap_id = vm->new_disk_snapshot(did, name, error_str);
+    snap_id = vm->new_disk_snapshot(did, name, error_str, fs_freeze);
 
     if (snap_id == -1)
     {

@@ -76,7 +76,7 @@ class PureFABackup
     end
 
     def live?
-        __FILE__.end_with? '_live'
+        File.basename($PROGRAM_NAME, '.rb').end_with?('_live')
     end
 
     def incremental?
@@ -139,14 +139,22 @@ class PureFABackup
     end
 
     def create_snapshots
-        freeze_cmd, thaw_cmd = live? ? fsfreeze(@action.vm, @action.vm.deploy_id) : nil
+        freeze_cmd, thaw_cmd = ['', '']
+
+        if live?
+            mode = @action.vm['BACKUPS/BACKUP_CONFIG/FS_FREEZE'] || 'NONE'
+            freeze_cmd, thaw_cmd = fsfreeze(@action.vm.deploy_id, mode, false) do |command|
+                rc = @action.ssh(:host => @rhost, :cmds => command,
+                                 :silent => true, :nostdout => false, :nostderr => false)
+                rc.stdout if rc.code == 0
+            end
+        end
 
         begin
-            @action.ssh(
-                :host => @rhost,
-                :cmds => freeze_cmd,
-                :err_msg => 'Could not freeze'
-            ) if live?
+            unless freeze_cmd.empty?
+                rc = @action.ssh(:host => @rhost, :cmds => freeze_cmd, :nostderr => false)
+                raise "Could not freeze VM #{@vm_id} before backup" if rc.code != 0
+            end
 
             @disk_ids.each do |disk_id|
                 vol_name = "one_#{@vm_id}_disk_#{disk_id}#{@suffix}"
@@ -166,11 +174,10 @@ class PureFABackup
             @snapshots.each {|s| s[:snapshot].delete rescue nil }
             raise e
         ensure
-            @action.ssh(
-                :host => @rhost,
-                :cmds => thaw_cmd,
-                :err_msg => 'Could not thaw'
-            ) if live? && thaw_cmd
+            unless thaw_cmd.empty?
+                rc = @action.ssh(:host => @rhost, :cmds => thaw_cmd, :nostderr => false)
+                raise "Could not thaw VM #{@vm_id} after backup" if rc.code != 0
+            end
         end
     end
 

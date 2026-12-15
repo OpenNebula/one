@@ -22,6 +22,8 @@ require 'opennebula'
 require 'timeout'
 require 'CommandManager' # SSHCommand, LocalCommand
 
+require_relative '../tm/lib/kvm'
+
 # Extend string class with formatting utils
 class String
 
@@ -394,7 +396,7 @@ module MAD
 
             <<~EOF
                 sudo lvcreate#{flags} -s -n #{snap_lvname(snap_id)} #{@lvfname}
-                #{@pool.adjust_sh.strip}
+                #{@pool.adjust_sh.strip if opts.fetch(:adjust, true)}
             EOF
         end
 
@@ -746,6 +748,7 @@ module MAD
     class LVMDisk < Disk
 
         include LVMWrapper
+        include TransferManager::KVM
 
         attr_reader :lv
 
@@ -827,11 +830,26 @@ module MAD
             EOF
         end
 
-        # TODO: freeze/thaw VM when live
         def snap_create(snap_id, opts = {})
+            freeze, thaw = if opts[:live]
+                               fsfreeze(@vm.xml_text('DEPLOY_ID', true),
+                                        xml_text('DISK_SNAPSHOT_FS_FREEZE')) do |command|
+                                   rc = MAD.run(@host, command)
+                                   rc.stdout if rc.code == 0
+                               end
+                           else
+                               ['', '']
+                           end
+
+            script = <<~EOF
+                #{freeze}
+                #{@lv.snap_create_sh(snap_id, opts.merge(:adjust => false)).strip}
+                #{thaw}
+                #{@lv.pool.adjust_sh.strip}
+            EOF
+
             with_lvm_lock(@lv.vgname) do
-                MAD.run(@host, lvmsync(@lv.snap_create_sh(snap_id, opts).strip),
-                        'Error creating snapshot')
+                MAD.run(@host, lvmsync(script), 'Error creating snapshot')
             end
         end
 

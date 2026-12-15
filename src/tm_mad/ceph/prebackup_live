@@ -64,7 +64,11 @@ scripts = vm.backup_disks_sh(:disks       => disks,
                              :ds          => ds,
                              :live        => true,
                              :deploy_id   => deploy_id,
-                             :phased      => true)
+                             :phased      => true) do |command|
+    rc = action.ssh(:host => dir[0], :cmds => command,
+                    :silent => true, :nostdout => false, :nostderr => false)
+    rc.stdout if rc.code == 0
+end
 
 rc = action.ssh(:host => dir[0],
                 :cmds => scripts[:snapshot],

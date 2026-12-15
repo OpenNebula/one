@@ -292,7 +292,8 @@ void VirtualMachineDisk::authorize(int uid, AuthRequest* ar, bool check_lock)
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-int VirtualMachineDisk::create_snapshot(const string& name, string& error)
+int VirtualMachineDisk::create_snapshot(const string& name, string& error,
+                                        const string& fs_freeze)
 {
     long long size_mb, snap_size;
     int snap_id;
@@ -338,7 +339,7 @@ int VirtualMachineDisk::create_snapshot(const string& name, string& error)
 
     if (snap_id != -1)
     {
-        replace("DISK_SNAPSHOT_ACTIVE", "YES");
+        set_active_snapshot(fs_freeze);
         replace("DISK_SNAPSHOT_ID", snap_id);
         replace("DISK_SNAPSHOT_TOTAL_SIZE", snap_size);
     }
@@ -1539,7 +1540,7 @@ int VirtualMachineDisks::set_active_snapshot(int id, int snap_id)
         return -1;
     }
 
-    disk->set_active_snapshot();
+    disk->set_active_snapshot("NONE");
     disk->replace("DISK_SNAPSHOT_ID", snap_id);
 
     return 0;
@@ -1596,7 +1597,7 @@ int VirtualMachineDisks::get_active_snapshot(int& ds_id, string& tm_mad,
 /* -------------------------------------------------------------------------- */
 
 int VirtualMachineDisks::create_snapshot(int disk_id, const string& name,
-                                         string& error)
+                                        string& error, const string& fs_freeze)
 {
     VirtualMachineDisk * disk =
             static_cast<VirtualMachineDisk *>(get_attribute(disk_id));
@@ -1607,7 +1608,7 @@ int VirtualMachineDisks::create_snapshot(int disk_id, const string& name,
         return -1;
     }
 
-    return disk->create_snapshot(name, error);
+    return disk->create_snapshot(name, error, fs_freeze);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1753,7 +1754,7 @@ void VirtualMachineDisks::delete_non_persistent_snapshots(Template &vm_quotas,
 
         (*disk)->clear_snapshots();
 
-        (*disk)->remove("DISK_SNAPSHOT_ACTIVE");
+        (*disk)->clear_active_snapshot();
         (*disk)->remove("DISK_SNAPSHOT_ID");
         (*disk)->remove("DISK_SNAPSHOT_TOTAL_SIZE");
     }
