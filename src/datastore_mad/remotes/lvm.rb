@@ -767,10 +767,19 @@ module MAD
         end
 
         def symlink(opts = {})
+            link = "ln -s '#{@lv.dev}' '#{@path}'"
+            if opts[:reuse_existing]
+                link = <<~SH
+                    if [ "$(readlink -- '#{@path}')" != '#{@lv.dev}' ]; then
+                        ln -sT -- '#{@lv.dev}' '#{@path}'
+                    fi
+                SH
+            end
+
             script = <<~EOF
                 # Symlink LV mapper device to local disk path
                 #{vm.setup_vmdir_sh(true).strip}
-                ln -s '#{@lv.dev}' '#{@path}'
+                #{link.strip}
             EOF
 
             if opts[:sh]

@@ -93,7 +93,7 @@ if src.disk?
     # link manually in that case.
     # 60(61) = PROLOG_MIGRATE_UNKNOWN(+FAILURE)
     if [60, 61].include?(lcm_state)
-        dst_lvmdisk.symlink
+        dst_lvmdisk.symlink(:reuse_existing => true)
     end
 else
     # After managing LV de/activation on different hosts, transfer normal files & symlinks

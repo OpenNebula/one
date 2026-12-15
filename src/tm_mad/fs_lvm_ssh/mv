@@ -230,8 +230,11 @@ EOF
     # 60(61) = PROLOG_MIGRATE_UNKNOWN(+FAILURE)
     if [[ "$LCM_STATE" =~ ^(60|61)$ ]]; then
         SYMLINK_CMD=$(cat <<EOF
+            set -e
             mkdir -p "${DST_DIR}"
-            ln -s "${DST_DEV}" "${DST_PATH}"
+            if [ "\$(readlink -- "${DST_PATH}")" != "${DST_DEV}" ]; then
+                ln -sT -- "${DST_DEV}" "${DST_PATH}"
+            fi
 EOF
 )
 
