@@ -19,22 +19,20 @@
 if [ -z "${ONE_LOCATION}" ]; then
     LIB_LOCATION=/usr/lib/one
     VAR_LOCATION=/var/lib/one
+    CONTEXT_SHARE=/usr/share/one/context
 else
     LIB_LOCATION=$ONE_LOCATION/lib
     VAR_LOCATION=$ONE_LOCATION/var
+    CONTEXT_SHARE=$ONE_LOCATION/share/context
 fi
 
-. $LIB_LOCATION/sh/scripts_common.sh
+. "$LIB_LOCATION/sh/scripts_common.sh"
 
 #-------------------------------------------------------------------------------
 # Downloader configuration attributes
 #-------------------------------------------------------------------------------
 DRIVER_PATH=$(dirname $0)
 MARKET_URL=$1
-
-# URL with the context releases
-CONTEXT_API="https://api.github.com/repos/OpenNebula/one-apps/releases/latest"
-CONTEXT_PKG_URLS=$(curl -s $CONTEXT_API | jq -r '.assets[].browser_download_url')
 
 PKG_RPM="util-linux bash curl bind-utils cloud-utils-growpart parted ruby rubygem-json sudo shadow-utils openssh-server qemu-guest-agent gawk virt-what"
 PKG_el8="${PKG_RPM} network-scripts"
@@ -53,16 +51,42 @@ TMP_DIR=/var/tmp
 #Curl command and options used to download container image
 CURL="curl -L"
 
+context_filename_matches() {
+    local name=$1 suffix=$2
+
+    [[ "$name" =~ ^one-context[-_][0-9][a-zA-Z0-9._+~-]*$ ]] || return 1
+
+    case "$suffix" in
+        deb)
+            # The bundled Debian package uses the architecture-independent name.
+            [[ "$name" =~ ^one-context_[^_]+(_all)?\.deb$ ]]
+            ;;
+        apk)
+            [[ "$name" =~ ^one-context-[0-9][a-zA-Z0-9.+~-]*-r[0-9]+\.apk$ ]]
+            ;;
+        *.noarch.rpm)
+            [[ "$name" == *."$suffix" ]]
+            ;;
+    esac
+}
+
 select_context_package() {
-    suffix=$1
-    for url in $CONTEXT_PKG_URLS; do
-        if [[ "$url" == *$suffix ]]; then
-            echo "$url"
-            break
+    local suffix=$1 package name
+
+    for package in "$CONTEXT_SHARE"/one-context*; do
+        name=${package##*/}
+        context_filename_matches "$name" "$suffix" || continue
+        if [[ ! -f "$package" || ! -r "$package" ]]; then
+            error_message "Cannot read frontend context package $name for $distro/$version"
+            return 1
         fi
+        log_info "Using frontend context package $name for $distro/$version"
+        printf '%s\n' "$package"
+        return 0
     done
 
-    return 1
+    log_function "WARN" "No compatible frontend context package ($suffix) for $distro/$version; importing without contextualization"
+    return 0
 }
 
 #-------------------------------------------------------------------------------
@@ -84,15 +108,18 @@ select_context_package() {
 #-------------------------------------------------------------------------------
 id=`uuidgen`
 
-url=`echo $MARKET_URL | grep -oP "^"lxd://"\K.*"`
-rootfs_url=`echo $url | cut -d '?' -f 1`
-arguments=`echo $url | cut -d '?' -f 2`
+url=${MARKET_URL#lxd://}
+rootfs_url=${url%%\?*}
+arguments=${url#*\?}
 
-#Create a shell variable for every argument (size=5219, format=raw...)
-for p in ${arguments//&/ }; do
-    kvp=( ${p/=/ } );
-    k=${kvp[0]};v=${kvp[1]};
-    [ -n "$k" -a -n "$v" ] && eval $k=$v;
+# Import options carried by the marketplace URL.
+IFS='&' read -r -a image_arguments <<< "$arguments"
+for argument in "${image_arguments[@]}"; do
+    case "$argument" in
+        size=*)       size=${argument#*=} ;;
+        filesystem=*) filesystem=${argument#*=} ;;
+        format=*)     format=${argument#*=} ;;
+    esac
 done
 
 second_extension=`echo $rootfs_url | rev | cut -d "." -f 2 | rev`
@@ -112,26 +139,11 @@ output="$TMP_DIR/$id.$extension"
 output_raw="$TMP_DIR/$id.raw"
 output_qcow="$TMP_DIR/$id.qcow2"
 
-#Download the Linux Container Appliance and create a filesystem to dump its
-#contents
-#-------------------------------------------------------------------------------
-$CURL $rootfs_url --output $output --silent
-
-qemu-img create -f raw $output_raw ${size}M  > /dev/null 2>&1
-
-case $filesystem in
-    "ext4")
-        mkfs.ext4 -F $output_raw > /dev/null 2>&1
-        ;;
-    "xfs")
-        mkfs.xfs -f $output_raw > /dev/null 2>&1
-        ;;
-    *)
-        mkfs.ext4 -F $output_raw > /dev/null 2>&1
-        ;;
-esac
-
-mkdir $TMP_DIR/$id
+clean() {
+    rm -f -- "$output" "$output_raw" "$output_qcow"
+    rmdir -- "$TMP_DIR/$id" 2>/dev/null || true
+}
+trap clean EXIT
 
 # Generate contextualization procedure per supported platform.
 # The Goal is to install the required context package for each distro
@@ -139,10 +151,12 @@ mkdir $TMP_DIR/$id
 # Overview:
 # 1- Setup name resolution
 # 2- Setup randomness
-# 3- Download and install context package
+# 3- Install the context package staged by the image builder
 #--------------------------------------------------------------------
 terminal="/bin/sh"
 image_options=()
+context_pkg=
+context_supported=true
 
 # The minimal RPM images reapply systemd presets on first boot.
 context_systemd=$(cat <<'EOC'
@@ -157,6 +171,8 @@ systemctl --root=/ preset one-context-local one-context-online one-context one-c
 EOC
 )
 
+# A package selection error must stop the import before creating the image.
+set -e
 case "$rootfs_url" in
 *opensuse*)
     context_pkg=$(select_context_package "suse.noarch.rpm")
@@ -191,9 +207,7 @@ zypper install -ny $PKG_SUSE >> /var/log/chroot.log 2>&1
 
 systemctl enable sshd >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-zypper install -ny  --allow-unsigned-rpm /root/context.rpm >> /var/log/chroot.log 2>&1
-rm /root/context.rpm
+install_context zypper install -ny  --allow-unsigned-rpm
 
 rm /dev/tty
 EOC
@@ -212,9 +226,7 @@ apk add $PKG_APK >> /var/log/chroot.log 2>&1
 
 rc-update add sshd >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.apk >> /var/log/chroot.log 2>&1
-apk add --allow-untrusted /root/context.apk >> /var/log/chroot.log 2>&1
-rm /root/context.apk
+install_context apk add --allow-untrusted
 
 rm /dev/random /dev/urandom
 EOC
@@ -244,9 +256,7 @@ fi
 apt-get $apt_options update >> /var/log/chroot.log 2>&1
 apt-get $apt_options install $PKG_DEB -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.deb >> /var/log/chroot.log 2>&1
-apt-get $apt_options install -y /root/context.deb >> /var/log/chroot.log 2>&1
-rm /root/context.deb
+install_context apt-get $apt_options install -y
 
 if [ "\${devuan_null:-}" = yes ]; then
     rm /dev/null
@@ -265,9 +275,7 @@ echo "$DNS_CONF" > /etc/resolv.conf
 
 yum install $PKG_RPM -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
-rm /root/context.rpm
+install_context yum install -y
 
 rm /dev/random /dev/urandom
 EOC
@@ -285,9 +293,7 @@ yum install ${PKG_ORACLE}8 -y >> /var/log/chroot.log 2>&1
 yum install $PKG_el8 -y >> /var/log/chroot.log 2>&1
 dnf makecache >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
-rm /root/context.rpm
+install_context yum install -y
 
 rm /dev/random /dev/urandom
 EOC
@@ -308,12 +314,9 @@ fi
 
 dnf install $PKG_RPM NetworkManager -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-dnf install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+install_context dnf install -y
 
 $context_systemd
-
-rm /root/context.rpm
 
 rm /dev/random /dev/urandom
 EOC
@@ -330,15 +333,12 @@ echo "$DNS_CONF" > /etc/resolv.conf
 
 dnf install $PKG_RPM NetworkManager systemd-networkd -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-dnf install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+install_context dnf install -y
 
 $context_systemd
 echo 'disable systemd-networkd-wait-online.service' >> /etc/systemd/system-preset/01-opennebula-context.preset
 systemctl --root=/ enable systemd-networkd >> /var/log/chroot.log 2>&1
 systemctl --root=/ disable systemd-networkd-wait-online >> /var/log/chroot.log 2>&1
-
-rm /root/context.rpm
 
 rm /dev/random /dev/urandom
 EOC
@@ -355,15 +355,12 @@ echo "$DNS_CONF" > /etc/resolv.conf
 
 yum install $PKG_RPM -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
+install_context yum install -y
 
 $context_systemd
 echo 'disable systemd-networkd.service' >> /etc/systemd/system-preset/01-opennebula-context.preset
 systemctl --root=/ disable systemd-networkd >> /var/log/chroot.log 2>&1
 chkconfig network on >> /var/log/chroot.log 2>&1
-
-rm /root/context.rpm
 
 rm /dev/random /dev/urandom
 EOC
@@ -380,9 +377,7 @@ echo "$DNS_CONF" > /etc/resolv.conf
 
 yum install $PKG_el9 -y >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
-rm /root/context.rpm
+install_context yum install -y
 
 rm /dev/random /dev/urandom
 EOC
@@ -400,22 +395,39 @@ yum install ${PKG_ORACLE}9 -y >> /var/log/chroot.log 2>&1
 yum install $PKG_el9 -y >> /var/log/chroot.log 2>&1
 dnf makecache >> /var/log/chroot.log 2>&1
 
-$CURL $context_pkg -Lfo /root/context.rpm >> /var/log/chroot.log 2>&1
-yum install /root/context.rpm -y >> /var/log/chroot.log 2>&1
-rm /root/context.rpm
+install_context yum install -y
 
 rm /dev/random /dev/urandom
 EOC
 )
     ;;
 *)
-
+    context_supported=false
     commands=$(cat <<EOC
 echo "$distro-$version is not supported by OpenNebula context" > /root/opennebula_context.log
 EOC
 )
     ;;
 esac
+set +e
+
+if [[ -n "$context_pkg" ]]; then
+    image_options+=("--context-package=$context_pkg" "--context-guest=$distro/$version")
+elif $context_supported; then
+    commands=
+fi
+
+# Download the root filesystem and prepare the image.
+$CURL "$rootfs_url" --output "$output" --silent --fail || exit 1
+
+qemu-img create -f raw "$output_raw" "${size}M" > /dev/null 2>&1 || exit 1
+
+case "$filesystem" in
+    xfs) mkfs.xfs -f "$output_raw" > /dev/null 2>&1 || exit 1 ;;
+    *)   mkfs.ext4 -F "$output_raw" > /dev/null 2>&1 || exit 1 ;;
+esac
+
+mkdir "$TMP_DIR/$id" || exit 1
 
 # Create raw image with container and context
 #-------------------------------------------------------------------------------
@@ -428,7 +440,7 @@ case "$distro/$version" in
 esac
 
 image_status=0
-cat << EOF | sudo -n "$MK_CONTAINER" "$TMP_DIR" "$id" "$extension" "$terminal" "${image_options[@]}" || image_status=$?
+sudo -n "$MK_CONTAINER" "$TMP_DIR" "$id" "$extension" "$terminal" "${image_options[@]}" << EOF || image_status=$?
 $commands
 EOF
 
@@ -441,12 +453,5 @@ if [ "$image_status" -eq 0 ]; then
         cat $output_raw
     fi
 fi
-
-# Clean up files & dirs
-#-------------------------------------------------------------------------------
-[ -f $output ] && rm -f $output > /dev/null 2>&1
-[ -n "$id" -a -d $TMP_DIR/$id ] && rm -rf $TMP_DIR/$id > /dev/null 2>&1
-[ -f $output_raw ] && rm -f $output_raw > /dev/null 2>&1
-[ -f $output_qcow ] && rm -f $output_qcow > /dev/null 2>&1
 
 exit "$image_status"
