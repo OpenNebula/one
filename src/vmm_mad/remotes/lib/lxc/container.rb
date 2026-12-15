@@ -96,13 +96,13 @@ class Container
 
     # Creates container in Linux
     def create(options = {})
+        created = false
+        mounted = []
+
         config = @one.to_lxc
         return false unless @client.validate_config(config)
 
         # Map storage
-        created = false
-        mounted = []
-
         @one.disks.each do |disk|
             return false unless disk.mount(@driver_config)
 
