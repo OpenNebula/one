@@ -328,7 +328,8 @@ class NetworkController
             vm_hash.dig('VM', 'USER_TEMPLATE', 'OVIRTAPI_NIC_SETUP') == 'YES')
         return attach_staged_nic(vm, vm_id, nic_id, template, nics) if staged
 
-        (1..360).each do |attempt|
+        max_attempts = 360
+        1.upto(max_attempts) do |attempt|
             rc = vm.nic_attach(template)
             if !OpenNebula.is_error?(rc)
                 LOGGER.info('NIC attached successfully.')
@@ -342,10 +343,23 @@ class NetworkController
 
                 return get_ovirt_nics(client, vm_id)
             end
-            LOGGER.info("NIC attach: attempt #{attempt}/360 failed...")
+            message = rc.message
+            LOGGER.info("NIC attach: attempt #{attempt}/#{max_attempts} failed " \
+                        "for VM #{vm_id}: #{message}")
+
+            # oned uses the same error code for a wrong state and other attach refusals.
+            refusal = message.to_s.delete_prefix('[one.vm.attachnic] ')
+            state = refusal[/\ACould not add a new NIC to VM \d+, wrong state ([A-Z0-9_]+)\.?\z/, 1]
+            if rc.errno == OpenNebula::Error::ENO_EXISTS || state == 'DONE' ||
+               refusal.match?(/\ACould not add a new NIC to VM \d+, VM does not exist\.?\z/)
+                return 404, Helper.fault_response(message)
+            end
+
+            return 400, Helper.fault_response(message) unless state&.match?(/\AHOTPLUG(?:_|\z)/)
+            return 500, Helper.fault_response(message) if attempt == max_attempts
+
             sleep 5
         end
-        return 500, Helper.fault_response("Unable to attach NIC #{nic_id} to VM #{vm_id}")
     end
 
     def self.attach_staged_nic(vm, vm_id, nic_id, template, nics)
