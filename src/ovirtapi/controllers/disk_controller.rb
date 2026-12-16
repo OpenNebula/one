@@ -26,6 +26,11 @@ require_relative 'helper_functions'
 # DiskController is responsible for managing disks in OpenNebula.
 class DiskController
 
+    class DiskUUIDEncodingError < ArgumentError; end
+
+    DISK_UUID_PATTERN = /\A([0-9]{8})-0000-0000-(000[012])-([0-9]{12})\z/
+    DISK_TYPES = ['PERSISTENT', 'NONPERSISTENT', 'VOLATILE'].freeze
+
     PORTS_FILE = File.join(PORTS_PATH, '.interactive_ports.json')
     PORTS_LOCK = "#{PORTS_FILE}.lock"
 
@@ -58,14 +63,21 @@ class DiskController
     end
 
     def self.generate_disk_uuid(type, vm_id, disk_id)
-        part1 = disk_id.to_s.rjust(8, '0')[0, 8]
-        part2 = 0.to_s.rjust(4, '0')[0, 4]
-        part3 = 0.to_s.rjust(4, '0')[0, 4]
-        part4 = type.to_s.rjust(4, '0')[0, 4]
-        part5 = vm_id.to_s.rjust(12, '0')[0, 12]
+        disk = disk_id.to_s
+        vm = vm_id.to_s
+        type = type.to_s
+        if [disk, vm, type].any? {|field| field.empty? || !field.ascii_only? }
+            raise DiskUUIDEncodingError, 'Disk UUID fields must contain decimal digits'
+        end
 
-        LOGGER.debug("Generated disk UUID: #{part1}-#{part2}-#{part3}-#{part4}-#{part5}")
-        "#{part1}-#{part2}-#{part3}-#{part4}-#{part5}"
+        uuid = "#{disk.rjust(8, '0')}-0000-0000-#{type.rjust(4, '0')}-#{vm.rjust(12, '0')}"
+        unless disk_uuid_match(uuid)
+            raise DiskUUIDEncodingError, "Cannot encode disk ID #{disk.inspect}, " \
+                                         "VM ID #{vm.inspect}, type #{type.inspect}"
+        end
+
+        LOGGER.debug("Generated disk UUID: #{uuid}")
+        uuid
     end
 
     # Disk UUID reference:
@@ -85,17 +97,25 @@ class DiskController
     # disk ID relative to that VM.
     # e.g. 00000001-0000-0000-0002-000000000119 => volatile disk,
     # referes to disk 1 of VM with ID 119
-    def self.decrypt_disk_uuid(uuid)
-        hash = {}
-        parts = uuid.split('-')
+    def self.decrypt_disk_uuid(uuid, expected_type: nil)
+        match = disk_uuid_match(uuid)
+        if match.nil? || (expected_type && match[2].to_i != expected_type)
+            raise Helper::LookupError.new(404, 'Disk not found')
+        end
 
-        hash[:disk_id] = parts[0].to_i
-        hash[:type] = parts[3].to_i
-        hash[:vm_id] = parts[4].to_i
-        LOGGER.info("Decrypted disk UUID #{uuid} to: #{hash}")
-
-        return hash
+        { :disk_id => match[1].to_i, :type => match[2].to_i, :vm_id => match[3].to_i }
     end
+
+    def self.disk_uuid_match(uuid)
+        return unless uuid.is_a?(String) && uuid.ascii_only?
+
+        match = DISK_UUID_PATTERN.match(uuid)
+        return if match && match[2] == '0000' && match[3] != '000000000000'
+
+        match
+    end
+
+    private_class_method :disk_uuid_match
 
     # Struct Reference: http://ovirt.github.io/ovirt-engine-api-model/master/#types/disk
     def self.persistentdisk_to_ovirtdisk(client, onedisk, vm_disk: nil)
@@ -445,59 +465,40 @@ class DiskController
 
     # Return a single formatted oVirt Disk
     def self.get_ovirt_disk(client, uuid)
-        client = Helper::Inventory.wrap(client)
         disk_info = decrypt_disk_uuid(uuid)
-        LOGGER.info("Disk info: #{disk_info}")
+        client = Helper::Inventory.wrap(client)
 
-        if disk_info[:type] == 0
-            onedisk = get_onedisks(client, disk_info[:disk_id])
+        if disk_info[:type] != 0
+            vm, disk = get_vm_disk(client, disk_info[:vm_id], disk_info)
+            return 404, Helper.fault_response('Disk not found') unless disk
 
-            if onedisk.nil?
-                LOGGER.error('Unable to obtain OpenNebula disk')
-                return 404, Helper.fault_response('Disk not found')
-            end
-
-            vm_disk = nil
-            image_hash = Helper.resource_hash(client, onedisk)['IMAGE']
-            vms = image_hash['VMS']
-            vm_ids = vms.is_a?(Hash) ? Array(vms['ID']) : []
-            vm_ids << image_hash['VM_ID'] if image_hash['VM_ID']
-
-            vm_ids.map(&:to_i).uniq.each do |vm_id|
-                next unless vm_id > 0
-
-                begin
-                    vm = VmController.get_one_vms(client, :vm_id => vm_id)
-                    vm_disk = persistent_vm_disk(vm, onedisk.id, client)
-                    break if vm_disk
-                rescue VmController::LookupError => e
-                    raise unless e.status == 404
-                end
-            end
-
-            return 200, persistentdisk_to_ovirtdisk(client, onedisk, :vm_disk => vm_disk)
-        else
-            vm = VmController.get_one_vms(client, :vm_id => disk_info[:vm_id])
-            disks = vm.to_hash['VM']['TEMPLATE']['DISK']
-            if disks.is_a?(Hash)
-                disk = disks
-            else
-                disk = disks.find {|d| d['DISK_ID'].to_i == disk_info[:disk_id].to_i }
-                LOGGER.info("Disk found: #{disk}")
-            end
-            if disk.nil?
-                LOGGER.error('Unable to obtain disk')
-                return 500, Helper.fault_response('Unable to obtain disk')
-            end
             if disk_info[:type] == 1
-                return 200, nonpersistentdisk_to_ovirtdisk(client, disk, uuid, disk_info[:vm_id])
-            elsif disk_info[:type] == 2
-                return 200, volatiledisk_to_ovirtdisk(client, disk, uuid, vm.id)
-            else
-                LOGGER.error("Unknown disk type: #{disk_info[:type]}")
-                return 500, Helper.fault_response("Unknown disk type: #{disk_info[:type]}")
+                return 200, nonpersistentdisk_to_ovirtdisk(client, disk, uuid, vm.id)
             end
+
+            return 200, volatiledisk_to_ovirtdisk(client, disk, uuid, vm.id)
         end
+
+        onedisk = get_onedisks(client, disk_info[:disk_id])
+        return 404, Helper.fault_response('Disk not found') if onedisk.nil?
+
+        vm_disk = nil
+        image_hash = Helper.resource_hash(client, onedisk)['IMAGE']
+        vms = image_hash['VMS']
+        vm_ids = vms.is_a?(Hash) ? Array(vms['ID']) : []
+        vm_ids << image_hash['VM_ID'] if image_hash['VM_ID']
+
+        vm_ids.map(&:to_i).uniq.each do |vm_id|
+            next unless vm_id > 0
+
+            vm = VmController.get_one_vms(client, :vm_id => vm_id)
+            vm_disk = persistent_vm_disk(vm, onedisk.id, client)
+            break if vm_disk
+        rescue VmController::LookupError => e
+            raise unless e.status == 404
+        end
+
+        return 200, persistentdisk_to_ovirtdisk(client, onedisk, :vm_disk => vm_disk)
     end
 
     # Create a new empty disk
@@ -547,6 +548,7 @@ class DiskController
                 return 500, Helper.fault_response(rc.message)
             end
 
+            generate_disk_uuid(0, 0, image.id)
             rc = image.info
 
             if OpenNebula.is_error?(rc)
@@ -563,6 +565,15 @@ class DiskController
                     "Image #{image.id} was not created in ready state"
                 )
             end
+        rescue DiskUUIDEncodingError => e
+            LOGGER.error(e.message)
+            rc = image.delete(true)
+            if OpenNebula.is_error?(rc) && rc.errno != OpenNebula::Error::ENO_EXISTS
+                LOGGER.error("Unable to remove image #{image.id}: #{rc.message}")
+            else
+                release_port(port)
+            end
+            return 500, Helper.fault_response('Unable to represent OpenNebula disk ID')
         rescue StandardError
             release_port(port)
             raise
@@ -668,33 +679,39 @@ class DiskController
 
     # Return a single disk attachment (ONE image) attached to a VM.
     def self.get_vm_diskattachment(client, vm_id, disk_uuid)
-        client = Helper::Inventory.wrap(client)
         disk_info = decrypt_disk_uuid(disk_uuid)
-        vm = VmController.get_one_vms(client, :vm_id => vm_id)
+        _vm, disk = get_vm_disk(Helper::Inventory.wrap(client), vm_id, disk_info)
+        raise Helper::LookupError.new(404, 'Disk not found') unless disk
 
-        disks = vm.to_hash['VM']['TEMPLATE']['DISK']
-        if disks.is_a?(Hash)
-            disks = [disks]
-        end
-
-        case disk_info[:type]
-        when 0
-            disk = disks.find {|d| d['IMAGE_ID'].to_i == disk_info[:disk_id].to_i }
-            return format_diskattachment(client, disk, disk_uuid, vm_id, 'PERSISTENT',
-                                         :disk_follow => nil)
-        when 1
-            disk = disks.find {|d| d['DISK_ID'].to_i == disk_info[:disk_id].to_i }
-            return format_diskattachment(client, disk, disk_uuid, vm_id, 'NONPERSISTENT',
-                                         :disk_follow => nil)
-        when 2
-            disk = disks.find {|d| d['DISK_ID'].to_i == disk_info[:disk_id].to_i }
-            return format_diskattachment(client, disk, disk_uuid, vm_id, 'VOLATILE',
-                                         :disk_follow => nil)
-        else
-            LOGGER.error("Unknown disk type: #{disk_info[:type]}")
-            return 500, Helper.fault_response("Unknown disk type: #{disk_info[:type]}")
-        end
+        format_diskattachment(client, disk, disk_uuid, vm_id, DISK_TYPES.fetch(disk_info[:type]))
     end
+
+    def self.get_vm_disk(client, vm_id, disk_info)
+        type = disk_info[:type]
+        if type != 0 && disk_info[:vm_id] != vm_id
+            raise Helper::LookupError.new(404, 'Disk not found')
+        end
+
+        vm = VmController.get_one_vms(client, :vm_id => vm_id)
+        disks = Helper.resource_hash(client, vm).dig('VM', 'TEMPLATE', 'DISK')
+        disks = [disks] if disks.is_a?(Hash)
+        id = disk_info[:disk_id].to_s
+        disk = Array(disks).find do |entry|
+            case type
+            when 0
+                # The attach response uses the image ID even for a non-persistent copy.
+                entry['IMAGE_ID'].to_s == id
+            when 1
+                entry['DISK_ID'].to_s == id && entry.key?('IMAGE_ID') &&
+                    entry['PERSISTENT'] != 'YES'
+            when 2
+                entry['DISK_ID'].to_s == id && !entry.key?('IMAGE_ID')
+            end
+        end
+        [vm, disk]
+    end
+
+    private_class_method :get_vm_disk
 
     # Attach a persistent image to a VM
     def self.create_vm_diskattachment(client, vm_id, image_id)
@@ -707,6 +724,7 @@ class DiskController
             return 404, Helper.fault_response('Requested image not found')
         end
         real_image_id = image.id.to_i
+        disk_uuid = generate_disk_uuid(0, 0, real_image_id)
 
         diskless = vm.to_hash.dig('VM', 'TEMPLATE', 'DISK').nil?
         if diskless && [2, 9].include?(vm.to_hash['VM']['STATE'].to_i)
@@ -782,7 +800,6 @@ class DiskController
             return 500, Helper.fault_response('Attached disk not found on requested VM')
         end
 
-        disk_uuid = generate_disk_uuid(0, 0, real_image_id)
         return 201, format_diskattachment(client, disk, disk_uuid, vm_id, 'PERSISTENT')
     end
 
@@ -879,35 +896,14 @@ class DiskController
     # Detach a disk from a VM (disk attachment removal)
     def self.delete_vm_diskattachment(client, vm_id, disk_uuid)
         disk_info = decrypt_disk_uuid(disk_uuid)
-        vm = VmController.get_one_vms(client, :vm_id => vm_id)
-
-        disks = vm.to_hash['VM']['TEMPLATE']['DISK']
-        if disks.nil?
-            return 404, Helper.fault_response('Disk attachment not found for' \
-                " VM #{vm_id} and uuid #{disk_uuid}")
-        end
-
-        disks = [disks] if disks.is_a?(Hash)
-
-        case disk_info[:type]
-        when 0
-            disk = disks.find {|d| d['IMAGE_ID'].to_i == disk_info[:disk_id].to_i }
-        else
-            disk = disks.find {|d| d['DISK_ID'].to_i == disk_info[:disk_id].to_i }
-        end
-
-        if disk.nil?
-            LOGGER.error("Disk attachment not found for VM #{vm_id} and uuid #{disk_uuid}")
-            return 404, Helper.fault_response('Disk attachment not found for' \
-                " VM #{vm_id} and uuid #{disk_uuid}")
-        end
-
-        disk_id_for_detach = (disk['DISK_ID'] || disk_info[:disk_id]).to_i
+        vm, disk = get_vm_disk(client, vm_id, disk_info)
+        disk_id = disk&.[]('DISK_ID').to_s
+        raise Helper::LookupError.new(404, 'Disk not found') unless disk_id.match?(/\A[0-9]+\z/)
 
         (1..120).each do |_attempt|
-            rc = vm.disk_detach(disk_id_for_detach)
+            rc = vm.disk_detach(disk_id.to_i)
             if !OpenNebula.is_error?(rc)
-                LOGGER.info('NIC attached successfully.')
+                LOGGER.info("Disk #{disk_id} detached from VM #{vm_id}")
                 return 200
             end
             sleep 3

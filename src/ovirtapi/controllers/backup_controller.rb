@@ -651,6 +651,12 @@ class BackupController
             return nil, fault.to_json
         end
 
+        requested_uuids = disk_entries.map do |disk|
+            uuid = disk.is_a?(Hash) ? disk['id'] : nil
+            DiskController.decrypt_disk_uuid(uuid)
+            uuid
+        end
+
         vm_hash = vm.to_hash
         vm_disks = vm_hash.dig('VM', 'TEMPLATE', 'DISK')
         vm_disks = [vm_disks] if vm_disks.is_a?(Hash)
@@ -667,8 +673,7 @@ class BackupController
             result[uuid] = disk_id unless uuid.nil?
         end
 
-        selected_disk_ids = disk_entries.map do |disk|
-            uuid = disk['id'] if disk.is_a?(Hash)
+        selected_disk_ids = requested_uuids.map do |uuid|
             unless available_disks.key?(uuid)
                 detail = "Invalid backup disk #{uuid.inspect} for VM #{vm.id}."
                 return nil, Helper.fault_response(detail).to_json
@@ -1051,6 +1056,8 @@ class BackupController
             end
 
             uuids
+        rescue DiskController::DiskUUIDEncodingError
+            raise
         rescue StandardError => e
             LOGGER.error("Error computing disk UUIDs for VM #{vm_id}: #{e.message}")
             return []

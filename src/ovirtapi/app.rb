@@ -257,6 +257,11 @@ def log_authentication_failure(reason, errno = nil)
                 "method=#{request.request_method} path=#{request.path} backend_errno=#{errno}")
 end
 
+def request_disk_uuid(body)
+    disk = body['disk'] if body.is_a?(Hash)
+    disk['id'] if disk.is_a?(Hash)
+end
+
 # Global error handlers to ensure any uncaught failures emit the fault payload
 error Sinatra::NotFound do
     halt 404, Helper.fault_response('Resource not found').to_json
@@ -676,6 +681,7 @@ end
 
 put "#{API_PREFIX}/disks/:id" do
     get_client(request.env['HTTP_AUTHORIZATION'].split(' ').last)
+    DiskController.decrypt_disk_uuid(params[:id])
     halt 200
 end
 
@@ -751,8 +757,8 @@ post "#{API_PREFIX}/vms/:id/diskattachments" do
     client = get_client(request.env['HTTP_AUTHORIZATION'].split(' ').last)
     request_body = JSON.parse(request.body.read)
     vm_id = Helper.uuid_to_int(params[:id])
-    disk_id = DiskController.decrypt_disk_uuid(request_body['disk']['id'])[:disk_id]
-    rc, data = DiskController.create_vm_diskattachment(client, vm_id.to_i, disk_id.to_i)
+    disk = DiskController.decrypt_disk_uuid(request_disk_uuid(request_body), :expected_type => 0)
+    rc, data = DiskController.create_vm_diskattachment(client, vm_id, disk[:disk_id])
     halt rc, data.to_json
 end
 
@@ -980,17 +986,17 @@ post "#{API_PREFIX}/imagetransfers" do
         direction = request_body['direction']
         transfer_format = request_body['format'] # "raw" or "cow"
         if direction=='download'
+            disk = DiskController.decrypt_disk_uuid(request_disk_uuid(request_body))
             backup_id = request_body['backup']['id']
-            # disk_uuid = request_body['disk']['id']
-            disk = DiskController.decrypt_disk_uuid(request_body['disk']['id'])
             status_code, message = ImageTransferController.create_transfer_download(client,
                                                                                     backup_id,
                                                                                     disk,
                                                                                     transfer_format)
         elsif direction=='upload'
-            # Refers to persistent image ID
-            disk_id = DiskController.decrypt_disk_uuid(request_body['disk']['id'])[:disk_id]
-            status_code, message = ImageTransferController.create_transfer_upload(client, disk_id,
+            disk = DiskController.decrypt_disk_uuid(request_disk_uuid(request_body),
+                                                    :expected_type => 0)
+            status_code, message = ImageTransferController.create_transfer_upload(client,
+                                                                                  disk[:disk_id],
                                                                                   transfer_format)
         else
             LOGGER.error "Received wrong direction value for ImageTransfer: #{direction}"
