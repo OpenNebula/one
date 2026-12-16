@@ -22,5 +22,16 @@ import { Logo } from '@modules/styles/themes/layout/logo'
 import { Graphs } from '@modules/styles/themes/layout/graphs'
 import { Overrides } from '@modules/styles/themes/layout/overrides'
 import { ZIndex } from '@modules/styles/themes/layout/zindex'
+import { Effects } from '@modules/styles/themes/layout/effects'
 
-export { Tabs, Table, Navigation, Logo, Page, Overrides, Graphs, ZIndex }
+export {
+  Tabs,
+  Table,
+  Navigation,
+  Logo,
+  Page,
+  Overrides,
+  Graphs,
+  ZIndex,
+  Effects,
+}

@@ -15,7 +15,7 @@
  * ------------------------------------------------------------------------- */
 /* eslint-disable jsdoc/require-jsdoc */
 import { css } from '@emotion/css'
-import { getShimmerStyles } from '@StylesModule'
+import { Effects } from '@StylesModule'
 
 export const getStyles = ({
   palette = {},
@@ -87,7 +87,7 @@ export const getStyles = ({
   }),
 
   shimmer: css(
-    getShimmerStyles({
+    Effects.getShimmerStyles({
       highlight: palette.surface?.skeletonHighlight,
       backgroundColor: palette.surface?.skeleton,
       zIndex: 10,

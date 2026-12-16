@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { getShimmerStyles } from '@StylesModule'
+import { Effects } from '@StylesModule'
 
 const normalizeDimension = (dimension) => {
   if (typeof dimension === 'number') return `${dimension}px`
@@ -98,7 +98,9 @@ export const getStyles = ({
       },
     }),
     ...(animation === 'wave' &&
-      getShimmerStyles({ highlight: theme.palette.surface.skeletonHighlight })),
+      Effects.getShimmerStyles({
+        highlight: theme.palette.surface.skeletonHighlight,
+      })),
     '@media (prefers-reduced-motion: reduce)': {
       animation: 'none',
     },

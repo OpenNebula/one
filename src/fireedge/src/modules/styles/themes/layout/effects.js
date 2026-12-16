@@ -25,7 +25,7 @@ import { alpha } from '@mui/material/styles'
  * @param {number} [options.zIndex] - Stacking order of the wave
  * @returns {object} Shimmer styles
  */
-export const getShimmerStyles = ({ highlight, backgroundColor, zIndex }) => {
+const getShimmerStyles = ({ highlight, backgroundColor, zIndex }) => {
   if (!highlight) return {}
 
   return {
@@ -55,4 +55,8 @@ export const getShimmerStyles = ({ highlight, backgroundColor, zIndex }) => {
       '100%': { transform: 'translateX(100%)' },
     },
   }
+}
+
+export const Effects = {
+  getShimmerStyles,
 }
