@@ -139,50 +139,34 @@ export const Storage = ({ data, config }) => {
     },
   }
   const columns = [
-    { header: T.ID, id: 'id', accessorKey: 'DISK_ID', grow: false },
-    {
-      header: T.Disk,
-      id: 'disk',
-      cell: ({ row }) =>
-        isContextDisk(row.original)
-          ? T.Context
-          : `${T.Disk} ${row.original?.DISK_ID ?? '-'}`,
-    },
-    {
-      header: T.Type,
-      id: 'type',
-      cell: ({ row }) =>
-        isContextDisk(row.original)
-          ? T.Context
-          : isImageDisk(row.original)
-          ? T.ImageDisk
-          : T.VolatileDisk,
-    },
-    {
-      header: T.Snapshots,
-      id: 'snapshots',
-      cell: ({ row }) => {
-        const disk = row.original
-        const count = getDiskSnapshots(disk).length
-        if (!count) return null
+    ...vmdisksTable.columns().map((column) =>
+      column.id === 'snapshots'
+        ? {
+            ...column,
+            cell: ({ row }) => {
+              const disk = row.original
+              const count = getDiskSnapshots(disk).length
+              if (!count) return null
 
-        const label = `${count} ${translate(T.Snapshots).toLowerCase()}`
+              const label = `${count} ${translate(T.Snapshots).toLowerCase()}`
 
-        return canViewSnapshots && !isContextDisk(disk) ? (
-          <Link
-            component="button"
-            type="button"
-            data-cy={`disk-snapshot-link-${disk?.DISK_ID}`}
-            onClick={() => openDiskSnapshots?.(disk?.DISK_ID)}
-            sx={{ color: 'text.action', cursor: 'pointer' }}
-          >
-            {label}
-          </Link>
-        ) : (
-          <Text value={label} />
-        )
-      },
-    },
+              return canViewSnapshots && !isContextDisk(disk) ? (
+                <Link
+                  component="button"
+                  type="button"
+                  data-cy={`disk-snapshot-link-${disk?.DISK_ID}`}
+                  onClick={() => openDiskSnapshots?.(disk?.DISK_ID)}
+                  sx={{ color: 'text.action', cursor: 'pointer' }}
+                >
+                  {label}
+                </Link>
+              ) : (
+                <Text value={label} />
+              )
+            },
+          }
+        : column
+    ),
     {
       header: '',
       id: 'actions',
