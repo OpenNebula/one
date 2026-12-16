@@ -124,14 +124,24 @@ module OpenNebula
             set_status("OFFLINE")
         end
 
-        #Resets monitoring forcing an update
-        def forceupdate()
+        # Resets monitoring and restores the host's administrative state.
+        def forceupdate
+            rc = info
+            return rc if OpenNebula.is_error?(rc)
+
+            initial_state = state_str
+            return Error.new('Host is offline', Error::EACTION) if initial_state == 'OFFLINE'
+
             rc = offline
             return rc if OpenNebula.is_error?(rc)
 
             sleep 0.5
 
-            enable
+            if initial_state == 'DISABLED'
+                disable
+            else
+                enable
+            end
         end
 
         def flush(action)

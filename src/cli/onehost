@@ -329,7 +329,8 @@ CommandParser::CmdParser.new(ARGV) do
     end
 
     forceupdate_desc = <<-EOT.unindent
-        Forces host monitoring update
+        Restarts host monitoring. Disabled hosts stay disabled. Offline hosts
+        are reported as errors.
         Examples:
             onehost forceupdate host01
             onehost forceupdate host01,host02,host03

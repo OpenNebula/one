@@ -391,14 +391,9 @@ class OneHostHelper < OpenNebulaHelper::OneHelper
                 next if host['CLUSTER_ID'].to_i != cluster_id
             end
 
-            state = host['STATE']
-
-            # Skip this host from remote syncing if it's OFFLINE
-            next if Host::HOST_STATES[state.to_i] == 'OFFLINE'
-
             rc = host.forceupdate
 
-            host_errors << host['NAME'] if OpenNebula.is_error?(rc)
+            host_errors << "#{host['NAME']}: #{rc.message}" if OpenNebula.is_error?(rc)
         end
 
         if host_errors.empty?
