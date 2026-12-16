@@ -2552,6 +2552,8 @@ Request::ErrorCode VirtualMachineAPI::nic_attach(int vid,
         return Request::INTERNAL;
     }
 
+    VirtualMachineTemplate::remove_auto_nic_attrs(tmpl, false);
+
     return nic_attach(vid, tmpl, att);
 }
 
@@ -4572,17 +4574,15 @@ void VirtualMachineAPI::release_auto_networks(VirtualMachine* vm, VirtualMachine
                     continue;
                 }
 
-                int ar_id;
-
-                if (nic->vector_value("AR_ID", ar_id) == 0)
+                if (!vm_nic->is_floating_only())
                 {
+                    int ar_id;
+
+                    nic->vector_value("AR_ID", ar_id, -1);
                     vnet->free_addr(ar_id, PoolObjectSQL::VM, vid, vm_nic);
                 }
-                else
-                {
-                    vnet->free_addr(PoolObjectSQL::VM, vid, vm_nic);
-                }
 
+                vnet->remove_vm(vid, nullptr);
                 vnpool->update(vnet.get());
             }
         }
@@ -4718,6 +4718,8 @@ Request::ErrorCode VirtualMachineAllocateAPI::allocate_authorization(Template *t
                                                                      RequestAttributes&  att,
                                                                      PoolObjectAuth *cluster_perms)
 {
+    VirtualMachineTemplate::remove_auto_nic_attrs(*tmpl, false);
+
     AuthRequest ar(att.uid, att.group_ids);
     string      t64;
     string      aname;

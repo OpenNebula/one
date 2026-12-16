@@ -28,6 +28,49 @@ using namespace std;
 std::map<std::string, std::set<std::string> > VirtualMachineTemplate::restricted;
 std::map<std::string, std::set<std::string> > VirtualMachineTemplate::encrypted;
 
+bool VirtualMachineTemplate::is_auto_nic_attr(string name, bool vrouter)
+{
+    one_util::toupper(name);
+
+    if (name == "FLOATING_IP" || name == "FLOATING_ONLY" || name == "VROUTER_MANAGEMENT")
+    {
+        return !vrouter;
+    }
+
+    return name.starts_with("VROUTER_") || name == "IP6_GLOBAL" ||
+           name == "IP6_ULA" || name == "IP6_LINK";
+}
+
+/* -------------------------------------------------------------------------- */
+
+void VirtualMachineTemplate::remove_auto_nic_attrs(Template& tmpl, bool vrouter)
+{
+    tmpl.erase("VROUTER_ID");
+
+    for (const auto* name : {"NIC", "NIC_ALIAS", "NIC_DEFAULT", "PCI"})
+    {
+        vector<VectorAttribute*> attributes;
+        tmpl.get(name, attributes);
+
+        for (auto* attribute : attributes)
+        {
+            const auto& values = attribute->value();
+
+            for (auto it = values.begin(); it != values.end(); )
+            {
+                const auto& key = (it++)->first;
+
+                if (is_auto_nic_attr(key, vrouter))
+                {
+                    attribute->remove(key);
+                }
+            }
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+
 int VirtualMachineTemplate::validate_cpu_features(const VectorAttribute * cpu_model,
                                                    string& error)
 {

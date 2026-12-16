@@ -206,7 +206,7 @@ class OneVMHelper < OpenNebulaHelper::OneHelper
 
         vm_nics.each do |nic|
             ['IP', 'EXTERNAL_IP', 'IP6_GLOBAL', 'IP6_ULA', 'IP6', 'VROUTER_IP',
-             'VROUTER_IP6_GLOBAL', 'VROUTER_IP6_ULA'].each do |attr|
+             'VROUTER_IP6_GLOBAL', 'VROUTER_IP6_ULA', 'VROUTER_IP6'].each do |attr|
                 if nic.key?(attr)
                     ips.push(nic[attr])
                 end
@@ -1053,7 +1053,7 @@ class OneVMHelper < OpenNebulaHelper::OneHelper
                 end
 
                 ['VROUTER_IP', 'VROUTER_IP6_LINK', 'VROUTER_IP6_ULA',
-                 'VROUTER_IP6_GLOBAL'].each do |attr|
+                 'VROUTER_IP6_GLOBAL', 'VROUTER_IP6'].each do |attr|
                     next unless nic.key?(attr)
 
                     ipstr = { 'IP' => nic.delete(attr) + ' (VRouter)',

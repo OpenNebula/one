@@ -21,6 +21,7 @@
 #include "PoolObjectSQL.h"
 
 class AuthRequest;
+class VirtualMachineNics;
 
 /**
  * The VirtualMachine NIC attribute
@@ -101,9 +102,10 @@ public:
     /**
      *  Releases the network leases and SGs associated to this NIC
      *    @param vmid of the VM
+     *    @param remaining NICs still attached after a detach or failed attach
      *    @return 0 if resources has been freed
      */
-    int release_network_leases(int vmid);
+    int release_network_leases(int vmid, const VirtualMachineNics * remaining);
 
     /**
      *  Marshall disk attributes in XML format with just essential information
@@ -423,6 +425,9 @@ public:
      *    @param vmid of the VM
      */
     void release_network_leases(int vmid);
+
+    /** Check for a floating-only NIC still attached to this network. */
+    bool has_floating_only_nic(int vnid) const;
 
     /* ---------------------------------------------------------------------- */
     /* Attach nic interface                                                   */

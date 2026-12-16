@@ -26,7 +26,7 @@ using namespace std;
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-int VirtualMachineNic::release_network_leases(int vmid)
+int VirtualMachineNic::release_network_leases(int vmid, const VirtualMachineNics * remaining)
 {
     Nebula& nd = Nebula::instance();
     VirtualNetworkPool* vnpool = nd.get_vnpool();
@@ -50,16 +50,19 @@ int VirtualMachineNic::release_network_leases(int vmid)
         return -1;
     }
 
-    int ar_id;
-
-    if (vector_value("AR_ID", ar_id) == 0)
+    if (!is_floating_only())
     {
+        int ar_id;
+
+        if (vector_value("AR_ID", ar_id) != 0)
+        {
+            ar_id = -1;
+        }
+
         vn->free_addr(ar_id, PoolObjectSQL::VM, vmid, this);
     }
-    else
-    {
-        vn->free_addr(PoolObjectSQL::VM, vmid, this);
-    }
+
+    vn->remove_vm(vmid, remaining);
 
     vn->mirror_release_port(vmid, get_nic_id());
 
@@ -222,6 +225,11 @@ void VirtualMachineNic::to_xml_short(std::ostringstream& oss) const
     if (!ip6.empty())
     {
         oss << "<IP6>" << one_util::escape_xml(ip6) << "</IP6>";
+    }
+
+    if (!vector_value("VROUTER_IP6").empty())
+    {
+        XML_NIC_ATTR(oss, "VROUTER_IP6");
     }
 
     if (!ip6_ula.empty())
@@ -542,6 +550,26 @@ int VirtualMachineNics::get_auto_network_leases(int vm_id, int uid,
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
+bool VirtualMachineNics::has_floating_only_nic(int vnid) const
+{
+    for (const auto& entry : a_set)
+    {
+        const auto * nic = static_cast<const VirtualMachineNic *>(entry.second);
+        int net_id;
+
+        if (nic->is_floating_only() && nic->vector_value("NETWORK_ID", net_id) == 0 &&
+            net_id == vnid)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
 void VirtualMachineNics::release_network_leases(int vmid)
 {
     SecurityGroupPool*  sgpool = Nebula::instance().get_secgrouppool();
@@ -557,7 +585,7 @@ void VirtualMachineNics::release_network_leases(int vmid)
 
     for (nic_iterator it = begin(); it != end() ; ++it)
     {
-        (*it)->release_network_leases(vmid);
+        (*it)->release_network_leases(vmid, nullptr);
     }
 }
 
@@ -711,7 +739,7 @@ int VirtualMachineNics::set_up_attach_nic(int vmid, int uid, int cluster_id,
         {
             ostringstream oss;
 
-            nic->release_network_leases(vmid);
+            nic->release_network_leases(vmid, this);
 
             delete nic;
 

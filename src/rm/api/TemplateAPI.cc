@@ -356,6 +356,8 @@ Request::ErrorCode TemplateAPI::instantiate_helper(int oid,
         return ec;
     }
 
+    VirtualMachineTemplate::remove_auto_nic_attrs(*tmpl, false);
+
     if ( extra_tmpl )
     {
         tmpl->merge(extra_tmpl);

@@ -15,6 +15,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "VirtualMachineNic.h"
+#include "VirtualMachineTemplate.h"
 #include "VirtualNetwork.h"
 #include "VirtualNetworkPool.h"
 #include "VirtualNetworkTemplate.h"
@@ -1168,6 +1169,11 @@ int VirtualNetwork::nic_update(VirtualMachineNic *nic, int vm_id,
 
     for (auto update : update_attr->value())
     {
+        if (VirtualMachineTemplate::is_auto_nic_attr(update.first, false))
+        {
+            continue;
+        }
+
         if (update.first == "MIRRORS")
         {
             mirror_set_nic(nic->vector_attribute(), vm_id);
@@ -1332,6 +1338,15 @@ int VirtualNetwork::nic_attribute(
 
     if (nic->is_floating_only())
     {
+        // Floating-only NICs skip allocation, which normally applies the AR VLAN.
+        string ar_vlan;
+
+        if (nic->vector_value("AR_ID", ar_id) == 0 &&
+            ar_pool.get_attribute("VLAN_ID", ar_vlan, ar_id) == 0 && !ar_vlan.empty())
+        {
+            nic->replace("VLAN_ID", ar_vlan);
+        }
+
         rc = AddressRange::allocate_random_addr(nic->vector_attribute());
     }
     else if (ip_ne == 1)
@@ -1357,6 +1372,11 @@ int VirtualNetwork::nic_attribute(
 
     for (const auto& inherit : inherit_attrs)
     {
+        if (VirtualMachineTemplate::is_auto_nic_attr(inherit, false))
+        {
+            continue;
+        }
+
         if (auto va = PoolObjectSQL::get_template_attribute(inherit))
         {
             // Vector attribute, inherit all its values
@@ -1364,6 +1384,11 @@ int VirtualNetwork::nic_attribute(
 
             for (const auto& val : values)
             {
+                if (VirtualMachineTemplate::is_auto_nic_attr(val.first, false))
+                {
+                    continue;
+                }
+
                 string current_val = nic->vector_value(val.first);
 
                 if (current_val.empty() && !val.second.empty())
@@ -2291,108 +2316,104 @@ int VirtualNetwork::free_leases(VirtualNetworkTemplate * leases_template,
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-void VirtualNetwork::free_addr(unsigned int arid,
-                               PoolObjectSQL::ObjectType ot,
-                               int oid,
+void VirtualNetwork::free_addr(int arid, PoolObjectSQL::ObjectType ot, int oid,
                                const VirtualMachineNic * nic)
 {
-    string addr_s;
+    const bool vrouter = ot == PoolObjectSQL::VROUTER;
 
-    if ( nic->is_shared())
+    if (nic->is_shared())
     {
-        addr_s = nic->vector_value("IP");
+        auto ip = nic->vector_value(vrouter ? "VROUTER_IP" : "IP");
 
-        if (!addr_s.empty())
+        if (!ip.empty())
         {
-            ar_pool.free_addr_by_ip(arid, ot, oid, addr_s);
+            if (arid < 0)
+            {
+                ar_pool.free_addr_by_ip(ot, oid, ip);
+            }
+            else
+            {
+                ar_pool.free_addr_by_ip(arid, ot, oid, ip);
+            }
         }
         else
         {
-            addr_s = nic->vector_value("IP6");
+            auto ip6 = nic->vector_value(vrouter ? "VROUTER_IP6" : "IP6");
 
-            if (addr_s.empty())
+            if (vrouter && ip6.empty())
+            {
+                ip6 = nic->vector_value("IP6"); // Older routers stored the IPv6 lease here.
+            }
+
+            if (ip6.empty())
             {
                 return;
             }
 
-            ar_pool.free_addr_by_ip6(arid, ot, oid, addr_s);
+            if (arid < 0)
+            {
+                ar_pool.free_addr_by_ip6(ot, oid, ip6);
+            }
+            else
+            {
+                ar_pool.free_addr_by_ip6(arid, ot, oid, ip6);
+            }
         }
     }
     else
     {
-        if (ot == PoolObjectSQL::VROUTER)
+        const auto& mac = nic->vector_value(vrouter ? "VROUTER_MAC" : "MAC");
+
+        if (arid < 0)
         {
-            addr_s = nic->vector_value("VROUTER_MAC");
+            ar_pool.free_addr(ot, oid, mac);
         }
         else
         {
-            addr_s = nic->vector_value("MAC");
+            ar_pool.free_addr(arid, ot, oid, mac);
         }
-
-        ar_pool.free_addr(arid, ot, oid, addr_s);
-    }
-
-    if (ot == PoolObjectSQL::VROUTER)
-    {
-        vrouters.del(oid);
-    }
-    else if (ot == PoolObjectSQL::VM && !ar_pool.has_vm(oid))
-    {
-        clear_update_vm(oid);
     }
 }
 
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-void VirtualNetwork::free_addr(PoolObjectSQL::ObjectType ot,
-                               int oid,
-                               const VirtualMachineNic * nic)
+void VirtualNetwork::remove_vm(int vmid, const VirtualMachineNics * remaining)
 {
-    string addr_s;
-
-    if ( nic->is_shared())
+    if (remaining && remaining->has_floating_only_nic(oid))
     {
-        addr_s = nic->vector_value("IP");
+        return;
+    }
 
-        if (!addr_s.empty())
-        {
-            ar_pool.free_addr_by_ip(ot, oid, addr_s);
-        }
-        else
-        {
-            addr_s = nic->vector_value("IP6");
+    if (!ar_pool.has_vm(vmid))
+    {
+        clear_update_vm(vmid);
+    }
+}
 
-            if (addr_s.empty())
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
+void VirtualNetwork::remove_vrouter(int vrid, const Template * remaining)
+{
+    // Non-floating NICs also keep the router associated with the network.
+    if (remaining)
+    {
+        vector<const VectorAttribute *> nics;
+        remaining->get("NIC", nics);
+
+        for (const auto * nic : nics)
+        {
+            int vnid;
+
+            if (nic->vector_value("NETWORK_ID", vnid) == 0 && vnid == oid)
             {
                 return;
             }
-
-            ar_pool.free_addr_by_ip6(ot, oid, addr_s);
         }
     }
-    else
-    {
-        if (ot == PoolObjectSQL::VROUTER)
-        {
-            addr_s = nic->vector_value("VROUTER_MAC");
-        }
-        else
-        {
-            addr_s = nic->vector_value("MAC");
-        }
 
-        ar_pool.free_addr(ot, oid, addr_s);
-    }
-
-    if (ot == PoolObjectSQL::VROUTER)
-    {
-        vrouters.del(oid);
-    }
-    else if (ot == PoolObjectSQL::VM && !ar_pool.has_vm(oid))
-    {
-        clear_update_vm(oid);
-    }
+    vrouters.del(vrid);
 }
 
 /* -------------------------------------------------------------------------- */

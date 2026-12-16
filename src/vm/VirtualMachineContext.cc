@@ -69,6 +69,7 @@ const std::vector<ContextVariable> NETWORK6_CONTEXT =
     {"IP6_METHOD", "IP6_METHOD", "", true},
     {"IP6_PREFIX_LENGTH", "PREFIX_LENGTH", "", true},
     {"VROUTER_IP6", "VROUTER_IP6_GLOBAL", "VROUTER_IP6", false},
+    {"VROUTER_IP6_PREFIX_LENGTH", "VROUTER_IP6_PREFIX_LENGTH", "", false},
     {"EXTERNAL", "EXTERNAL", "", false},
 };
 

@@ -73,6 +73,12 @@ public:
         Template::parse_restricted(ra, restricted);
     }
 
+    /** Attributes supplied by the lease or by OpenNebula's Virtual Router. */
+    static bool is_auto_nic_attr(std::string name, bool vrouter);
+
+    /** Strip generated values before authorizing a user-supplied VM or router template. */
+    static void remove_auto_nic_attrs(Template& tmpl, bool vrouter);
+
     // -------------------------------------------------------------------------
     // UpdateConf attributes
     // -------------------------------------------------------------------------

@@ -275,10 +275,11 @@ private:
      * Releases the network lease taken by this NIC
      *
      * @param nic NIC to be released
+     * @param remaining router template after detach, or nullptr for full removal
      *
      * @return 0 on success, -1 otherwise
      */
-    int release_network_leases(const VirtualMachineNic  * nic);
+    int release_network_leases(const VirtualMachineNic * nic, const Template * remaining);
 
     /**
      * Returns the nic with the giver nic_id, or 0

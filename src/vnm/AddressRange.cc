@@ -15,6 +15,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "AddressRange.h"
+#include "VirtualMachineTemplate.h"
 #include "Attribute.h"
 #include "VirtualNetworkPool.h"
 #include "NebulaUtil.h"
@@ -1536,6 +1537,11 @@ void AddressRange::set_vnet(VectorAttribute *nic, const set<string> &inherit) co
 
     for (const auto& inherited : inherit)
     {
+        if (VirtualMachineTemplate::is_auto_nic_attr(inherited, false))
+        {
+            continue;
+        }
+
         string current_val = nic->vector_value(inherited);
         string inherit_val = attr->vector_value(inherited);
 
@@ -1666,6 +1672,7 @@ void AddressRange::allocate_by_index(unsigned int index,
     }
     else
     {
+        nic->remove("SHARED");
         set_mac(index, nic);
     }
 
@@ -1686,6 +1693,19 @@ void AddressRange::allocate_by_index(unsigned int index,
         set_ip6_static(index, nic);
     }
 
+    // The VM's individual lease may replace AR_ID with a different range.
+    if (ot == PoolObjectSQL::VROUTER)
+    {
+        if (is_ipv6_static())
+        {
+            nic->replace("VROUTER_IP6_PREFIX_LENGTH", attr->vector_value("PREFIX_LENGTH"));
+        }
+        else if (is_ipv6())
+        {
+            nic->replace("VROUTER_IP6_PREFIX_LENGTH", "64");
+        }
+    }
+
     set_vnet(nic, inherit);
 
     set_allocated_addr(ot, obid, index);
@@ -1703,8 +1723,9 @@ int AddressRange::allocate_random_addr(VectorAttribute* nic)
 
     nic->replace("MAC", mac_to_s(rmac));
 
+    nic->remove("SHARED");
     nic->remove("IP");
-
+    nic->remove("IP6");
     nic->remove("IP6_LINK");
     nic->remove("IP6_ULA");
     nic->remove("IP6_GLOBAL");

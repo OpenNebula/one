@@ -16,6 +16,8 @@
 
 require 'vnmmad'
 require 'fileutils'
+require 'ipaddr'
+require 'shellwords'
 require_relative 'Mirror'
 
 # Implementation of the Open vSwitch driver
@@ -478,16 +480,19 @@ class OpenvSwitchVLAN < VNMMAD::VNMDriver
         add_flow("#{base},udp,nw_src=0.0.0.0/32,tp_src=68,nw_dst=255.255.255.255/32,tp_dst=67",
                  pass, 44000)
 
-        ipv6s = []
+        ipv6_keys = [
+            :ip6, :ip6_global, :ip6_link, :ip6_ula,
+            :vrouter_ip6, :vrouter_ip6_global, :vrouter_ip6_link, :vrouter_ip6_ula
+        ]
 
-        [:ip6, :ip6_global, :ip6_link, :ip6_ula].each do |key|
-            ipv6s << @nic[key] if !@nic[key].nil? && !@nic[key].empty?
-        end
+        ipv6_keys.each do |key|
+            address = @nic[key]
+            next unless address.is_a?(String) && address.match?(/\A[0-9a-f:.]+\z/i)
 
-        if !ipv6s.empty?
-            ipv6s.each do |ip|
-                add_flow("#{base},ipv6,ipv6_src=#{ip}", pass, 45000)
-            end
+            ip = IPAddr.new(address)
+            add_flow("#{base},ipv6,ipv6_src=#{ip}", pass, 45000) if ip.ipv6?
+        rescue IPAddr::InvalidAddressError
+            next
         end
 
         # ICMPv6 Neighbor Discovery Protocol (ARP replacement for IPv6)
@@ -550,8 +555,9 @@ class OpenvSwitchVLAN < VNMMAD::VNMDriver
     def add_flow(filter, action, priority = nil)
         priority = (priority.to_s.empty? ? '' : "priority=#{priority},")
 
-        run "#{command(:ovs_ofctl)} add-flow " <<
-            "#{@nic[:bridge]} '#{filter},#{priority}actions=#{action}'"
+        flow = "#{filter},#{priority}actions=#{action}"
+        args = Shellwords.join(['--', 'add-flow', @nic[:bridge], flow])
+        run "#{command(:ovs_ofctl)} #{args}"
     end
 
     def del_flow(filter)

@@ -1158,12 +1158,12 @@ void VirtualMachinePool::delete_attach_nic(std::unique_ptr<VirtualMachine> vm)
 
         tmpl.set(nic_a->vector_attribute()->clone());
 
-        nic_a->release_network_leases(oid);
+        nic_a->release_network_leases(oid, &vm->nics);
 
         vm->clear_nic_alias_context(nic_id, alias_id);
     }
 
-    nic->release_network_leases(oid);
+    nic->release_network_leases(oid, &vm->nics);
 
     vm->delete_attach_alias(nic);
 

@@ -48,6 +48,7 @@ static void prepare_nic_vm(VectorAttribute * nic)
     {
         vrouter_prefix(nic, "MAC");
         vrouter_prefix(nic, "IP");
+        vrouter_prefix(nic, "IP6");
         vrouter_prefix(nic, "IP6_LINK");
         vrouter_prefix(nic, "IP6_ULA");
         vrouter_prefix(nic, "IP6_GLOBAL");
@@ -413,19 +414,19 @@ void VirtualRouter::release_network_leases()
 
         VirtualMachineNic nic(vatt, nic_id);
 
-        release_network_leases(&nic);
+        release_network_leases(&nic, nullptr);
     }
 }
 
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-int VirtualRouter::release_network_leases(const VirtualMachineNic * nic)
+int VirtualRouter::release_network_leases(const VirtualMachineNic * nic,
+                                          const Template * remaining)
 {
     VirtualNetworkPool* vnpool = Nebula::instance().get_vnpool();
 
-    int     vnid;
-    int     ar_id;
+    int vnid;
 
     if (nic == nullptr)
     {
@@ -444,14 +445,19 @@ int VirtualRouter::release_network_leases(const VirtualMachineNic * nic)
         return -1;
     }
 
-    if (nic->vector_value("AR_ID", ar_id) == 0)
+    if (!nic->vector_value("VROUTER_MAC").empty())
     {
+        int ar_id;
+
+        if (nic->vector_value("AR_ID", ar_id) != 0)
+        {
+            ar_id = -1;
+        }
+
         vn->free_addr(ar_id, PoolObjectSQL::VROUTER, oid, nic);
     }
-    else
-    {
-        vn->free_addr(PoolObjectSQL::VROUTER, oid, nic);
-    }
+
+    vn->remove_vrouter(oid, remaining);
 
     vnpool->update(vn.get());
 
@@ -648,9 +654,9 @@ int VirtualRouter::detach_nic(int nic_id)
 
     VirtualMachineNic nic_obj(nic, nic_id);
 
-    release_network_leases(&nic_obj);
-
     obj_template->remove(nic);
+
+    release_network_leases(&nic_obj, obj_template.get());
 
     // Update quotas
     tmpl.set(nic);
@@ -690,6 +696,8 @@ VectorAttribute* VirtualRouter::get_nic(int nic_id) const
 void VirtualRouter::set_auth_request(int uid, AuthRequest& ar, Template *tmpl,
                                      bool check_lock)
 {
+    VirtualMachineTemplate::remove_auto_nic_attrs(*tmpl, true);
+
     VirtualMachineNics tnics(tmpl);
 
     for (auto nic : tnics)

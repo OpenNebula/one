@@ -27,6 +27,7 @@
 #include <string>
 
 class VirtualMachineNic;
+class VirtualMachineNics;
 
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
@@ -445,21 +446,35 @@ public:
 
     /**
      *  Release previously given address lease
-     *    @param arid of the address range where the address was leased from
+     *    @param arid of the address range, or -1 to search all ranges
      *    @param ot the type of the object requesting the address
      *    @param oid the id of the object requesting the address
      *    @param nic the VirtualMachine NIC
      */
-    void free_addr(unsigned int arid, PoolObjectSQL::ObjectType ot, int oid,
+    void free_addr(int arid, PoolObjectSQL::ObjectType ot, int oid,
                    const VirtualMachineNic * nic);
+
     /**
-     *  Release previously given address lease
+     *  Release previously given address lease from any range
      *    @param ot the type of the object requesting the address
      *    @param oid the id of the object requesting the address
      *    @param nic the VirtualMachine NIC
      */
     void free_addr(PoolObjectSQL::ObjectType ot, int oid,
-                   const VirtualMachineNic * nic);
+                   const VirtualMachineNic * nic)
+    {
+        free_addr(-1, ot, oid, nic);
+    }
+
+    /** Stop tracking VM updates once no lease or floating-only NIC remains.
+     *  Pass nullptr when no floating-only NIC can remain.
+     */
+    void remove_vm(int vmid, const VirtualMachineNics * remaining);
+
+    /** Remove the router after its last NIC leaves this network.
+     *  Pass the template after detach, or nullptr for full removal.
+     */
+    void remove_vrouter(int vrid, const Template * remaining);
 
     /**
      *  Release all previously given address leases to the given object
