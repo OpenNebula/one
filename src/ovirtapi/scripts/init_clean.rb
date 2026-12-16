@@ -47,7 +47,8 @@ def self.wipe_tmp_directory
 
     return 0 if success
 
-    STDERR.puts "Error: Unable to completely clean tmp images path at #{TMP_IMAGES_PATH} after #{max_retries} attempts."
+    STDERR.puts "Error: Unable to completely clean tmp images path at #{TMP_IMAGES_PATH} " \
+                "after #{max_retries} attempts."
     return 1
 end
 

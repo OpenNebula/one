@@ -158,7 +158,8 @@ class BackupController
             mapping = File.exist?(mapping_path) ? JSON.parse(File.read(mapping_path)) : {}
             if new_backup
                 mapping.delete_if do |old_uuid, entry|
-                    next false unless entry['vm_id'].to_s == vm_id.to_s && provisional_backup?(entry)
+                    next false unless entry['vm_id'].to_s == vm_id.to_s &&
+                                      provisional_backup?(entry)
 
                     LOGGER.info "Removing stale backup mapping #{old_uuid} for VM #{vm_id}"
                     true
@@ -832,7 +833,9 @@ class BackupController
                 LOGGER.info "VM #{vm_id} already in backup state."
             end
 
-            uuid = record_pending_backup(mapping_path, vm_id, increment_source, :new_backup => new_backup)
+            uuid = record_pending_backup(
+                mapping_path, vm_id, increment_source, :new_backup => new_backup
+            )
             save_last_backup_description(vm, veeam_description, uuid)
             uuid
         end

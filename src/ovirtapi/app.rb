@@ -620,7 +620,9 @@ get "#{API_PREFIX}/vms/:id/backups/:backup_id" do
             end
 
             if ONEBEX_PORT.to_s.empty?
-                LOGGER.error 'OneBEX Port not defined. Please configure it in config/environment.rb.'
+                LOGGER.error(
+                    'OneBEX Port not defined. Please configure it in config/environment.rb.'
+                )
                 halt 500, Helper.fault_response('OneBEX Port not defined.')
             end
 
