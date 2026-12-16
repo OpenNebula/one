@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-import { prettyBytes } from '@UtilsModule'
+import { formatDisplaySize } from '@UtilsModule'
 
 import {
   CUSTOM_HOST_HYPERVISOR,
@@ -63,8 +63,8 @@ export const getAllocatedInfo = (host) => {
 
   const isMemUsageNegative = +MEM_USAGE < 0
   const percentMemUsed = +MAX_MEM > 0 ? (+MEM_USAGE * 100) / +MAX_MEM || 0 : 0
-  const usedMemBytes = prettyBytes(Math.abs(+MEM_USAGE))
-  const totalMemBytes = prettyBytes(+MAX_MEM)
+  const usedMemBytes = formatDisplaySize(Math.abs(+MEM_USAGE))
+  const totalMemBytes = formatDisplaySize(+MAX_MEM)
   const percentMemLabel = `${isMemUsageNegative ? '-' : ''} ${usedMemBytes} / ${
     +MAX_MEM > 0 ? totalMemBytes : '-'
   }  (${+MAX_MEM > 0 ? Math.round(percentMemUsed) : '--'}%)`
@@ -259,8 +259,8 @@ export const getNumaMemory = (numa) => {
 
   const isMemUsageNegative = +USED < 0
   const percentMemUsed = (+USED * 100) / +TOTAL || 0
-  const usedMemBytes = prettyBytes(Math.abs(+USED))
-  const totalMemBytes = prettyBytes(+TOTAL)
+  const usedMemBytes = formatDisplaySize(Math.abs(+USED))
+  const totalMemBytes = formatDisplaySize(+TOTAL)
   const percentMemLabel = `${
     isMemUsageNegative ? '-' : ''
   }${usedMemBytes} / ${totalMemBytes} 

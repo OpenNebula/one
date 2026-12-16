@@ -26,7 +26,7 @@ import { T } from '@ConstantsModule'
 import {
   aggregateOwnership,
   aggregatePermissions,
-  prettyBytes,
+  formatDisplaySize,
   timeToString,
 } from '@UtilsModule'
 import { getStyles } from '@modules/resources/OneLlmModel/Tabs/Info/styles'
@@ -112,7 +112,7 @@ export const Info = ({ data = {}, config = {} }) => {
                     T.Size,
                     source.size == null
                       ? undefined
-                      : prettyBytes(source.size, 'B'),
+                      : formatDisplaySize(source.size, 'B'),
                   ],
                   [T.Registered, timeToString(registered)],
                 ].map(([label, value]) => [label, value ?? '-'])}

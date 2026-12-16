@@ -18,7 +18,7 @@ import {
   createTable,
   getLockIcon,
   timeFromMilliseconds,
-  prettyBytes,
+  formatDisplaySize,
 } from '@UtilsModule'
 import { Box } from '@mui/material'
 import PropTypes from 'prop-types'
@@ -155,13 +155,15 @@ export const VM_COLUMNS = [
   {
     header: T.Memory,
     id: 'memory',
+    accessorFn: (row) => +row?.TEMPLATE?.MEMORY || 0,
     cell: ({ row }) =>
-      prettyBytes(row?.original?.TEMPLATE?.MEMORY ?? 0, UNITS.MB),
+      formatDisplaySize(row?.original?.TEMPLATE?.MEMORY ?? 0, UNITS.MB),
   },
   {
     header: T.DiskSize,
     id: 'disk_size',
-    cell: ({ row }) => prettyBytes(getDiskSize(row.original), UNITS.MB),
+    accessorFn: getDiskSize,
+    cell: ({ row }) => formatDisplaySize(getDiskSize(row.original), UNITS.MB),
   },
   {
     header: T.IP,
@@ -230,9 +232,9 @@ export const VM_DISK_COLUMNS = [
       const { SIZE = 0, MONITOR_SIZE = 0 } = row?.original ?? {}
       const size = Number(SIZE)
       const monitorSize = Number(MONITOR_SIZE)
-      const label = `${monitorSize ? prettyBytes(monitorSize, 'MB') : '-'}/${
-        size ? prettyBytes(size, 'MB') : '-'
-      }`
+      const label = `${
+        monitorSize ? formatDisplaySize(monitorSize, 'MB') : '-'
+      }/${size ? formatDisplaySize(size, 'MB') : '-'}`
 
       return (
         <ProgressBar
@@ -416,7 +418,9 @@ export const VM_DISK_SNAPSHOT_COLUMNS = [
     header: T.DiskSize,
     id: 'size',
     cell: ({ row }) =>
-      +row.original?.SIZE ? prettyBytes(+row.original.SIZE, UNITS.MB) : '-',
+      +row.original?.SIZE
+        ? formatDisplaySize(+row.original.SIZE, UNITS.MB)
+        : '-',
   },
 ]
 
@@ -440,7 +444,7 @@ export const VM_SNAPSHOT_COLUMNS = [
     header: T.SystemDiskSize,
     id: 'system_disk_size',
     cell: ({ row }) =>
-      prettyBytes(row.original?.SYSTEM_DISK_SIZE ?? 0, UNITS.MB),
+      formatDisplaySize(row.original?.SYSTEM_DISK_SIZE ?? 0, UNITS.MB),
   },
 ]
 
@@ -483,7 +487,8 @@ export const VM_BACKUP_COLUMNS = [
   {
     header: T.Size,
     id: 'size',
-    cell: ({ row }) => prettyBytes(row.original?.SIZE ?? 0, UNITS.MB),
+    accessorFn: (row) => +row?.SIZE || 0,
+    cell: ({ row }) => formatDisplaySize(row.original?.SIZE ?? 0, UNITS.MB),
   },
   {
     header: T.Persistent,

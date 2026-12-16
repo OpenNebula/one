@@ -32,7 +32,7 @@ import {
   aggregateMetrics,
   createActions,
   getPermissionOctet,
-  prettyBytes,
+  formatDisplaySize,
 } from '@UtilsModule'
 import { Trash, Cancel } from 'iconoir-react'
 
@@ -82,7 +82,7 @@ export const AggregatedView = ({
           ...new Set(selectedData.map(({ source }) => source?.type ?? '-')),
         ].join(', ') || '-',
       size: selectedData.every(({ source }) => source?.size != null)
-        ? prettyBytes(metrics['source.size'], 'B')
+        ? formatDisplaySize(metrics['source.size'], 'B')
         : '-',
     }
   }, [selectedData])

@@ -17,15 +17,17 @@
 import { Component, forwardRef } from 'react'
 import PropTypes from 'prop-types'
 
-import { InputAdornment, MenuItem, Select } from '@mui/material'
+import { Box } from '@mui/material'
+import { NavArrowDown } from 'iconoir-react'
 
+import { Dropdown } from '@modules/components/primitives/Dropdown'
 import { InputField } from '@modules/components/primitives/Fields'
 import { getStyles } from '@modules/components/primitives/Inputs/Unit/styles'
 import { T } from '@ConstantsModule'
 import { useTranslation } from '@ProvidersModule'
 
 /**
- * Input with a unit selector embedded at the end.
+ * Dropdown with a numeric input and a unit selector at the end.
  *
  * @param {object} props - Props
  * @param {string} props.cy - Cypress selector prefix
@@ -56,55 +58,66 @@ export const UnitInput = forwardRef(
     const isReadOnly = isDisabled || InputProps.readOnly
 
     return (
-      <InputField
-        {...props}
+      <Dropdown
         ref={ref}
+        dataCy={`${cy}-unit`}
+        getOptionDataCy={(prefix, option) => `${prefix}-${option}`}
+        initialValue={unit}
+        onChange={onUnitChange}
+        options={units}
+        filterOptions={(options) => options}
         isDisabled={isReadOnly}
-        inputProps={{
-          'data-cy': cy,
-          ...inputProps,
-        }}
-        InputProps={{
-          ...InputProps,
-          readOnly: isReadOnly,
-          endAdornment: (
-            <>
-              {InputProps.endAdornment}
-              <InputAdornment
-                className="textfield-adornment-end"
-                position="end"
-                sx={(theme) => getStyles({ theme }).adornment}
-              >
-                <Select
-                  data-cy={`${cy}-unit`}
-                  value={unit}
-                  onChange={(event) => onUnitChange?.(event.target.value)}
-                  variant="standard"
-                  disableUnderline
-                  disabled={isReadOnly}
-                  inputProps={{
-                    'aria-label': translate(unitLabel),
-                  }}
-                  MenuProps={{
-                    PaperProps: {
-                      sx: (theme) => getStyles({ theme }).menuPaper,
-                    },
-                  }}
-                  sx={(theme) => getStyles({ theme }).select}
-                >
-                  {units.map((option, index) => (
-                    <MenuItem
-                      key={`${option}-${index}`}
-                      value={option}
-                      data-cy={`${cy}-unit-${option}`}
-                    >
-                      {option}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </InputAdornment>
-            </>
-          ),
+        renderInput={(params, { inputRef, isOpen, onToggle }) => {
+          const { ref: anchorRef, ...dropdownInputProps } = params.InputProps
+          const { value, onChange, ...fieldInputProps } = params.inputProps
+
+          return (
+            <InputField
+              {...props}
+              ref={inputRef}
+              isDisabled={isReadOnly}
+              inputProps={{
+                ...fieldInputProps,
+                'data-cy': cy,
+                ...inputProps,
+                readOnly: isReadOnly,
+                onKeyDown: (event) => {
+                  inputProps.onKeyDown?.(event)
+
+                  if (!isOpen) event.defaultMuiPrevented = true
+                },
+              }}
+              sx={(theme) => getStyles({ theme })}
+              InputProps={{
+                ...dropdownInputProps,
+                ...InputProps,
+                readOnly: isReadOnly,
+              }}
+              endIcon={
+                <>
+                  {InputProps.endAdornment}
+                  <Box
+                    ref={anchorRef}
+                    component="button"
+                    type="button"
+                    className="unit-selector"
+                    data-cy={`${cy}-unit`}
+                    aria-label={translate(unitLabel)}
+                    aria-expanded={isOpen}
+                    disabled={isReadOnly}
+                    onClick={onToggle}
+                  >
+                    <span>{unit}</span>
+                    <NavArrowDown
+                      width="16px"
+                      height="16px"
+                      strokeWidth={1.6}
+                    />
+                  </Box>
+                </>
+              }
+            />
+          )
         }}
       />
     )

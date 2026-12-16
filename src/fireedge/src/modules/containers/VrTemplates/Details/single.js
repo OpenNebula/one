@@ -26,7 +26,7 @@ import {
 } from '@ComponentsModule'
 
 import { Component } from 'react'
-import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
+import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
 import { VmTemplate, VrTemplate } from '@ResourcesModule'
 import { getLabelTags } from '@ModelsModule'
 import {
@@ -325,7 +325,7 @@ export const SingleView = ({
             labels: [
               [selectedTemplate?.TEMPLATE?.CPU ?? 1, T.CPU],
               [
-                prettyBytes(selectedTemplate?.TEMPLATE?.MEMORY, UNITS.MB),
+                formatDisplaySize(selectedTemplate?.TEMPLATE?.MEMORY, UNITS.MB),
                 T.Memory,
               ],
               [

@@ -30,7 +30,7 @@ import {
   getImageType,
   imageTable,
 } from '@ModelsModule'
-import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
+import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import { Backups as BackupsResource } from '@ResourcesModule'
 
@@ -102,7 +102,7 @@ export function Backups() {
             GNAME,
             +PERSISTENT ? T.Persistent : T.NonPersistent,
             getBackupRunningVms(backup),
-            prettyBytes(+SIZE || 0, 'MB'),
+            formatDisplaySize(+SIZE || 0, 'MB'),
             REGTIME && timeFromMilliseconds(+REGTIME).toRelative(),
           ]
             .filter((value) => value || value === 0)

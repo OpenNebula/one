@@ -13,7 +13,11 @@
  * See the License for the specific language governing permissions and       *
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
-import { createTable, timeFromMilliseconds, prettyBytes } from '@UtilsModule'
+import {
+  createTable,
+  timeFromMilliseconds,
+  formatDisplaySize,
+} from '@UtilsModule'
 import { OneLlmAPI } from '@FeaturesModule'
 import { T } from '@ConstantsModule'
 import { Tag } from '@ComponentsModule'
@@ -59,7 +63,7 @@ export const ONELLM_MODELS_COLUMNS = [
     id: 'size',
     accessorKey: 'source.size',
     cell: ({ getValue }) =>
-      getValue() == null ? '-' : prettyBytes(getValue(), 'B'),
+      getValue() == null ? '-' : formatDisplaySize(getValue(), 'B'),
   },
   { header: T.Owner, id: 'owner', accessorKey: 'uname', grow: false },
   { header: T.Group, id: 'group', accessorKey: 'gname', grow: false },

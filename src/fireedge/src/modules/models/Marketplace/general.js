@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 
-import { prettyBytes } from '@UtilsModule'
+import { formatDisplaySize } from '@UtilsModule'
 
 import { MARKETPLACE_STATES, STATES, Marketplace } from '@ConstantsModule'
 
@@ -38,8 +38,8 @@ export const getMarketplaceState = ({ STATE } = {}) =>
  */
 export const getMarketplaceCapacityInfo = ({ TOTAL_MB, USED_MB } = {}) => {
   const percentOfUsed = (+USED_MB * 100) / +TOTAL_MB || 0
-  const usedBytes = prettyBytes(+USED_MB, 'MB')
-  const totalBytes = prettyBytes(+TOTAL_MB, 'MB')
+  const usedBytes = formatDisplaySize(+USED_MB, 'MB')
+  const totalBytes = formatDisplaySize(+TOTAL_MB, 'MB')
   const percentLabel = `${usedBytes} / ${totalBytes} (${Math.round(
     percentOfUsed
   )}%)`

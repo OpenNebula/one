@@ -24,7 +24,7 @@
 export const getStyles = ({ theme, placeholderMinWidth, inputMinHeight }) => ({
   boxSizing: 'border-box',
   width: '100%',
-  minWidth: `${placeholderMinWidth}px`,
+  minWidth: `min(100%, ${placeholderMinWidth}px)`,
   maxWidth: '100%',
   contain: 'inline-size',
 
@@ -67,7 +67,7 @@ export const getStyles = ({ theme, placeholderMinWidth, inputMinHeight }) => ({
     boxSizing: 'border-box',
     flex: '1 1 auto',
     width: 'auto !important',
-    minWidth: `${placeholderMinWidth - 48}px`,
+    minWidth: `min(100%, ${placeholderMinWidth - 48}px)`,
     maxWidth: '100%',
     height: 'auto',
     padding: '0 !important',

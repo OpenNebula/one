@@ -27,7 +27,11 @@ import {
 
 import { ImageAPI, useModalsApi } from '@FeaturesModule'
 import { Component, useMemo } from 'react'
-import { aggregateLockState, createActions, prettyBytes } from '@UtilsModule'
+import {
+  aggregateLockState,
+  createActions,
+  formatDisplaySize,
+} from '@UtilsModule'
 import {
   aggregateImageEnabledState,
   aggregateImagePersistenceState,
@@ -443,7 +447,7 @@ export const AggregatedView = ({
           SummarySlot,
           {
             labels: [
-              [prettyBytes(totals.size, 'MB'), T.TotalSize],
+              [formatDisplaySize(totals.size, 'MB'), T.TotalSize],
               [totals.vms, T.VMs],
             ],
           },

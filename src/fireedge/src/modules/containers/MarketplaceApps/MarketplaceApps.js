@@ -20,7 +20,7 @@ import { useFunctionality, useViews } from '@FeaturesModule'
 import { ReactElement, useCallback, useMemo } from 'react'
 import {
   getActionsAvailable,
-  prettyBytes,
+  formatDisplaySize,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/MarketplaceApps/Details'
@@ -151,7 +151,7 @@ export function MarketplaceApps() {
             UNAME,
             GNAME,
             state?.name,
-            prettyBytes(SIZE, UNITS.MB),
+            formatDisplaySize(SIZE, UNITS.MB),
             MARKETPLACE,
             hypervisor,
             architecture,

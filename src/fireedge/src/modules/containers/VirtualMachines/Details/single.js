@@ -63,7 +63,7 @@ import {
   getLabelTags,
 } from '@ModelsModule'
 
-import { cloneObject, jsonToXml, prettyBytes, set } from '@UtilsModule'
+import { cloneObject, jsonToXml, formatDisplaySize, set } from '@UtilsModule'
 import { VirtualMachine } from '@ResourcesModule'
 import { getIpSummaryStyles } from '@modules/containers/VirtualMachines/Details/styles'
 
@@ -514,12 +514,12 @@ export const SingleView = ({
               ],
 
               [
-                prettyBytes(selectedVm?.TEMPLATE?.MEMORY ?? 0, UNITS.MB),
+                formatDisplaySize(selectedVm?.TEMPLATE?.MEMORY ?? 0, UNITS.MB),
                 T.Memory,
               ],
 
               [
-                prettyBytes(getDiskSize(selectedVm), UNITS.MB),
+                formatDisplaySize(getDiskSize(selectedVm), UNITS.MB),
                 `${T.Disk} ${T.Total}`,
               ],
               [

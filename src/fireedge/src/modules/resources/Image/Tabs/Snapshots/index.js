@@ -23,7 +23,7 @@ import { ImageAPI } from '@FeaturesModule'
 import { getSnapshots } from '@ModelsModule'
 import { Table } from '@ComponentsModule'
 import {
-  prettyBytes,
+  formatDisplaySize,
   stringToBoolean,
   timeFromMilliseconds,
 } from '@UtilsModule'
@@ -67,9 +67,11 @@ export const Snapshots = ({ data, config }) => {
 
         const hasDate = DATE !== undefined && !Number.isNaN(+DATE)
         const time = hasDate ? timeFromMilliseconds(+DATE) : undefined
-        const size = +SNAPSHOT_SIZE ? prettyBytes(+SNAPSHOT_SIZE, 'MB') : '-'
+        const size = +SNAPSHOT_SIZE
+          ? formatDisplaySize(+SNAPSHOT_SIZE, 'MB')
+          : '-'
         const monitorSize = +SNAPSHOT_MONITOR_SIZE
-          ? prettyBytes(+SNAPSHOT_MONITOR_SIZE, 'MB')
+          ? formatDisplaySize(+SNAPSHOT_MONITOR_SIZE, 'MB')
           : '-'
 
         return {

@@ -26,7 +26,7 @@ import {
 import { STYLE_BUTTONS, T } from '@ConstantsModule'
 import { ArrowRight, Cancel as CloseIcon } from 'iconoir-react'
 import { getBackupRunningVms, getImageState } from '@ModelsModule'
-import { getImageTypeLabel, getLockIcon, prettyBytes } from '@UtilsModule'
+import { getImageTypeLabel, getLockIcon, formatDisplaySize } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -90,8 +90,8 @@ export const Selection = ({ data }) => {
         {
           header: T.Size,
           id: 'size',
-          accessorFn: (row) => prettyBytes(+row?.SIZE || 0, 'MB'),
-          cell: ({ row }) => prettyBytes(+row.original?.SIZE || 0, 'MB'),
+          accessorFn: (row) => +row?.SIZE || 0,
+          cell: ({ row }) => formatDisplaySize(+row.original?.SIZE || 0, 'MB'),
         },
         {
           header: T.Persistent,

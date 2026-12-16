@@ -34,7 +34,7 @@ import {
   formatDateTime,
   aggregatePermissions,
   isValidOneKsResourceId,
-  prettyBytes,
+  formatDisplaySize,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import {
@@ -60,7 +60,7 @@ const formatCapacity = (key, value) => {
     const numericValue = Number(value)
 
     return Number.isFinite(numericValue)
-      ? prettyBytes(numericValue, UNITS.MB)
+      ? formatDisplaySize(numericValue, UNITS.MB)
       : value
   }
 

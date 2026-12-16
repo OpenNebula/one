@@ -14,15 +14,15 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import PropTypes from 'prop-types'
-import { memo, useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import { useController, useWatch } from 'react-hook-form'
 
 import { UnitInput } from '@modules/components/primitives/Inputs'
 import {
   generateKey,
+  getDisplaySize,
   isTranslationInput,
-  prettyBytes,
   sentenceCase,
 } from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
@@ -99,16 +99,24 @@ export const InformationUnitController = memo(
     const [unit, setUnit] = useState(
       ARRAY_UNITS.includes(defaultUnit) ? defaultUnit : DEFAULT_UNIT
     )
+    const lastValue = useRef()
 
     useEffect(() => {
+      if (value === lastValue.current) return
+      lastValue.current = value
+
       if (value === '' || value == null || Number(value) === 0) {
         setInternalValue(value ?? '')
 
         return
       }
-      const dataUnits = prettyBytes(value, DEFAULT_UNIT, 2, true)
-      setInternalValue(dataUnits.value)
-      setUnit(dataUnits.units)
+
+      const { value: displayValue, unit: displayUnit } = getDisplaySize(
+        value,
+        ARRAY_UNITS
+      )
+      setInternalValue(displayValue)
+      setUnit(displayUnit)
     }, [value])
 
     const handleChange = useCallback(
@@ -126,6 +134,7 @@ export const InformationUnitController = memo(
             ? valueInMB(valueInput, unit)
             : valueInMB(internalValue, valueInput)
 
+        lastValue.current = valueMB
         onChange(valueMB)
         if (typeof onConditionChange === 'function') {
           onConditionChange(valueMB)

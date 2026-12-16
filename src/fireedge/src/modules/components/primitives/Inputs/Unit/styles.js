@@ -20,7 +20,10 @@
  * @returns {object} - Unit input styles
  */
 export const getStyles = ({ theme }) => ({
-  adornment: {
+  '& .textfield-input-wrapper .textfield-input.MuiInput-input': {
+    padding: '10px 12px',
+  },
+  '& .textfield-input-wrapper .textfield-adornment-end': {
     margin: 0,
     maxHeight: 'none',
     boxSizing: 'border-box',
@@ -33,35 +36,40 @@ export const getStyles = ({ theme }) => ({
     borderLeft: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
     bgcolor: 'surface.mute',
   },
-  select: {
+  '& .unit-selector': {
+    width: '80px',
     height: '100%',
+    boxSizing: 'border-box',
+    flexShrink: 0,
     color: 'text.body',
-    px: 1.5,
+    padding: '10px 12px',
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: `${theme.scale[200]}px`,
+    font: 'inherit',
+    border: 0,
+    background: 'transparent',
+    cursor: 'pointer',
 
-    '& .MuiSelect-select': {
-      display: 'flex',
-      alignItems: 'center',
-      py: 0,
-      pr: '24px !important',
+    '& span': {
+      margin: '0 auto',
     },
 
-    '& .MuiSelect-icon': {
+    '& svg': {
       color: 'icon.primary',
     },
 
-    '&.Mui-disabled': {
+    '&[aria-expanded="true"] svg': {
+      transform: 'rotate(180deg)',
+    },
+
+    '&:disabled': {
       color: 'text.onDisabled',
 
-      '& .MuiSelect-icon': {
+      '& svg': {
         color: 'text.onDisabled',
       },
     },
-  },
-  menuPaper: {
-    border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
-    bgcolor: 'surface.primary',
-    color: 'text.body',
   },
 })

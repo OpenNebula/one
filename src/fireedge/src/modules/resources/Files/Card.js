@@ -26,7 +26,7 @@ import {
   TitleSlot,
 } from '@ComponentsModule'
 import { getBackupRunningVms, getImageState, getLabelTags } from '@ModelsModule'
-import { getImageTypeLabel, getLockIcon, prettyBytes } from '@UtilsModule'
+import { getImageTypeLabel, getLockIcon, formatDisplaySize } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -87,7 +87,7 @@ export const FileCard = forwardRef(
             IconSlot,
             {
               vms,
-              size: prettyBytes(+SIZE || 0, 'MB'),
+              size: formatDisplaySize(+SIZE || 0, 'MB'),
             },
           ],
           (type || +PERSISTENT || labelTags.length > 0) && [

@@ -17,7 +17,7 @@
 import {
   createTable,
   getLockIcon,
-  prettyBytes,
+  formatDisplaySize,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import { VrTemplateAPI } from '@FeaturesModule'
@@ -70,7 +70,8 @@ export const VRTEMPLATE_COLUMNS = [
     header: T.Memory,
     id: 'memory',
     accessorFn: (row) => row?.TEMPLATE?.MEMORY,
-    cell: ({ row }) => prettyBytes(row.original?.TEMPLATE?.MEMORY, UNITS.MB),
+    cell: ({ row }) =>
+      formatDisplaySize(row.original?.TEMPLATE?.MEMORY, UNITS.MB),
   },
   {
     header: T.Hypervisor,

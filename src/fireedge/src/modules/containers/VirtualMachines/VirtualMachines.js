@@ -36,7 +36,7 @@ import {
   getVirtualMachineType,
   vmsTable,
 } from '@ModelsModule'
-import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
+import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
 
 /**
  * Displays a list of VM Templates with a split pane between the list and selected row(s).
@@ -122,7 +122,7 @@ export function VirtualMachines() {
             NAME,
             state?.name,
             `${CPU}/${VCPU || CPU}`,
-            prettyBytes(MEMORY, 'MB'),
+            formatDisplaySize(MEMORY, 'MB'),
             UNAME,
             GNAME,
             STIME && timeFromMilliseconds(+STIME).toRelative(),

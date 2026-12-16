@@ -14,15 +14,15 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import PropTypes from 'prop-types'
-import { memo, useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import { useController, useWatch } from 'react-hook-form'
 
 import { UnitInput } from '@modules/components/primitives/Inputs'
 import {
   generateKey,
+  getDisplaySize,
   isTranslationInput,
-  prettyBytes,
   sentenceCase,
 } from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
@@ -94,11 +94,18 @@ export const InformationUnitControllerKB = memo(
 
     const [internalValue, setInternalValue] = useState(+value)
     const [unit, setUnit] = useState(DEFAULT_UNIT)
+    const lastValue = useRef()
 
     useEffect(() => {
-      const dataUnits = prettyBytes(value, DEFAULT_UNIT, 2, true)
-      setInternalValue(dataUnits.value)
-      setUnit(dataUnits.units)
+      if (value === lastValue.current) return
+      lastValue.current = value
+
+      const { value: displayValue, unit: displayUnit } = getDisplaySize(
+        value,
+        ARRAY_UNITS
+      )
+      setInternalValue(displayValue)
+      setUnit(displayUnit)
     }, [value])
 
     const handleChange = useCallback(
@@ -114,6 +121,7 @@ export const InformationUnitControllerKB = memo(
             ? valueInMB(valueInput, unit)
             : valueInMB(internalValue, valueInput)
 
+        lastValue.current = valueMB
         onChange(valueMB)
         if (typeof onConditionChange === 'function') {
           onConditionChange(valueMB)

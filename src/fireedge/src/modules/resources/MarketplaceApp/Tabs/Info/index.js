@@ -31,7 +31,7 @@ import {
   aggregateOwnership,
   aggregatePermissions,
   getActionsAvailable,
-  prettyBytes,
+  formatDisplaySize,
   sentenceCase,
 } from '@UtilsModule'
 import { getStyles } from '@modules/resources/MarketplaceApp/Tabs/Info/styles'
@@ -118,7 +118,7 @@ export const Info = ({ data, config }) => {
                     statusName={stateName}
                   />,
                 ],
-                [T.Size, prettyBytes(marketplaceApp?.SIZE, UNITS.MB)],
+                [T.Size, formatDisplaySize(marketplaceApp?.SIZE, UNITS.MB)],
                 [
                   T.Hypervisor,
                   marketplaceApp?.TEMPLATE?.HYPERVISOR ? (

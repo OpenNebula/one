@@ -31,6 +31,7 @@ import {
   PCI_FILTER_FIELDS,
   PCI_SCHEMA,
 } from '@modules/components/composed/PciProfileSelector/schema'
+import { getStyles } from '@modules/components/composed/PciProfileSelector/styles'
 import { useForm, FormProvider } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { jsonToXml } from '@UtilsModule'
@@ -146,14 +147,14 @@ export const PciProfileSelector = ({
   const filterPciDevicesLabel = translate(T.FilterPCIDevices)
 
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit)}>
+    <Box
+      component="form"
+      onSubmit={handleSubmit(onSubmit)}
+      sx={(theme) => getStyles({ theme })}
+    >
       <FormProvider {...methods}>
         {/* Render filter fields separately from profile selector, as the filters control which profiles are visible */}
-        <Box
-          sx={{
-            px: '8px',
-          }}
-        >
+        <Box className="pci-profile-fields">
           <Text
             component="h6"
             variant={TEXT_VARIANTS.H6}
@@ -165,25 +166,14 @@ export const PciProfileSelector = ({
             fields={PCI_PROFILE_FIELD(host)}
           />
           <AlertNotification
+            className="pci-profile-alert"
             type="primary"
             status="information"
             description={vGpuConceptDescription}
             isDismissible={false}
-            style={{
-              boxSizing: 'border-box',
-              marginBottom: '16px',
-              width: '100%',
-            }}
           />
         </Box>
-        <Box
-          sx={{
-            px: 0,
-            py: 2,
-            mx: 1,
-            my: 2,
-          }}
-        >
+        <Box className="pci-filter-fields">
           <Text
             component="h6"
             variant={TEXT_VARIANTS.H6}
@@ -195,7 +185,7 @@ export const PciProfileSelector = ({
             fields={PCI_FILTER_FIELDS(host)}
           />
 
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Box className="pci-filter-actions">
             <SubmitButton
               data-cy="submit-pci-filter"
               onClick={handleSubmit(onSubmit)}

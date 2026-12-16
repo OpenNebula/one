@@ -31,7 +31,7 @@ import {
   aggregateOwnership,
   aggregatePermissions,
   booleanToString,
-  prettyBytes,
+  formatDisplaySize,
   timeToString,
 } from '@UtilsModule'
 import {
@@ -153,7 +153,7 @@ export const Info = ({ data, config }) => {
     },
     {
       name: T.Size,
-      value: prettyBytes(SIZE, 'MB'),
+      value: formatDisplaySize(SIZE, 'MB'),
       dataCy: 'size',
     },
     {

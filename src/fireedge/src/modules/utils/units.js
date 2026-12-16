@@ -20,6 +20,63 @@
 
 import { UNITS } from '@ConstantsModule'
 
+const BASE = 1024
+const MAX_DECIMALS = 1
+const SIZE_UNITS = ['B', ...Object.values(UNITS)]
+
+/**
+ * Choose the largest unit that represents the size exactly within the decimal limit.
+ *
+ * @param {number|string} value - Size in the first unit
+ * @param {string[]} units - Available units in ascending order
+ * @returns {{value: number|string, unit: string}} Size and unit to display
+ */
+export const getDisplaySize = (value, units) => {
+  let displayValue = value == null || value === '' ? value : Number(value)
+  let unitIndex = 0
+
+  while (displayValue >= BASE && unitIndex < units.length - 1) {
+    const nextValue = displayValue / BASE
+
+    if (!Number.isInteger(nextValue * 10 ** MAX_DECIMALS)) break
+
+    displayValue = nextValue
+    unitIndex += 1
+  }
+
+  return { value: displayValue, unit: units[unitIndex] }
+}
+
+/**
+ * Format a size for display using its largest exact unit.
+ *
+ * @param {number|string} value - Size in the supplied unit
+ * @param {string} unit - Unit of the supplied value
+ * @returns {string} Formatted size and unit
+ */
+export const formatDisplaySize = (value, unit = UNITS.KB) => {
+  const size = Number(value)
+  const unitIndex = SIZE_UNITS.indexOf(unit)
+
+  if (
+    value == null ||
+    value === '' ||
+    !Number.isFinite(size) ||
+    unitIndex < 0
+  ) {
+    return '-'
+  }
+
+  if (size === 0) return `0 ${UNITS.KB}`
+
+  const { value: displayValue, unit: displayUnit } = getDisplaySize(
+    Math.abs(size),
+    SIZE_UNITS.slice(unitIndex)
+  )
+
+  return `${size < 0 ? '-' : ''}${displayValue} ${displayUnit}`
+}
+
 /**
  * Converts some MB, GB or TB to MB.
  *
@@ -30,13 +87,13 @@ import { UNITS } from '@ConstantsModule'
 export const convertToMB = (value, unit) => {
   switch (unit) {
     case UNITS.KB:
-      return value * (1 / 1024)
+      return value * (1 / BASE)
     case UNITS.MB:
       return value
     case UNITS.GB:
-      return value * 1024
+      return value * BASE
     case UNITS.TB:
-      return value * 1024 * 1024
+      return value * BASE * BASE
     default:
       return value
   }

@@ -37,7 +37,7 @@ import {
   getLastHistory,
   getVirtualMachineState,
 } from '@ModelsModule'
-import { getLockIcon, prettyBytes } from '@UtilsModule'
+import { getLockIcon, formatDisplaySize } from '@UtilsModule'
 
 /**
  * VirtualMachineCard component displays a Virtual Machine as a card.
@@ -125,8 +125,8 @@ export const VirtualMachineCard = forwardRef((data = {}, ref) => {
           {
             cpu: TEMPLATE?.CPU ?? 1,
             vcpu: TEMPLATE?.VCPU || '-',
-            memory: prettyBytes(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
-            disk: prettyBytes(getDiskSize(data), UNITS.MB),
+            memory: formatDisplaySize(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
+            disk: formatDisplaySize(getDiskSize(data), UNITS.MB),
             ips: getIpAddresses(data),
           },
         ],

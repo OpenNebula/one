@@ -46,7 +46,7 @@ const getOptionText = (option) => {
 const getOptionValue = (option) =>
   typeof option === 'object' ? option?.value ?? option?.text : option
 
-const getOptionDataCy = (dataCy, option) => {
+const getDefaultOptionDataCy = (dataCy, option) => {
   const value =
     typeof option === 'object'
       ? option?.dataCy ?? getOptionValue(option)
@@ -78,6 +78,8 @@ const filterByTextOrValue = (options, { inputValue }) => {
  * @param {number} root0.rowsDisplayed - Number of rows shown
  * @param {string} root0.menuTitle - Dropdown menu title
  * @param {string} root0.placeholder - Placeholder text
+ * @param {Function} root0.getOptionDataCy - Builds an option's data-cy from the prefix and option
+ * @param {Function} root0.renderInput - Custom input renderer receiving Autocomplete props and inputRef/isOpen/onToggle helpers
  * @returns {Component} - Dropdown component
  */
 export const Dropdown = forwardRef(
@@ -109,6 +111,8 @@ export const Dropdown = forwardRef(
       PopperComponent,
       filterOptions = filterByTextOrValue,
       dataCy,
+      getOptionDataCy = getDefaultOptionDataCy,
+      renderInput,
       rowsDisplayed = 4, // Controls the height of the scrollable menu container
     },
     ref
@@ -225,6 +229,12 @@ export const Dropdown = forwardRef(
       [theme, rowsDisplayed]
     )
 
+    const toggleOpen = () => {
+      if (isDisabled) return
+
+      setOpen((prev) => !prev)
+    }
+
     return (
       <Autocomplete
         disabled={isDisabled}
@@ -276,62 +286,71 @@ export const Dropdown = forwardRef(
             sx: menuStyles,
           },
         }}
-        renderInput={({ InputProps, inputProps }) => (
-          <InputField
-            onClick={() => {
-              if (isDisabled) return
-              setOpen((prev) => !prev)
-            }}
-            className={'dropdown-input-wrapper'}
-            ref={inputRef}
-            label={label}
-            placeholder={placeholder || T.Placeholder}
-            isDisabled={isDisabled}
-            isOutlined={isOutlined}
-            isRequired={isRequired}
-            hint={hint}
-            tooltip={tooltip}
-            error={error}
-            endIcon={() =>
-              endIcon ? (
-                renderIcon(endIcon)
-              ) : hasSelectedValue &&
-                !disableClearable &&
-                !isDisabled &&
-                !isReadOnly ? (
-                <CloseIcon
-                  width="16px"
-                  height="16px"
-                  strokeWidth={1.6}
-                  onMouseDown={preventClearMouseDown}
-                  onClick={handleClear}
-                  data-cy={dataCy && `${dataCy}-clear`}
-                />
-              ) : (
-                <OpenIcon width="16px" height="16px" strokeWidth={1.6} />
-              )
-            }
-            startIcon={startIcon && renderIcon(startIcon)}
-            inputProps={{
-              ...inputProps,
-              'data-cy': inputProps?.['data-cy'] ?? dataCy,
-              readOnly: isReadOnly || (!freeSolo && !isSearchable),
-              ...(isDisableEnter
-                ? {
-                    onKeyDown: (e) => {
-                      inputProps?.onKeyDown?.(e)
-                      e.key === 'Enter' && e.stopPropagation()
-                    },
-                  }
-                : {}),
-              style: {
-                ...inputProps?.style,
-                cursor: freeSolo || isSearchable ? 'text' : 'pointer',
-              },
-            }}
-            InputProps={InputProps}
-          />
-        )}
+        renderInput={(params) => {
+          if (renderInput) {
+            return renderInput(params, {
+              inputRef,
+              isOpen: open,
+              onToggle: toggleOpen,
+            })
+          }
+
+          const { InputProps, inputProps } = params
+
+          return (
+            <InputField
+              onClick={toggleOpen}
+              className={'dropdown-input-wrapper'}
+              ref={inputRef}
+              label={label}
+              placeholder={placeholder || T.Placeholder}
+              isDisabled={isDisabled}
+              isOutlined={isOutlined}
+              isRequired={isRequired}
+              hint={hint}
+              tooltip={tooltip}
+              error={error}
+              endIcon={() =>
+                endIcon ? (
+                  renderIcon(endIcon)
+                ) : hasSelectedValue &&
+                  !disableClearable &&
+                  !isDisabled &&
+                  !isReadOnly ? (
+                  <CloseIcon
+                    width="16px"
+                    height="16px"
+                    strokeWidth={1.6}
+                    onMouseDown={preventClearMouseDown}
+                    onClick={handleClear}
+                    data-cy={dataCy && `${dataCy}-clear`}
+                  />
+                ) : (
+                  <OpenIcon width="16px" height="16px" strokeWidth={1.6} />
+                )
+              }
+              startIcon={startIcon && renderIcon(startIcon)}
+              inputProps={{
+                ...inputProps,
+                'data-cy': inputProps?.['data-cy'] ?? dataCy,
+                readOnly: isReadOnly || (!freeSolo && !isSearchable),
+                ...(isDisableEnter
+                  ? {
+                      onKeyDown: (e) => {
+                        inputProps?.onKeyDown?.(e)
+                        e.key === 'Enter' && e.stopPropagation()
+                      },
+                    }
+                  : {}),
+                style: {
+                  ...inputProps?.style,
+                  cursor: freeSolo || isSearchable ? 'text' : 'pointer',
+                },
+              }}
+              InputProps={InputProps}
+            />
+          )
+        }}
         renderOption={({ className, ...optionProps }, option) => (
           <li
             {...optionProps}
@@ -399,12 +418,14 @@ Dropdown.propTypes = {
   options: PropTypes.array,
   filterOptions: PropTypes.func,
   dataCy: PropTypes.string,
+  getOptionDataCy: PropTypes.func,
   initialValue: PropTypes.any,
   isMultipleSelectable: PropTypes.bool,
   rowsDisplayed: PropTypes.number,
   endIcon: PropTypes.oneOfType([PropTypes.node, PropTypes.elementType]),
   startIcon: PropTypes.oneOfType([PropTypes.node, PropTypes.elementType]),
   PopperComponent: PropTypes.elementType,
+  renderInput: PropTypes.func,
 }
 
 Dropdown.displayName = 'Dropdown'

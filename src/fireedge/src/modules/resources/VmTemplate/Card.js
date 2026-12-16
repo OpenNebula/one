@@ -30,7 +30,7 @@ import {
   LabelSlot,
   TimeSlot,
 } from '@ComponentsModule'
-import { getLockIcon, prettyBytes } from '@UtilsModule'
+import { getLockIcon, formatDisplaySize } from '@UtilsModule'
 import {
   getLabelTags,
   getVmTemplateImageCount,
@@ -103,7 +103,7 @@ export const VmTemplateCard = forwardRef((data = {}, ref) => {
           IconSlot,
           {
             cpu: TEMPLATE?.CPU ?? 1,
-            memory: prettyBytes(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
+            memory: formatDisplaySize(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
             images: getVmTemplateImageCount(data),
             networks: getVmTemplateNetworkCount(data),
           },

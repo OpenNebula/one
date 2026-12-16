@@ -25,7 +25,7 @@ import {
 import { STYLE_BUTTONS, T, UNITS } from '@ConstantsModule'
 import { ArrowRight, Cancel as CloseIcon } from 'iconoir-react'
 import { getMarketplaceAppState, getMarketplaceAppType } from '@ModelsModule'
-import { prettyBytes, sentenceCase } from '@UtilsModule'
+import { formatDisplaySize, sentenceCase } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -71,7 +71,7 @@ export const Selection = ({ data }) => {
     {
       id: 'size',
       header: T.Size,
-      cell: ({ row }) => prettyBytes(row.original?.SIZE, UNITS.MB),
+      cell: ({ row }) => formatDisplaySize(row.original?.SIZE, UNITS.MB),
     },
     {
       accessorKey: 'MARKETPLACE',

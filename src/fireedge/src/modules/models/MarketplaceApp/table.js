@@ -17,7 +17,7 @@ import { getMarketplaceAppState } from '@modules/models/MarketplaceApp/general'
 import {
   createTable,
   getLockIcon,
-  prettyBytes,
+  formatDisplaySize,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import { MarketplaceAppAPI } from '@FeaturesModule'
@@ -102,7 +102,7 @@ export const MARKETPLACEAPP_COLUMNS = [
     header: T.Size,
     id: 'size',
     accessorKey: 'SIZE',
-    cell: ({ row }) => prettyBytes(row.original?.SIZE, UNITS.MB),
+    cell: ({ row }) => formatDisplaySize(row.original?.SIZE, UNITS.MB),
   },
   { header: T.Owner, id: 'owner', accessorKey: 'UNAME', grow: false },
   { header: T.Group, id: 'group', accessorKey: 'GNAME', grow: false },

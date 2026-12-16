@@ -78,7 +78,7 @@ import { useResourceSingleViewContext, useTranslation } from '@ProvidersModule'
 import {
   interpolationBytes,
   interpolationValue,
-  prettyBytes,
+  formatDisplaySize,
 } from '@UtilsModule'
 
 const {
@@ -112,8 +112,7 @@ const HOST_STATE_LABELS = {
 const getPercentage = (value, total) =>
   +total > 0 ? ((+value || 0) * 100) / +total : 0
 
-const formatMemory = (value) =>
-  `${+value < 0 ? '-' : ''}${prettyBytes(Math.abs(+value || 0), UNITS.KB, 1)}`
+const formatMemory = (value) => formatDisplaySize(+value || 0, UNITS.KB)
 const getMonitoringTimestamp = ({ TIMESTAMP }) =>
   new Date(parseInt(TIMESTAMP, 10) * 1000).getTime()
 const countUniqueResources = (resources, idKey, nameKey) =>
@@ -413,7 +412,7 @@ export default function GeneralDashboard() {
     [images]
   )
   const formattedImagesSize =
-    imagesSize > 0 ? prettyBytes(imagesSize, UNITS.MB, 1) : `0 ${UNITS.MB}`
+    imagesSize > 0 ? formatDisplaySize(imagesSize, UNITS.MB) : `0 ${UNITS.MB}`
   const clusterCapacity = useMemo(() => {
     const cluster =
       clusters.find(
@@ -941,17 +940,9 @@ export default function GeneralDashboard() {
                 label: translate(T.MemoryAllocated),
                 value: clusterCapacity.memoryAllocated,
                 total: clusterCapacity.memoryTotal,
-                valueLabel: `${
-                  clusterCapacity.memoryAllocated < 0 ? '-' : ''
-                }${prettyBytes(
-                  Math.abs(clusterCapacity.memoryAllocated),
-                  UNITS.KB,
-                  1
-                )} / ${prettyBytes(
-                  clusterCapacity.memoryTotal,
-                  UNITS.KB,
-                  1
-                )} · ${
+                valueLabel: `${formatMemory(
+                  clusterCapacity.memoryAllocated
+                )} / ${formatMemory(clusterCapacity.memoryTotal)} · ${
                   Math.round(
                     getPercentage(
                       clusterCapacity.memoryAllocated,
