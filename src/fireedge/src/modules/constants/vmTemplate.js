@@ -118,6 +118,7 @@ export const DEFAULT_TEMPLATE_LOGO = 'images/logos/default.png'
 export const FS_FREEZE_OPTIONS = {
   [T.None]: 'NONE',
   [T.QEMUAgent]: 'AGENT',
+  [T.QuiesceAgentTry]: 'AGENT_TRY',
   [T.Suspend]: 'SUSPEND',
 }
 

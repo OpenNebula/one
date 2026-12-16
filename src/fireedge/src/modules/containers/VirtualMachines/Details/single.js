@@ -28,7 +28,7 @@ import {
 } from '@ComponentsModule'
 import { useModalsApi, VmAPI, ImageAPI, useGeneral } from '@FeaturesModule'
 import { useClipboard } from '@HooksModule'
-import { Component, useMemo } from 'react'
+import { Component, useMemo, useState } from 'react'
 import {
   PATH,
   RESOURCE_NAMES,
@@ -67,6 +67,13 @@ import { cloneObject, jsonToXml, prettyBytes, set } from '@UtilsModule'
 import { VirtualMachine } from '@ResourcesModule'
 import { getIpSummaryStyles } from '@modules/containers/VirtualMachines/Details/styles'
 
+const VmTabSlot = ({ navigation, ...props }) => (
+  <TabSlot key={navigation.revision} defaultTab={navigation.tab} {...props} />
+)
+
+VmTabSlot.propTypes = { navigation: PropTypes.object.isRequired }
+VmTabSlot.displayName = 'TabSlot'
+
 const VmErrorAlert = ({ message, isDismissible, onDismiss }) => (
   <AlertNotification
     type="primary"
@@ -102,6 +109,13 @@ export const SingleView = ({
   handleClose,
   viewConfig = {},
 }) => {
+  const [snapshotNavigation, setSnapshotNavigation] = useState({ revision: 0 })
+  const openDiskSnapshots = (diskId) =>
+    setSnapshotNavigation((previous) => ({
+      revision: previous.revision + 1,
+      tab: 'snapshot',
+      diskId,
+    }))
   const { zone, defaultZone } = useGeneral()
   const { copy, isCopied } = useClipboard()
   const history = useHistory()
@@ -542,12 +556,16 @@ export const SingleView = ({
             ]
           : []),
         [
-          TabSlot,
+          VmTabSlot,
           {
             tabs: VirtualMachine.Tabs.Single,
             resourceId: VirtualMachine.RID,
+            navigation: snapshotNavigation,
             tabProps: {
               selectedVm,
+              openDiskSnapshots,
+              snapshotDiskId: snapshotNavigation.diskId,
+              snapshotConfig: viewConfig?.['info-tabs']?.snapshot,
               extendedVmData,
               clusterId,
               attributes,

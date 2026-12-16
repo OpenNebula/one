@@ -227,6 +227,13 @@ export const RESOURCE_SINGLE_VIEW = Object.freeze({
     viewConfig,
     { getArgs: expandedArgs }
   ),
+  [RESOURCE_NAMES.VM_SNAPSHOT]: drawer(
+    () => import('@modules/containers/VirtualMachines/SnapshotDetails'),
+    'selectedSnapshots',
+    undefined,
+    undefined,
+    { hydrate: false }
+  ),
   [RESOURCE_NAMES.VNET]: drawer(
     () => import('@modules/containers/VirtualNetworks/Details'),
     'selectedResources',

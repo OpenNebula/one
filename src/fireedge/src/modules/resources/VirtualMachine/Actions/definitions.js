@@ -308,9 +308,10 @@ export default {
         },
       },
     },
-    params: ({ DISK_ID, NAME } = {}) => ({
+    params: ({ DISK_ID, NAME, QUIESCE } = {}) => ({
       disk: DISK_ID,
       name: NAME,
+      quiesce: QUIESCE,
     }),
   },
   [VM_ACTION_ENUM.SNAPSHOT_DISK_RENAME]: {

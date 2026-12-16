@@ -58,6 +58,7 @@ import { useResourceSingleViewContext, useTranslation } from '@ProvidersModule'
  * @param {boolean} [props.isCopyColumn=true] - Whether to include a checkbox copy column at the start.
  * @param {'small'|'medium'|'large'} [props.size='small'] - Size variant of the table.
  * @param {boolean} [props.isRowsSelectable=true] - Whether to enable selecting rows.
+ * @param {boolean} [props.showSelectionHint=true] - Whether to show the row selection hint.
  * @param {boolean} [props.isMultiRowSelection=true] - Whether to enable selecting multiple rows at once.
  * @param {string} props.title - Table header title
  * @param {boolean} props.isDisabled - Disable interactions
@@ -107,6 +108,7 @@ export const Table = ({
   isCopyColumn = false,
   size = 'small',
   isRowsSelectable = false,
+  showSelectionHint = true,
   isMultiRowSelection = false,
   isDisabled = false,
   isDisablePagination = false,
@@ -635,7 +637,7 @@ export const Table = ({
         })
       }
     >
-      {isRowsSelectable && (
+      {isRowsSelectable && showSelectionHint && (
         <Text
           className="selection-hint"
           value={selectionHint}
@@ -701,6 +703,7 @@ Table.propTypes = {
   autoResetPageIndex: PropTypes.bool,
   isMultiRowSelection: PropTypes.bool,
   isRowsSelectable: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+  showSelectionHint: PropTypes.bool,
   isDisablePagination: PropTypes.bool,
   isDisabled: PropTypes.bool,
   isLoading: PropTypes.bool,

@@ -103,6 +103,7 @@ info-tabs:
       disk-detach: true
       disk-resize: true
       disk-saveas: true
+      disk-snapshot-create: true
 
   network:
     enabled: true
@@ -123,6 +124,11 @@ info-tabs:
     enabled: true
     actions:
       snapshot-create: true
+      disk-snapshot-create: true
+      disk-snapshot-revert: true
+      disk-snapshot-delete: true
+      disk-snapshot-rename: true
+      disk-saveas: true
       snapshot-revert: true
       snapshot-delete: true
 

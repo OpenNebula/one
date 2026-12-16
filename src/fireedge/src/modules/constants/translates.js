@@ -1900,10 +1900,35 @@ module.exports = {
   Snapshot: 'Snapshot',
   Snapshots: 'Snapshots',
   SnapshotName: 'Snapshot name',
+  SnapshotType: 'Snapshot type',
+  SnapshotTypeUnavailableState:
+    'This snapshot type is available only in these VM states: %s.',
+  DiskActions: 'Disk actions',
+  SnapshotActions: 'Snapshots actions',
+  CreateSnapshot: 'Create snapshot',
+  SnapshotNameGeneratedConcept: 'Generated if left blank',
+  SingleDiskSnapshotCreateConcept:
+    'Captures one disk only. Other disks and memory are not included.',
+  QuiesceGuestFilesystems: 'Quiesce guest filesystems',
+  VmSnapshotOf: 'VM snapshot of %s',
+  DiskSnapshotOf: 'Disk snapshot of %s · %s',
+  RestoreDiskSnapshotDescription:
+    'Restoring returns %s to %s. Changes written to this disk since then are lost.',
+  RestoreVmSnapshotDescription:
+    'Restoring returns the VM’s disks and memory to %s. Changes since then are lost.',
+  QuiesceAgentTry: 'QEMU Guest Agent (fallback to suspend)',
+  QuiesceSuspend: 'Suspend VM',
+  QuiesceGuestFilesystemsConcept:
+    'Controls how the VM is temporarily quiesced during disk snapshot creation to improve data consistency. QEMU Guest Agent freezes guest filesystems, while Suspend temporarily pauses the VM.',
   DiskSnapshot: 'Disk snapshot',
   NoDiskSnapshots: 'No disk snapshots',
   DiskSnapshotsWillAppearHere:
     'Snapshots created for this disk will appear here.',
+  SingleDisk: 'Single disk',
+  SingleDiskSnapshotConcept:
+    'Each snapshot covers one disk only. Snapshots of different disks are independent.',
+  CreateForThisDisk: 'Create for this disk',
+  ImageDisk: 'Image disk',
   DiskSize: 'Disk size',
   NewImageName: 'New Image name',
   NewImageNameConcept: 'Name for the new Image where the disk will be saved',
@@ -1994,12 +2019,33 @@ module.exports = {
   VmSnapshotHint: `
     Snapshots in this tab refer to System Snapshots, which includes all disks and
     the memory state of the VM. For disk snapshots, see the Storage tab`,
+  VmSnapshotCreateConcept:
+    'A snapshot is a recovery point you can return to later.',
+  VmSnapshotPanelTitle: 'VM — disks and memory',
+  VmSnapshotPanelConcept:
+    "A VM snapshot covers the VM's disks and memory together.",
+  VmSnapshotMemoryConcept:
+    "Captures the VM's disks and memory together. Capturing memory can briefly interrupt the VM, and the larger the memory the longer it takes.",
   VmSnapshotInProgress:
     'Snapshot in progress. Please, press refresh to update the status of the snapshot.',
   NoSnapshots: 'No snapshots',
   VmSnapshotsWillAppearHere:
     'System snapshots created for this virtual machine will appear here.',
   VmSnapshotNotAvailable: 'Taking snapshots is not available.',
+  Details: 'Details',
+  Relationships: 'Relationships',
+  ActiveSnapshotIs: 'the Active snapshot is',
+  RestoreUnavailable: 'Restore unavailable.',
+  DiskSnapshotRestoreUnavailable:
+    'The VM must be powered off to restore a disk snapshot. Power it off first, then restore.',
+  SnapshotRestoreWarning:
+    'Restoring returns the VM to this recovery point. Changes since then are lost.',
+  DiskSnapshotRestoreWarning:
+    'Restoring returns this disk to this recovery point. Changes written to this disk since then are lost.',
+  SnapshotSelected: 'Selected',
+  SnapshotRelationshipsConcept:
+    'Selected is the snapshot you’re inspecting. Active is the point the disk currently follows. Choosing a snapshot here only shows its details; it doesn’t restore anything.',
+  IfYouRestoreThisSnapshot: 'If you restore this snapshot',
   VmSnapshotReferLogs:
     'If none of the above worked, please refer to the VM monitoring logs.',
   /* VM schema - actions */

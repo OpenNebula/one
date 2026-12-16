@@ -29,16 +29,81 @@ export const getStyles = ({ theme }) => {
     overflowY: 'auto',
   }
   const tableContainer = {
-    '& .table-container': {
+    '& .snapshot-panel-container': {
+      width: '100%',
+    },
+
+    '& .snapshot-panel': {
       display: 'flex',
       flexDirection: 'column',
       flex: '0 0 auto',
+
+      '&.collapsible-panel .content': {
+        padding: 0,
+      },
+
+      '& .table-container': {
+        border: 'none',
+        borderRadius: 0,
+      },
+
+      '& .table-toolbar': {
+        margin: `${theme.scale[400]}px`,
+      },
+
+      '& .table-top-row th': {
+        padding: `${theme.scale[400]}px ${theme.scale[500]}px`,
+        color: 'text.body',
+      },
+
+      '& .snapshot-panel-description': {
+        display: 'block',
+        padding: `${theme.scale[400]}px ${theme.scale[500]}px`,
+        borderBottom: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
+      },
+
+      '& .disk-snapshot-controls': {
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          md: 'minmax(220px, 320px) minmax(160px, 1fr) auto',
+        },
+        alignItems: 'end',
+        gap: `${theme.scale[500]}px`,
+        padding: `${theme.scale[500]}px`,
+        borderBottom: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
+      },
+
+      '& .disk-snapshot-selector, & .disk-snapshot-info': {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: `${theme.scale[200]}px`,
+        minWidth: 0,
+      },
+
+      '& .disk-snapshot-info-title, & .disk-snapshot-name': {
+        display: 'flex',
+        alignItems: 'center',
+        gap: `${theme.scale[300]}px`,
+        minWidth: 0,
+      },
+
+      '& .disk-snapshot-name > .text-ellipsis': {
+        minWidth: 0,
+      },
     },
   }
-  const graphContainer = {
-    '& .graph-container': {
+
+  const createContainer = {
+    '& .snapshot-create-container': {
       display: 'flex',
-      flexDirection: 'column',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: `${theme.scale[400]}px`,
+    },
+
+    '& .snapshot-create-button': {
+      display: 'inline-flex',
       flex: '0 0 auto',
     },
   }
@@ -46,6 +111,6 @@ export const getStyles = ({ theme }) => {
   return {
     ...baseStyles,
     ...tableContainer,
-    ...graphContainer,
+    ...createContainer,
   }
 }

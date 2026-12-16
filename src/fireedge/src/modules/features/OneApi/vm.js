@@ -676,6 +676,7 @@ const vmApi = oneApi.injectEndpoints({
        * @param {string|number} params.id - Virtual machine id
        * @param {string|number} params.disk - Disk id
        * @param {string} params.name - Name for the snapshot
+       * @param {string} [params.quiesce='NONE'] - Guest filesystem quiescing mode
        * @returns {number} Virtual machine id
        * @throws Fails when response isn't code 200
        */

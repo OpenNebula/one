@@ -272,6 +272,10 @@ module.exports = {
           from: postBody,
           default: '',
         },
+        quiesce: {
+          from: postBody,
+          default: 'NONE',
+        },
       },
     },
     [VM_DISK_SNAP_DELETE]: {

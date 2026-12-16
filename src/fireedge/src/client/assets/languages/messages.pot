@@ -1742,7 +1742,7 @@ msgstr ""
 msgid "Update scheduled action"
 msgstr ""
 
-#. T.SNAPSHOT_CREATE, T.SNAPSHOT_DISK_CREATE
+#. T.SNAPSHOT_CREATE, T.SNAPSHOT_DISK_CREATE, T.CreateSnapshot
 #: ./src/modules/constants/translates.js
 msgid "Create snapshot"
 msgstr ""
@@ -7157,6 +7157,76 @@ msgstr ""
 msgid "Snapshot name"
 msgstr ""
 
+#. T.SnapshotType
+#: ./src/modules/constants/translates.js
+msgid "Snapshot type"
+msgstr ""
+
+#. T.SnapshotTypeUnavailableState
+#: ./src/modules/constants/translates.js
+msgid "This snapshot type is available only in these VM states: %s."
+msgstr ""
+
+#. T.DiskActions
+#: ./src/modules/constants/translates.js
+msgid "Disk actions"
+msgstr ""
+
+#. T.SnapshotActions
+#: ./src/modules/constants/translates.js
+msgid "Snapshots actions"
+msgstr ""
+
+#. T.SnapshotNameGeneratedConcept
+#: ./src/modules/constants/translates.js
+msgid "Generated if left blank"
+msgstr ""
+
+#. T.SingleDiskSnapshotCreateConcept
+#: ./src/modules/constants/translates.js
+msgid "Captures one disk only. Other disks and memory are not included."
+msgstr ""
+
+#. T.QuiesceGuestFilesystems
+#: ./src/modules/constants/translates.js
+msgid "Quiesce guest filesystems"
+msgstr ""
+
+#. T.VmSnapshotOf
+#: ./src/modules/constants/translates.js
+msgid "VM snapshot of %s"
+msgstr ""
+
+#. T.DiskSnapshotOf
+#: ./src/modules/constants/translates.js
+msgid "Disk snapshot of %s · %s"
+msgstr ""
+
+#. T.RestoreDiskSnapshotDescription
+#: ./src/modules/constants/translates.js
+msgid "Restoring returns %s to %s. Changes written to this disk since then are lost."
+msgstr ""
+
+#. T.RestoreVmSnapshotDescription
+#: ./src/modules/constants/translates.js
+msgid "Restoring returns the VM’s disks and memory to %s. Changes since then are lost."
+msgstr ""
+
+#. T.QuiesceAgentTry
+#: ./src/modules/constants/translates.js
+msgid "QEMU Guest Agent (fallback to suspend)"
+msgstr ""
+
+#. T.QuiesceSuspend
+#: ./src/modules/constants/translates.js
+msgid "Suspend VM"
+msgstr ""
+
+#. T.QuiesceGuestFilesystemsConcept
+#: ./src/modules/constants/translates.js
+msgid "Controls how the VM is temporarily quiesced during disk snapshot creation to improve data consistency. QEMU Guest Agent freezes guest filesystems, while Suspend temporarily pauses the VM."
+msgstr ""
+
 #. T.DiskSnapshot, T.DISK_SNAPSHOT
 #: ./src/modules/constants/translates.js
 msgid "Disk snapshot"
@@ -7170,6 +7240,26 @@ msgstr ""
 #. T.DiskSnapshotsWillAppearHere
 #: ./src/modules/constants/translates.js
 msgid "Snapshots created for this disk will appear here."
+msgstr ""
+
+#. T.SingleDisk
+#: ./src/modules/constants/translates.js
+msgid "Single disk"
+msgstr ""
+
+#. T.SingleDiskSnapshotConcept
+#: ./src/modules/constants/translates.js
+msgid "Each snapshot covers one disk only. Snapshots of different disks are independent."
+msgstr ""
+
+#. T.CreateForThisDisk
+#: ./src/modules/constants/translates.js
+msgid "Create for this disk"
+msgstr ""
+
+#. T.ImageDisk
+#: ./src/modules/constants/translates.js
+msgid "Image disk"
 msgstr ""
 
 #. T.DiskSize
@@ -7505,6 +7595,26 @@ msgstr ""
 #. T.VmSnapshotHint
 #: ./src/modules/constants/translates.js
 msgid "\n    Snapshots in this tab refer to System Snapshots, which includes all disks and\n    the memory state of the VM. For disk snapshots, see the Storage tab"
+msgstr ""
+
+#. T.VmSnapshotCreateConcept
+#: ./src/modules/constants/translates.js
+msgid "A snapshot is a recovery point you can return to later."
+msgstr ""
+
+#. T.VmSnapshotPanelTitle
+#: ./src/modules/constants/translates.js
+msgid "VM — disks and memory"
+msgstr ""
+
+#. T.VmSnapshotPanelConcept
+#: ./src/modules/constants/translates.js
+msgid "A VM snapshot covers the VM's disks and memory together."
+msgstr ""
+
+#. T.VmSnapshotMemoryConcept
+#: ./src/modules/constants/translates.js
+msgid "Captures the VM's disks and memory together. Capturing memory can briefly interrupt the VM, and the larger the memory the longer it takes."
 msgstr ""
 
 #. T.VmSnapshotInProgress

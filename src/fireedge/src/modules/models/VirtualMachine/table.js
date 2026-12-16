@@ -386,6 +386,40 @@ export const VM_PCI_COLUMNS = [
   },
 ]
 
+export const VM_DISK_SNAPSHOT_COLUMNS = [
+  { header: T.ID, id: 'id', accessorKey: 'SNAPSHOT_ID', grow: false },
+  {
+    header: T.Name,
+    id: 'name',
+    accessorKey: 'NAME',
+    truncate: true,
+    cell: ({ row }) => (
+      <Box className="disk-snapshot-name">
+        <Box component="span" className="text-ellipsis">
+          {row.original?.NAME ?? '-'}
+        </Box>
+        {stringToBoolean(row.original?.ACTIVE) && (
+          <Tag title={T.Active} status="success" isInteractive={false} />
+        )}
+      </Box>
+    ),
+  },
+  {
+    header: T.Created,
+    id: 'date',
+    cell: ({ row }) =>
+      row.original?.DATE
+        ? timeFromMilliseconds(+row.original.DATE).toRelative()
+        : '-',
+  },
+  {
+    header: T.DiskSize,
+    id: 'size',
+    cell: ({ row }) =>
+      +row.original?.SIZE ? prettyBytes(+row.original.SIZE, UNITS.MB) : '-',
+  },
+]
+
 export const VM_SNAPSHOT_COLUMNS = [
   { header: T.ID, id: 'id', accessorKey: 'SNAPSHOT_ID', grow: false },
   {
@@ -608,6 +642,31 @@ export const vmdisksTable = createTable(
       }),
     }),
   { dataCy: 'vm-disks' }
+)
+export const vmdisksnapshotsTable = createTable(
+  VM_DISK_SNAPSHOT_COLUMNS,
+  ({ diskId, ...args } = {}, options) =>
+    VmAPI.useGetVmQuery(args, {
+      ...options,
+      selectFromResult: ({ data, isFetching, isLoading }) => {
+        const disk = getDisks(data).find(
+          ({ DISK_ID }) => String(DISK_ID) === String(diskId)
+        )
+
+        return {
+          data: []
+            .concat(disk?.SNAPSHOTS ?? [])
+            .filter(Boolean)
+            .map((snapshot) => ({
+              ...snapshot,
+              SNAPSHOT_ID: snapshot.SNAPSHOT_ID ?? snapshot.ID,
+            })),
+          isFetching,
+          isLoading,
+        }
+      },
+    }),
+  { dataCy: 'disk-snapshots' }
 )
 export const vmnicsTable = createTable(
   VM_NIC_COLUMNS,

@@ -37,3 +37,6 @@
       path: /service/:id
       listPath: /service
       Component: ServiceDetail
+- title: Snapshot
+  path: /vm-snapshot
+  sidebar: false
