@@ -15,6 +15,7 @@
  * ------------------------------------------------------------------------- */
 
 const { parse } = require('yaml')
+const { pathExistsSync } = require('fs-extra')
 const { getSunstoneConfig } = require('server/utils/yml')
 const { defaults, httpCodes } = require('server/utils/constants')
 const {
@@ -32,6 +33,63 @@ const { defaultEmptyFunction } = defaults
 const { ok, internalServerError, notFound } = httpCodes
 const httpInternalError = httpResponse(internalServerError, '', '')
 const { writeInLogger } = require('server/utils/logger')
+
+const FILTER_PATH_SEGMENT = /^[a-z0-9_-]+$/
+
+/**
+ * Read the optional advanced-filter configuration for a resource in a view.
+ *
+ * @param {string} viewName - Sunstone view name
+ * @param {string} resourceName - Sunstone resource name
+ * @returns {Array|undefined} Configured advanced filters
+ */
+const getAdvancedFilters = (viewName, resourceName) => {
+  const normalizedViewName = String(viewName ?? '')
+    .trim()
+    .toLowerCase()
+  const normalizedResourceName = String(resourceName ?? '')
+    .trim()
+    .toLowerCase()
+
+  if (
+    !global?.paths?.SUNSTONE_FILTERS ||
+    !FILTER_PATH_SEGMENT.test(normalizedViewName) ||
+    !FILTER_PATH_SEGMENT.test(normalizedResourceName)
+  ) {
+    return undefined
+  }
+
+  const filtersPath = `${global.paths.SUNSTONE_FILTERS}/${normalizedViewName}/${normalizedResourceName}.yaml`
+  if (!pathExistsSync(filtersPath)) return undefined
+
+  let filters
+
+  existsFile(
+    filtersPath,
+    (fileData) => {
+      try {
+        const parsedFilters = parse(fileData)
+
+        if (Array.isArray(parsedFilters)) filters = parsedFilters
+        else {
+          writeInLogger(filtersPath, {
+            format: 'Advanced filters file must contain a YAML list: %s',
+            level: 2,
+          })
+        }
+      } catch (error) {
+        writeInLogger(error, {
+          format: `Error parsing advanced filters file ${filtersPath}: %s`,
+          level: 2,
+        })
+      }
+    },
+    defaultEmptyFunction,
+    false
+  )
+
+  return filters
+}
 
 /**
  * Get information of opennebula group.
@@ -74,6 +132,8 @@ const responseHttp = (res = {}, next = defaultEmptyFunction, httpCode) => {
  * @param {object} rtn - Response
  */
 const fillViewsInfo = (views, rtn) => {
+  const advancedFiltersByViewResource = new Map()
+
   // Iterate over each name view
   views.forEach((view) => {
     // Get all the files in global.paths.SUNSTONE_PATH/{view name} folder
@@ -90,6 +150,31 @@ const fillViewsInfo = (views, rtn) => {
 
         // Add data to the view in the response
         if (jsonViewData && jsonViewData.resource_name) {
+          const resourceName = String(jsonViewData.resource_name).toLowerCase()
+          const filterKey = `${view}/${resourceName}`
+
+          if (!advancedFiltersByViewResource.has(filterKey)) {
+            advancedFiltersByViewResource.set(
+              filterKey,
+              getAdvancedFilters(view, resourceName)
+            )
+          }
+
+          const advancedFilters = advancedFiltersByViewResource.get(filterKey)
+          if (advancedFilters?.length) {
+            const standardFilters =
+              jsonViewData.filters &&
+              typeof jsonViewData.filters === 'object' &&
+              !Array.isArray(jsonViewData.filters)
+                ? jsonViewData.filters
+                : {}
+
+            jsonViewData.filters = {
+              ...standardFilters,
+              advanced: advancedFilters,
+            }
+          }
+
           rtn[view].push(jsonViewData)
         }
       })

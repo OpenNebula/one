@@ -19,6 +19,8 @@
 #include <mysqld_error.h>
 #include "NebulaLog.h"
 
+#include <charconv>
+
 /*********
  * Doc: https://dev.mysql.com/doc/refman/8.0/en/c-api.html
  ********/
@@ -29,9 +31,6 @@ using namespace std;
 
 static unsigned long get_server_version(MYSQL * db)
 {
-    string version_str;
-    vector<unsigned int> ids;
-
     string version_query = "SELECT @@GLOBAL.version";
 
     if ( mysql_query(db, version_query.c_str()) != 0 )
@@ -48,27 +47,47 @@ static unsigned long get_server_version(MYSQL * db)
 
     MYSQL_ROW row = mysql_fetch_row(result);
 
-    if ( row == nullptr )
+    if (row == nullptr || row[0] == nullptr)
     {
         mysql_free_result(result);
         return ULONG_MAX;
     }
 
-    version_str = ((char **) row)[0];
+    const string version_str = row[0];
 
     mysql_free_result(result);
 
-    string version_number;
-    stringstream version_iss(version_str);
+    // Parse major.minor.patch in order, ignoring the vendor suffix.
+    const char* pos = version_str.data();
+    const char* end = pos + version_str.size();
+    unsigned long version = 0;
 
-    if (!getline(version_iss, version_number, '-') || version_number.empty())
+    for (int i = 0; i < 3; ++i)
     {
-        return ULONG_MAX;
+        unsigned long part;
+        const auto [next, ec] = from_chars(pos, end, part);
+
+        // Minor and patch each occupy two digits in the packed version.
+        if (ec != errc{} || (i > 0 && part >= 100) || version > (ULONG_MAX - part) / 100)
+        {
+            return ULONG_MAX;
+        }
+
+        version = version * 100 + part;
+        pos = next;
+
+        if (i < 2)
+        {
+            if (pos == end || *pos != '.')
+            {
+                return ULONG_MAX;
+            }
+
+            ++pos;
+        }
     }
 
-    one_util::split(version_number, '.', ids);
-
-    return ids[0] * 10000 + ids[1] * 100 + ids[2];
+    return pos == end || *pos == '-' ? version : ULONG_MAX;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -256,44 +275,38 @@ MySqlDB::MySqlDB(const string& s, int p, const string& u, const string& _p,
     //--------------------------------------------------------------------------
     // Get server information and JSON query support & features
     //--------------------------------------------------------------------------
-    unsigned long version;
-    unsigned long min_json_version;
-
     string server_info = mysql_get_server_info(db_escape_connect);
-
-    version = get_server_version(db_escape_connect);
 
     one_util::tolower(server_info);
 
+    const bool mariadb = server_info.find("mariadb") != string::npos;
+
+    const unsigned long min_json_version       = mariadb ? 100203 : 50708;
+    const unsigned long min_json_table_version = mariadb ? 100600 : 80004;
+
+    const auto version = get_server_version(db_escape_connect);
+    const bool known   = version != ULONG_MAX;
+
+    const bool json_query = known && version >= min_json_version;
+    const bool json_table = known && version >= min_json_table_version;
+
     oss.str("");
 
-    oss << "Using " << server_info << " (" << version << ")" << " with:";
+    oss << "Using " << server_info << " ("
+        << (known ? to_string(version) : "unknown version") << ") with:";
 
     NebulaLog::log("ONE", Log::INFO, oss);
-
-    if (server_info.find("mariadb") == std::string::npos)
-    {
-        min_json_version = 50708;
-    }
-    else
-    {
-        min_json_version = 100200;
-    }
-
-    if (version >= min_json_version)
-    {
-        NebulaLog::log("ONE", Log::INFO, "\tJSON queries enabled");
-    }
-    else
-    {
-        NebulaLog::log("ONE", Log::INFO, "\tJSON queries disabled");
-    }
+    NebulaLog::log("ONE", Log::INFO,
+                   json_query ? "\tJSON queries enabled" : "\tJSON queries disabled");
+    NebulaLog::log("ONE", Log::INFO,
+                   json_table ? "\tJSON_TABLE enabled" : "\tJSON_TABLE disabled");
 
     features =
     {
         {SqlFeature::MULTIPLE_VALUE, true},
         {SqlFeature::LIMIT, true},
-        {SqlFeature::JSON_QUERY, version >= min_json_version},
+        {SqlFeature::JSON_QUERY, json_query},
+        {SqlFeature::JSON_TABLE, json_table},
         {SqlFeature::COMPARE_BINARY, one_util::icasecmp(_compare_binary, "YES")}
     };
 }

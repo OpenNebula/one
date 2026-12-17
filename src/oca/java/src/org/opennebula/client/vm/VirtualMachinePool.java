@@ -237,7 +237,16 @@ public class VirtualMachinePool extends Pool implements Iterable<VirtualMachine>
      * @param state Numeric state of the Virtual Machines wanted, or one
      * of {@link VirtualMachinePool#ALL_VM} or
      * {@link VirtualMachinePool#NOT_DONE}
-     * @param query query for FTS
+     * @param query Search conditions joined with &amp;. Use = for substring
+     * matching. Use == and != for case-sensitive equality and inequality
+     * on the entire string. If the attribute is missing, != matches and
+     * == does not.
+     * The operators &gt;, &lt;, &gt;= and &lt;= require numeric values.
+     * All operators except = require a path starting with {@code VM.}.
+     * Otherwise, text such as {@code version>2} searches the whole VM.
+     * Each [*] condition can match a different element. With ==, at least
+     * one element must equal the value. With !=, none may equal it, so an
+     * empty array also matches.
      * @return If successful the message contains the string
      * with the information returned by OpenNebula.
      */

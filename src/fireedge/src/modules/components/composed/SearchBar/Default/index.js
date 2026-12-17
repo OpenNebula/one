@@ -71,6 +71,7 @@ export const SearchBar = forwardRef(
       onSearchChange,
       onSortChange,
       onFilterClick,
+      filterTitle,
       onCardClick,
       onListClick,
       viewMode,
@@ -195,7 +196,7 @@ export const SearchBar = forwardRef(
     if (isEnableFilters) {
       defaultSlots.push([
         FilterSlot,
-        { onClick: onFilterClick },
+        { onClick: onFilterClick, title: filterTitle },
         { flex: '0 0 auto' },
       ])
     }
@@ -266,6 +267,7 @@ SearchBar.propTypes = {
   onSearchChange: PropTypes.func,
   onSortChange: PropTypes.func,
   onFilterClick: PropTypes.func,
+  filterTitle: PropTypes.string,
   onCardClick: PropTypes.func,
   onListClick: PropTypes.func,
   viewMode: PropTypes.oneOf(Object.values(TABLE_VIEW_MODE)),

@@ -574,6 +574,9 @@ const genPathResources = () => {
     if (!global.paths.SUNSTONE_VIEWS) {
       global.paths.SUNSTONE_VIEWS = `${ETC_VIEWS_LOCATION}/${defaultSunstoneViews}`
     }
+    if (!global.paths.SUNSTONE_FILTERS) {
+      global.paths.SUNSTONE_FILTERS = `${MODULES_LOCATION}/filters`
+    }
     if (!global.paths.DEFAULT_LABELS_CONFIG) {
       global.paths.DEFAULT_LABELS_CONFIG = `${ETC_LOCATION}/${defaultSunstonePath}/${defaultLabelsFilename}`
     }

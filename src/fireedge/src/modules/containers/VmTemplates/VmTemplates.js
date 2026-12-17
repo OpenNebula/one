@@ -31,7 +31,13 @@ import {
 import { useFunctionality, useGeneral, useViews } from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback } from 'react'
 import { RefreshDouble } from 'iconoir-react'
-import { getActionsAvailable, timeFromMilliseconds } from '@UtilsModule'
+import {
+  filterByTemplateAttributes,
+  getActionsAvailable,
+  normalizeTemplateFilters,
+  TEMPLATE_FILTERS_KEY,
+  timeFromMilliseconds,
+} from '@UtilsModule'
 import { DetailsDrawer } from '@modules/containers/VmTemplates/Details'
 import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { vmtemplateTable } from '@ModelsModule'
@@ -61,6 +67,14 @@ export function VmTemplates() {
   const { zone } = useGeneral()
   const queryZone = Number(zone)
   const resourceView = getResourceView(RESOURCE_NAMES.VM_TEMPLATE)
+  const advancedFilters = resourceView?.filters?.advanced
+  const templateFilters = useMemo(
+    () =>
+      normalizeTemplateFilters(
+        Array.isArray(advancedFilters) ? advancedFilters : []
+      ),
+    [advancedFilters]
+  )
 
   const availableActions = useMemo(
     () => getActionsAvailable(resourceView),
@@ -125,14 +139,20 @@ export function VmTemplates() {
       filterExpression,
       filterOptions
     )
+    const filteredByTemplate = filterByTemplateAttributes(
+      filteredByFilters,
+      filterExpression?.[TEMPLATE_FILTERS_KEY],
+      templateFilters
+    )
 
-    return vmtemplateTable.sortData(filteredByFilters, sortExpression)
+    return vmtemplateTable.sortData(filteredByTemplate, sortExpression)
   }, [
     vmTemplateData,
     searchExpression,
     sortExpression,
     filterExpression,
     filterOptions,
+    templateFilters,
   ])
 
   const selectedTemplates = useMemo(
@@ -201,6 +221,7 @@ export function VmTemplates() {
       }
       sortOptions={vmtemplateTable.sortOptions()}
       filterOptions={filterOptions}
+      templateFilters={templateFilters}
       searchPlaceholder={T.SearchTemplates}
       count={items?.length}
       selectedCount={selectedItems?.length}

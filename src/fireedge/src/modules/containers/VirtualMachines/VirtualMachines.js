@@ -20,9 +20,16 @@ import {
   RESOURCE_NAMES,
   T,
   TABLE_VIEW_MODE,
+  VM_POOL_FILTER_OPERATORS,
   VM_POOL_PAGINATION_SIZE,
 } from '@ConstantsModule'
-import { useFunctionality, useViews, ClusterAPI, VmAPI } from '@FeaturesModule'
+import {
+  useFunctionality,
+  useViews,
+  ClusterAPI,
+  SystemAPI,
+  VmAPI,
+} from '@FeaturesModule'
 import { ReactElement, useMemo, useCallback, useState } from 'react'
 import { DetailsDrawer } from '@modules/containers/VirtualMachines/Details'
 import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
@@ -36,7 +43,17 @@ import {
   getVirtualMachineType,
   vmsTable,
 } from '@ModelsModule'
-import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
+import {
+  formatDisplaySize,
+  generateDocLink,
+  getVmPoolFilterQuery,
+  normalizeTemplateFilters,
+  TEMPLATE_FILTERS_KEY,
+  timeFromMilliseconds,
+} from '@UtilsModule'
+
+const VM_SEARCH_DOC_PATH =
+  'product/virtual_machines_operation/virtual_machines/vm_instances/#searching-for-vm-instances'
 
 /**
  * Displays a list of VM Templates with a split pane between the list and selected row(s).
@@ -64,6 +81,32 @@ export function VirtualMachines() {
     () => getResourceView(VirtualMachine.RID),
     [getResourceView]
   )
+  const { data: oneConfig, isSuccess: isOneConfigLoaded } =
+    SystemAPI.useGetOneConfigQuery()
+  const { data: version } = SystemAPI.useGetOneVersionQuery()
+  const templateFiltersSupported =
+    isOneConfigLoaded && oneConfig?.VM_ADVANCED_FILTERS_SUPPORTED === true
+  const templateFiltersDocLink = generateDocLink(version, VM_SEARCH_DOC_PATH)
+  const advancedFilters = viewConfig?.filters?.advanced
+  const templateFilters = useMemo(
+    () =>
+      normalizeTemplateFilters(
+        Array.isArray(advancedFilters) ? advancedFilters : [],
+        VM_POOL_FILTER_OPERATORS,
+        true
+      ),
+    [advancedFilters]
+  )
+  const vmPoolFilterQuery = useMemo(
+    () =>
+      templateFiltersSupported
+        ? getVmPoolFilterQuery(
+            filterExpression?.[TEMPLATE_FILTERS_KEY],
+            templateFilters
+          )
+        : '',
+    [filterExpression, templateFilters, templateFiltersSupported]
+  )
 
   const [visibleVmIds, setVisibleVmIds] = useState([])
 
@@ -74,6 +117,7 @@ export function VirtualMachines() {
     refetch: refresh,
   } = vmsTable.useData({
     extended: 0,
+    filterByKey: vmPoolFilterQuery,
     pageSize: VM_POOL_PAGINATION_SIZE,
   })
 
@@ -230,6 +274,9 @@ export function VirtualMachines() {
       isRefreshing={isRefreshing}
       sortOptions={vmsTable.sortOptions()}
       filterOptions={filterOptions}
+      templateFilters={templateFilters}
+      templateFiltersSupported={templateFiltersSupported}
+      templateFiltersDocLink={templateFiltersDocLink}
       searchPlaceholder={`${T.Search} ${T.VirtualMachines}`}
       count={items?.length}
       selectedCount={selectedItems?.length}

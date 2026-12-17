@@ -1900,3 +1900,168 @@ export const ATTR_CONF_CAN_BE_UPDATED = {
 }
 
 export const VM_POOL_PAGINATION_SIZE = 200
+
+/** Numeric comparison kinds supported by VM template filters. */
+export const NUMERIC_OPERATOR_KINDS = new Set([
+  'between',
+  'equals',
+  'not_equals',
+  'greater_than',
+  'less_than',
+  'greater_or_equal',
+  'less_or_equal',
+])
+
+/** Labels used when converting legacy VM template filter configuration. */
+export const LEGACY_MATCH_LABELS = {
+  exact: T.IsExactly,
+  prefix: T.StartsWith,
+  regex: T.MatchesPattern,
+  range: T.Between,
+}
+
+/** Default operators generated for declarative template attribute filters. */
+export const TEMPLATE_FILTER_OPERATORS = {
+  number: [
+    {
+      id: 'between',
+      label: T.Between,
+      kind: 'between',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'equals',
+      label: T.IsExactly,
+      kind: 'equals',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'not_equals',
+      label: T.IsNot,
+      kind: 'not_equals',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'greater_than',
+      label: T.GreaterThan,
+      kind: 'greater_than',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'less_than',
+      label: T.LessThan,
+      kind: 'less_than',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'at_least',
+      label: T.AtLeast,
+      kind: 'greater_or_equal',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+    {
+      id: 'at_most',
+      label: T.AtMost,
+      kind: 'less_or_equal',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+    },
+  ],
+  text: [
+    {
+      id: 'exact',
+      label: T.IsExactly,
+      kind: 'text',
+      pattern: '^{{value}}$',
+      flags: 'i',
+    },
+    {
+      id: 'prefix',
+      label: T.StartsWith,
+      kind: 'text',
+      pattern: '^{{value}}',
+      flags: 'i',
+    },
+    {
+      id: 'suffix',
+      label: T.EndsWith,
+      kind: 'text',
+      pattern: '{{value}}$',
+      flags: 'i',
+    },
+    {
+      id: 'contains',
+      label: T.Contains,
+      kind: 'text',
+      pattern: '{{value}}',
+      flags: 'i',
+    },
+  ],
+}
+
+/**
+ * Operators supported by one.vmpool.info/infoextended JSON search queries.
+ *
+ * The XML-RPC `=` operator is a contains comparison. Exact equality uses `==`.
+ */
+export const VM_POOL_FILTER_OPERATORS = {
+  number: [
+    {
+      id: 'between',
+      label: T.Between,
+      kind: 'between',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['>=', '<='],
+    },
+    {
+      id: 'equals',
+      label: T.IsExactly,
+      kind: 'equals',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['=='],
+    },
+    {
+      id: 'not_equals',
+      label: T.IsNot,
+      kind: 'not_equals',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['!='],
+    },
+    {
+      id: 'greater_than',
+      label: T.GreaterThan,
+      kind: 'greater_than',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['>'],
+    },
+    {
+      id: 'less_than',
+      label: T.LessThan,
+      kind: 'less_than',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['<'],
+    },
+    {
+      id: 'at_least',
+      label: T.AtLeast,
+      kind: 'greater_or_equal',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['>='],
+    },
+    {
+      id: 'at_most',
+      label: T.AtMost,
+      kind: 'less_or_equal',
+      pattern: '^-?\\d+(?:\\.\\d+)?$',
+      queryOperators: ['<='],
+    },
+  ],
+  text: [
+    {
+      id: 'contains',
+      label: T.Contains,
+      kind: 'text',
+      pattern: '{{value}}',
+      queryOperators: ['='],
+    },
+  ],
+}

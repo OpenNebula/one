@@ -21,6 +21,8 @@
  */
 export const getPopperStyles = ({ theme }) => ({
   zIndex: theme.zIndex.modal + 3,
+  minWidth: '240px',
+  maxWidth: 'calc(100vw - 32px)',
 })
 
 /**
@@ -121,6 +123,137 @@ export const getStyles = ({ theme }) => {
     },
   }
 
+  const sections = {
+    '& .filterpanel-section-heading': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[100]}px`,
+    },
+    '& .filterpanel-section-title': {
+      color: 'text.headings',
+      fontSize: '0.8125rem',
+      fontWeight: 600,
+    },
+    '& .filterpanel-section-description, & .filterpanel-empty-message, & .filterpanel-match-message':
+      {
+        color: theme.palette.text.body,
+        fontSize: '0.75rem',
+      },
+    '& .filterpanel-template-section': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[300]}px`,
+      paddingTop: `${theme.scale[200]}px`,
+    },
+    '& .filterpanel-template-rule': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[300]}px`,
+    },
+    '& .filterpanel-attribute-field, & .filterpanel-attribute-control': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[100]}px`,
+      minWidth: 0,
+    },
+    '& .filterpanel-control-label': {
+      color: 'text.headings',
+      fontSize: '0.8125rem',
+      fontWeight: 500,
+    },
+    '& .filterpanel-attribute-row': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr) auto',
+      gap: `${theme.scale[200]}px`,
+      alignItems: 'start',
+    },
+    '& .filterpanel-attribute-row > button': {
+      marginTop: `${theme.scale[100]}px`,
+    },
+    '& .filterpanel-rule-values': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+      gap: `${theme.scale[200]}px`,
+      alignItems: 'start',
+    },
+    '& .filterpanel-rule-inputs': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[100]}px`,
+      minWidth: 0,
+    },
+    '& .filterpanel-rule-values-range': {
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)',
+    },
+    '& .filterpanel-operator-control': {
+      minWidth: 0,
+    },
+    '& .filterpanel-operator-control-error .textfield-input-wrapper': {
+      borderColor: `${theme.palette.border.error} !important`,
+      bgcolor: 'surface.error',
+    },
+    '& .filterpanel-rule-error': {
+      color: 'text.error',
+      fontSize: '0.75rem',
+      lineHeight: 1.4,
+    },
+    '& .filterpanel-add-attribute': {
+      width: '100%',
+    },
+    '& .filterpanel-attribute-picker': {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: `${theme.scale[200]}px`,
+      padding: `${theme.scale[300]}px`,
+      border: `${theme.borderWidth.sm}px solid ${theme.palette.border.primary}`,
+      borderRadius: `${theme.borderRadius.xlg}px`,
+      bgcolor: 'surface.primary',
+    },
+    '& .filterpanel-picker-title': {
+      color: 'text.headings',
+      fontSize: '0.8125rem',
+      fontWeight: 600,
+    },
+    '& .filterpanel-attribute-picker > .dropdown': {
+      flex: '0 0 auto',
+      height: 'auto',
+    },
+    '& .filterpanel-attribute-picker > .dropdown .textfield-adornment-end': {
+      display: 'none',
+    },
+    '& .filterpanel-inline-popper': {
+      position: 'static !important',
+      width: '100% !important',
+      transform: 'none !important',
+    },
+    '& .filterpanel-inline-popper .dropdown-menu-paper': {
+      marginTop: 0,
+      padding: 0,
+      border: 0,
+      boxShadow: 'none',
+      bgcolor: 'surface.primary',
+    },
+    '& .filterpanel-inline-popper .dropdown-menu-option': {
+      bgcolor: 'surface.primary',
+      fontSize: theme.fontSize.body.sm.desktop,
+      lineHeight: theme.lineHeight.body.sm.desktop,
+
+      '&.Mui-focused, &[aria-selected="true"], &[aria-selected="true"].Mui-focused':
+        {
+          bgcolor: 'surface.primary',
+          color: 'text.body',
+        },
+
+      '&:hover, &.Mui-focused:hover, &[aria-selected="true"]:hover': {
+        bgcolor: 'surface.actionHover4',
+        color: 'text.actionHover2',
+      },
+    },
+    '& .filterpanel-attribute-picker > button': {
+      alignSelf: 'flex-end',
+    },
+  }
+
   const label = {
     '& .filterpanel-label': {
       color: 'text.headings',
@@ -151,6 +284,7 @@ export const getStyles = ({ theme }) => {
     ...title,
     ...content,
     ...field,
+    ...sections,
     ...label,
     ...footer,
     ...applyButton,

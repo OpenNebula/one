@@ -88,7 +88,8 @@ const vmApi = oneApi.injectEndpoints({
        * - `9`:  UNDEPLOYED
        * - `10`: CLONING
        * - `11`: CLONING_FAILURE
-       * @param {string} [params.filterByKey] - Filter in KEY=VALUE format
+       * @param {string} [params.filterByKey] - JSON search conditions joined
+       * with `&`; supports `=`, `!=`, `>`, `<`, `>=` and `<=`
        * @returns {VmType[]} List of VMs
        * @throws Fails when response isn't code 200
        */
@@ -146,7 +147,8 @@ const vmApi = oneApi.injectEndpoints({
        * - `9`:  UNDEPLOYED
        * - `10`: CLONING
        * - `11`: CLONING_FAILURE
-       * @param {string} [params.filterByKey] - Filter in KEY=VALUE format
+       * @param {string} [params.filterByKey] - JSON search conditions joined
+       * with `&`; supports `=`, `!=`, `>`, `<`, `>=` and `<=`
        * @returns {VmType[]} List of VMs
        * @throws Fails when response isn't code 200
        */

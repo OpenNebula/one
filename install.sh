@@ -500,7 +500,11 @@ INSTALL_FIREEDGE_ETC_FILES=(
 
 # Fireedge Etc subtrees installed by do_tree, see INSTALL_TREES for the entry format
 INSTALL_FIREEDGE_ETC_TREES=(
-    src/fireedge/etc/sunstone:"$ETC_LOCATION"/fireedge/sunstone:profiles,tabs,views
+    src/fireedge/etc/sunstone:"$ETC_LOCATION"/fireedge/sunstone:filters,profiles,tabs,views
+    src/fireedge/etc/sunstone/filters/admin:"$ETC_LOCATION"/fireedge/sunstone/filters/admin
+    src/fireedge/etc/sunstone/filters/cloud:"$ETC_LOCATION"/fireedge/sunstone/filters/cloud
+    src/fireedge/etc/sunstone/filters/groupadmin:"$ETC_LOCATION"/fireedge/sunstone/filters/groupadmin
+    src/fireedge/etc/sunstone/filters/user:"$ETC_LOCATION"/fireedge/sunstone/filters/user
     src/fireedge/etc/sunstone/profiles:"$ETC_LOCATION"/fireedge/sunstone/profiles
     src/fireedge/etc/sunstone/views/admin:"$ETC_LOCATION"/fireedge/sunstone/views/admin
     src/fireedge/etc/sunstone/views/user:"$ETC_LOCATION"/fireedge/sunstone/views/user:vrouter-tab.yaml

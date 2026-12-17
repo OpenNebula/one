@@ -2438,10 +2438,12 @@ func (c *GRPCClient) VMExecCancel(ctx context.Context, id int) (*Response, error
 	return &Response{status: true, bodyInt: int(res.Oid)}, nil
 }
 
+const vmPoolMaxMessageSize = 100 * 1024 * 1024
+
 func (c *GRPCClient) VMPoolInfo(ctx context.Context, filter, start, end, state int, filter_str string) (*Response, error) {
 	client := vm.NewVirtualMachineServiceClient(c.conn)
-	req := &vm.PoolInfoRequest{SessionId: c.token, FilterFlag: int32(filter), Start: int32(start), End: int32(end), State: int32(state)}
-	res, err := client.PoolInfo(ctx, req)
+	req := &vm.PoolInfoRequest{SessionId: c.token, FilterFlag: int32(filter), Start: int32(start), End: int32(end), State: int32(state), Filter: filter_str}
+	res, err := client.PoolInfo(ctx, req, grpc.MaxCallRecvMsgSize(vmPoolMaxMessageSize))
 	if err != nil {
 		return MakeErrorResponse(err)
 	}
@@ -2450,8 +2452,8 @@ func (c *GRPCClient) VMPoolInfo(ctx context.Context, filter, start, end, state i
 
 func (c *GRPCClient) VMPoolInfoExtended(ctx context.Context, filter, start, end, state int, filter_str string) (*Response, error) {
 	client := vm.NewVirtualMachineServiceClient(c.conn)
-	req := &vm.PoolInfoRequest{SessionId: c.token, FilterFlag: int32(filter), Start: int32(start), End: int32(end), State: int32(state)}
-	res, err := client.PoolInfoExtended(ctx, req)
+	req := &vm.PoolInfoRequest{SessionId: c.token, FilterFlag: int32(filter), Start: int32(start), End: int32(end), State: int32(state), Filter: filter_str}
+	res, err := client.PoolInfoExtended(ctx, req, grpc.MaxCallRecvMsgSize(vmPoolMaxMessageSize))
 	if err != nil {
 		return MakeErrorResponse(err)
 	}

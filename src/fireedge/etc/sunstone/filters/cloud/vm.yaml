@@ -1,0 +1,472 @@
+---
+# Advanced VM filters available in the cloud view.
+# The catalog is limited to the panels enabled in views/cloud/vm-tab.yaml.
+
+- label: VM ID
+  path: ID
+  type: number
+- label: Owner ID
+  path: UID
+  type: number
+- label: Group ID
+  path: GID
+  type: number
+- label: Owner name
+  path: UNAME
+  type: text
+- label: Group name
+  path: GNAME
+  type: text
+- label: VM name
+  path: NAME
+  type: text
+- label: Last poll
+  path: LAST_POLL
+  type: number
+- label: VM state
+  path: STATE
+  type: number
+- label: LCM state
+  path: LCM_STATE
+  type: number
+- label: Previous VM state
+  path: PREV_STATE
+  type: number
+- label: Previous LCM state
+  path: PREV_LCM_STATE
+  type: number
+- label: Reschedule flag
+  path: RESCHED
+  type: number
+- label: Start time
+  path: STIME
+  type: number
+- label: End time
+  path: ETIME
+  type: number
+- label: Deploy ID
+  path: DEPLOY_ID
+  type: text
+- label: Owner use permission
+  path: PERMISSIONS/OWNER_U
+  type: number
+- label: Owner manage permission
+  path: PERMISSIONS/OWNER_M
+  type: number
+- label: Owner admin permission
+  path: PERMISSIONS/OWNER_A
+  type: number
+- label: Group use permission
+  path: PERMISSIONS/GROUP_U
+  type: number
+- label: Group manage permission
+  path: PERMISSIONS/GROUP_M
+  type: number
+- label: Group admin permission
+  path: PERMISSIONS/GROUP_A
+  type: number
+- label: Other use permission
+  path: PERMISSIONS/OTHER_U
+  type: number
+- label: Other manage permission
+  path: PERMISSIONS/OTHER_M
+  type: number
+- label: Other admin permission
+  path: PERMISSIONS/OTHER_A
+  type: number
+- label: Lock level
+  path: LOCK/LOCKED
+  type: number
+- label: Lock owner
+  path: LOCK/OWNER
+  type: number
+- label: Lock time
+  path: LOCK/TIME
+  type: number
+- label: Lock request ID
+  path: LOCK/REQ_ID
+  type: number
+- label: Monitoring CPU
+  path: MONITORING/CPU
+  type: number
+- label: Monitoring CPU forecast
+  path: MONITORING/CPU_FORECAST
+  type: number
+- label: Monitoring CPU forecast far
+  path: MONITORING/CPU_FORECAST_FAR
+  type: number
+- label: Disk read bytes
+  path: MONITORING/DISKRDBYTES
+  type: number
+- label: Disk read bandwidth
+  path: MONITORING/DISKRDBYTES_BW
+  type: number
+- label: Disk read bandwidth forecast
+  path: MONITORING/DISKRDBYTES_BW_FORECAST
+  type: number
+- label: Disk read bandwidth forecast far
+  path: MONITORING/DISKRDBYTES_BW_FORECAST_FAR
+  type: number
+- label: Disk read IOPS
+  path: MONITORING/DISKRDIOPS
+  type: number
+- label: Disk read IOPS bandwidth
+  path: MONITORING/DISKRDIOPS_BW
+  type: number
+- label: Disk read IOPS forecast
+  path: MONITORING/DISKRDIOPS_BW_FORECAST
+  type: number
+- label: Disk read IOPS forecast far
+  path: MONITORING/DISKRDIOPS_BW_FORECAST_FAR
+  type: number
+- label: Disk write bytes
+  path: MONITORING/DISKWRBYTES
+  type: number
+- label: Disk write bandwidth
+  path: MONITORING/DISKWRBYTES_BW
+  type: number
+- label: Disk write bandwidth forecast
+  path: MONITORING/DISKWRBYTES_BW_FORECAST
+  type: number
+- label: Disk write bandwidth forecast far
+  path: MONITORING/DISKWRBYTES_BW_FORECAST_FAR
+  type: number
+- label: Disk write IOPS
+  path: MONITORING/DISKWRIOPS
+  type: number
+- label: Disk write IOPS bandwidth
+  path: MONITORING/DISKWRIOPS_BW
+  type: number
+- label: Disk write IOPS forecast
+  path: MONITORING/DISKWRIOPS_BW_FORECAST
+  type: number
+- label: Disk write IOPS forecast far
+  path: MONITORING/DISKWRIOPS_BW_FORECAST_FAR
+  type: number
+- label: Monitored disk ID
+  path: MONITORING/DISK_SIZE/ID
+  type: number
+- label: Monitored disk size
+  path: MONITORING/DISK_SIZE/SIZE
+  type: number
+- label: Monitoring memory
+  path: MONITORING/MEMORY
+  type: number
+- label: Monitoring memory forecast
+  path: MONITORING/MEMORY_FORECAST
+  type: number
+- label: Monitoring memory forecast far
+  path: MONITORING/MEMORY_FORECAST_FAR
+  type: number
+- label: Network received bytes
+  path: MONITORING/NETRX
+  type: number
+- label: Network receive bandwidth
+  path: MONITORING/NETRX_BW
+  type: number
+- label: Network receive bandwidth forecast
+  path: MONITORING/NETRX_BW_FORECAST
+  type: number
+- label: Network receive bandwidth forecast far
+  path: MONITORING/NETRX_BW_FORECAST_FAR
+  type: number
+- label: Network transmitted bytes
+  path: MONITORING/NETTX
+  type: number
+- label: Network transmit bandwidth
+  path: MONITORING/NETTX_BW
+  type: number
+- label: Network transmit bandwidth forecast
+  path: MONITORING/NETTX_BW_FORECAST
+  type: number
+- label: Network transmit bandwidth forecast far
+  path: MONITORING/NETTX_BW_FORECAST_FAR
+  type: number
+- label: Monitoring timestamp
+  path: MONITORING/TIMESTAMP
+  type: number
+- label: CPU
+  path: TEMPLATE/CPU
+  type: number
+- label: Virtual CPUs
+  path: TEMPLATE/VCPU
+  type: number
+- label: Maximum virtual CPUs
+  path: TEMPLATE/VCPU_MAX
+  type: number
+- label: Memory
+  path: TEMPLATE/MEMORY
+  type: number
+- label: Maximum memory
+  path: TEMPLATE/MEMORY_MAX
+  type: number
+- label: Memory slots
+  path: TEMPLATE/MEMORY_SLOTS
+  type: number
+- label: Memory resize mode
+  path: TEMPLATE/MEMORY_RESIZE_MODE
+  type: text
+- label: VM Group ID
+  path: TEMPLATE/VMGROUP/VMGROUP_ID
+  type: number
+- label: VM Group role
+  path: TEMPLATE/VMGROUP/ROLE
+  type: text
+- label: Disk ID
+  path: TEMPLATE/DISK/DISK_ID
+  type: number
+- label: Disk image ID
+  path: TEMPLATE/DISK/IMAGE_ID
+  type: number
+- label: Disk image name
+  path: TEMPLATE/DISK/IMAGE
+  type: text
+- label: Disk image owner ID
+  path: TEMPLATE/DISK/IMAGE_UID
+  type: number
+- label: Disk image owner name
+  path: TEMPLATE/DISK/IMAGE_UNAME
+  type: text
+- label: Disk datastore ID
+  path: TEMPLATE/DISK/DATASTORE_ID
+  type: number
+- label: Disk datastore
+  path: TEMPLATE/DISK/DATASTORE
+  type: text
+- label: Disk target
+  path: TEMPLATE/DISK/TARGET
+  type: text
+- label: Disk device prefix
+  path: TEMPLATE/DISK/DEV_PREFIX
+  type: text
+- label: Disk driver
+  path: TEMPLATE/DISK/DRIVER
+  type: text
+- label: Disk cache
+  path: TEMPLATE/DISK/CACHE
+  type: text
+- label: Read-only disk
+  path: TEMPLATE/DISK/READONLY
+  type: text
+- label: Disk IO policy
+  path: TEMPLATE/DISK/IO
+  type: text
+- label: Disk IO thread
+  path: TEMPLATE/DISK/IOTHREAD
+  type: number
+- label: Disk virtio block queues
+  path: TEMPLATE/DISK/VIRTIO_BLK_QUEUES
+  type: number
+- label: Disk size
+  path: TEMPLATE/DISK/SIZE
+  type: number
+- label: Disk type
+  path: TEMPLATE/DISK/DISK_TYPE
+  type: text
+- label: Volatile disk type
+  path: TEMPLATE/DISK/TYPE
+  type: text
+- label: Disk format
+  path: TEMPLATE/DISK/FORMAT
+  type: text
+- label: Disk discard mode
+  path: TEMPLATE/DISK/DISCARD
+  type: text
+- label: Disk serial
+  path: TEMPLATE/DISK/SERIAL
+  type: text
+- label: Disk transfer manager
+  path: TEMPLATE/DISK/TM_MAD
+  type: text
+- label: Disk source
+  path: TEMPLATE/DISK/SOURCE
+  type: text
+- label: Disk clone flag
+  path: TEMPLATE/DISK/CLONE
+  type: text
+- label: Disk save flag
+  path: TEMPLATE/DISK/SAVE
+  type: text
+- label: Disk total bytes per second
+  path: TEMPLATE/DISK/TOTAL_BYTES_SEC
+  type: number
+- label: Disk read bytes per second
+  path: TEMPLATE/DISK/READ_BYTES_SEC
+  type: number
+- label: Disk write bytes per second
+  path: TEMPLATE/DISK/WRITE_BYTES_SEC
+  type: number
+- label: Disk total IOPS
+  path: TEMPLATE/DISK/TOTAL_IOPS_SEC
+  type: number
+- label: Disk read IOPS limit
+  path: TEMPLATE/DISK/READ_IOPS_SEC
+  type: number
+- label: Disk write IOPS limit
+  path: TEMPLATE/DISK/WRITE_IOPS_SEC
+  type: number
+- label: Disk IOPS size
+  path: TEMPLATE/DISK/SIZE_IOPS_SEC
+  type: number
+- label: NIC ID
+  path: TEMPLATE/NIC/NIC_ID
+  type: number
+- label: NIC network ID
+  path: TEMPLATE/NIC/NETWORK_ID
+  type: number
+- label: NIC network name
+  path: TEMPLATE/NIC/NETWORK
+  type: text
+- label: NIC network owner ID
+  path: TEMPLATE/NIC/NETWORK_UID
+  type: number
+- label: NIC network owner name
+  path: TEMPLATE/NIC/NETWORK_UNAME
+  type: text
+- label: NIC IP address
+  path: TEMPLATE/NIC/IP
+  type: text
+- label: NIC global IPv6 address
+  path: TEMPLATE/NIC/IP6_GLOBAL
+  type: text
+- label: NIC ULA IPv6 address
+  path: TEMPLATE/NIC/IP6_ULA
+  type: text
+- label: NIC MAC address
+  path: TEMPLATE/NIC/MAC
+  type: text
+- label: NIC bridge
+  path: TEMPLATE/NIC/BRIDGE
+  type: text
+- label: NIC target
+  path: TEMPLATE/NIC/TARGET
+  type: text
+- label: NIC script
+  path: TEMPLATE/NIC/SCRIPT
+  type: text
+- label: NIC model
+  path: TEMPLATE/NIC/MODEL
+  type: text
+- label: NIC filter
+  path: TEMPLATE/NIC/FILTER
+  type: text
+- label: NIC security groups
+  path: TEMPLATE/NIC/SECURITY_GROUPS
+  type: text
+- label: NIC inbound average bandwidth
+  path: TEMPLATE/NIC/INBOUND_AVG_BW
+  type: number
+- label: NIC inbound peak bandwidth
+  path: TEMPLATE/NIC/INBOUND_PEAK_BW
+  type: number
+- label: NIC inbound peak data
+  path: TEMPLATE/NIC/INBOUND_PEAK_KB
+  type: number
+- label: NIC outbound average bandwidth
+  path: TEMPLATE/NIC/OUTBOUND_AVG_BW
+  type: number
+- label: NIC outbound peak bandwidth
+  path: TEMPLATE/NIC/OUTBOUND_PEAK_BW
+  type: number
+- label: NIC outbound peak data
+  path: TEMPLATE/NIC/OUTBOUND_PEAK_KB
+  type: number
+- label: NIC network mode
+  path: TEMPLATE/NIC/NETWORK_MODE
+  type: text
+- label: NIC scheduling requirements
+  path: TEMPLATE/NIC/SCHED_REQUIREMENTS
+  type: text
+- label: NIC scheduling rank
+  path: TEMPLATE/NIC/SCHED_RANK
+  type: text
+- label: NIC name
+  path: TEMPLATE/NIC/NAME
+  type: text
+- label: NIC parent
+  path: TEMPLATE/NIC/PARENT
+  type: text
+- label: NIC VLAN ID
+  path: TEMPLATE/NIC/VLAN_ID
+  type: number
+- label: NIC physical device
+  path: TEMPLATE/NIC/PHYDEV
+  type: text
+- label: NIC network driver
+  path: TEMPLATE/NIC/VN_MAD
+  type: text
+- label: VM snapshot ID
+  path: TEMPLATE/SNAPSHOT/SNAPSHOT_ID
+  type: number
+- label: VM snapshot name
+  path: TEMPLATE/SNAPSHOT/NAME
+  type: text
+- label: VM snapshot time
+  path: TEMPLATE/SNAPSHOT/TIME
+  type: number
+- label: VM snapshot active
+  path: TEMPLATE/SNAPSHOT/ACTIVE
+  type: text
+- label: Scheduled action ID
+  path: TEMPLATE/SCHED_ACTION/ID
+  type: number
+- label: Scheduled action parent ID
+  path: TEMPLATE/SCHED_ACTION/PARENT_ID
+  type: number
+- label: Scheduled action type
+  path: TEMPLATE/SCHED_ACTION/TYPE
+  type: text
+- label: Scheduled action
+  path: TEMPLATE/SCHED_ACTION/ACTION
+  type: text
+- label: Scheduled action arguments
+  path: TEMPLATE/SCHED_ACTION/ARGS
+  type: text
+- label: Scheduled action time
+  path: TEMPLATE/SCHED_ACTION/TIME
+  type: number
+- label: Scheduled action repeat
+  path: TEMPLATE/SCHED_ACTION/REPEAT
+  type: number
+- label: Scheduled action days
+  path: TEMPLATE/SCHED_ACTION/DAYS
+  type: text
+- label: Scheduled action end type
+  path: TEMPLATE/SCHED_ACTION/END_TYPE
+  type: number
+- label: Scheduled action end value
+  path: TEMPLATE/SCHED_ACTION/END_VALUE
+  type: number
+- label: Scheduled action done
+  path: TEMPLATE/SCHED_ACTION/DONE
+  type: number
+- label: Scheduled action warning
+  path: TEMPLATE/SCHED_ACTION/WARNING
+  type: number
+- label: Snapshot disk ID
+  path: SNAPSHOTS/DISK_ID
+  type: number
+- label: Current snapshot base
+  path: SNAPSHOTS/CURRENT_BASE
+  type: number
+- label: Next disk snapshot ID
+  path: SNAPSHOTS/NEXT_SNAPSHOT
+  type: number
+- label: Disk snapshot ID
+  path: SNAPSHOTS/SNAPSHOT/ID
+  type: number
+- label: Disk snapshot name
+  path: SNAPSHOTS/SNAPSHOT/NAME
+  type: text
+- label: Disk snapshot date
+  path: SNAPSHOTS/SNAPSHOT/DATE
+  type: number
+- label: Disk snapshot size
+  path: SNAPSHOTS/SNAPSHOT/SIZE
+  type: number
+- label: Disk snapshot parent
+  path: SNAPSHOTS/SNAPSHOT/PARENT
+  type: number
+- label: Active disk snapshot
+  path: SNAPSHOTS/SNAPSHOT/ACTIVE
+  type: text

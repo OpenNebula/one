@@ -135,6 +135,15 @@ module OpenNebula
             alias_method "info_#{ifilter}_extended!".to_sym, "info_#{ifilter}_extended".to_sym
         end
 
+        # Retrieves VMs matching conditions joined by &. Use = for substring
+        # matching. Use == and != for case-sensitive equality and inequality
+        # on the entire string. If the attribute is missing, != matches and
+        # == does not. The operators >, <, >= and <= require numeric values.
+        # All operators except = require a path starting with "VM.".
+        # Otherwise, text such as "version>2" searches the whole VM.
+        # Each [*] condition can match a different element. With ==, at least
+        # one element must equal the value. With !=, none may equal it, so an
+        # empty array also matches.
         def info_search(args = {})
             default_args = {
                 :who      => INFO_ALL,

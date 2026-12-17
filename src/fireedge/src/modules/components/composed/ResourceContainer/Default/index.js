@@ -33,7 +33,12 @@ import { EmptyContent } from '@modules/components/composed/EmptyContent'
 import { AlertNotification } from '@modules/components/primitives/AlertNotification'
 import { Button } from '@modules/components/primitives/Buttons/Default'
 import { Checkbox } from '@modules/components/primitives/Buttons/Checkbox'
-import { cleanFilterValues, getActiveFilters } from '@UtilsModule'
+import {
+  cleanFilterValues,
+  getActiveFilters,
+  getActiveTemplateFilters,
+  TEMPLATE_FILTERS_KEY,
+} from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
 
 export const ResourceContainer = forwardRef(
@@ -48,6 +53,9 @@ export const ResourceContainer = forwardRef(
       onSelectAll,
       sortOptions,
       filterOptions,
+      templateFilters,
+      templateFiltersSupported,
+      templateFiltersDocLink,
       slots,
       extraSlots,
       viewMode,
@@ -114,14 +122,21 @@ export const ResourceContainer = forwardRef(
     const currentView = viewMode ?? containerView
     const isEmpty = count === 0 && !isRefreshing
     const showEmptyContent = isEmpty || Boolean(unavailableMessage)
-    const hasFilters = filterOptions?.length > 0
+    const hasFilters =
+      filterOptions?.length > 0 || Array.isArray(templateFilters)
     const filterValues = useMemo(
       () => cleanFilterValues(filterExpression),
       [filterExpression]
     )
     const activeFilters = useMemo(
-      () => getActiveFilters(filterOptions, filterValues),
-      [filterOptions, filterValues]
+      () => [
+        ...getActiveFilters(filterOptions, filterValues),
+        ...getActiveTemplateFilters(
+          filterValues?.[TEMPLATE_FILTERS_KEY],
+          templateFilters
+        ),
+      ],
+      [filterOptions, filterValues, templateFilters]
     )
 
     useEffect(() => {
@@ -143,7 +158,21 @@ export const ResourceContainer = forwardRef(
      */
     const handleRemoveFilter = (filterId) => {
       const nextValues = { ...filterValues }
-      delete nextValues[filterId]
+
+      if (filterId.startsWith(`${TEMPLATE_FILTERS_KEY}:`)) {
+        const templateFilterId = filterId.slice(TEMPLATE_FILTERS_KEY.length + 1)
+        const nextTemplateFilters = []
+          .concat(nextValues?.[TEMPLATE_FILTERS_KEY] ?? [])
+          .filter(({ id }) => id !== templateFilterId)
+
+        if (nextTemplateFilters.length) {
+          nextValues[TEMPLATE_FILTERS_KEY] = nextTemplateFilters
+        } else {
+          delete nextValues[TEMPLATE_FILTERS_KEY]
+        }
+      } else {
+        delete nextValues[filterId]
+      }
 
       setFilterExpression(nextValues)
     }
@@ -166,6 +195,11 @@ export const ResourceContainer = forwardRef(
           onSortChange={setSortExpression}
           isEnableFilters={hasFilters}
           onFilterClick={() => setFilterPanelOpen(true)}
+          filterTitle={
+            activeFilters.length
+              ? `${translate(T.Filters)} (${activeFilters.length})`
+              : translate(T.Filters)
+          }
           onCardClick={() =>
             setContainerView(TABLE_VIEW_MODE.CARD, {
               defaultView: defaultContainerView,
@@ -186,6 +220,9 @@ export const ResourceContainer = forwardRef(
           <FilterPanel
             open={isFilterPanelOpen}
             filters={filterOptions}
+            templateFilters={templateFilters}
+            templateFiltersSupported={templateFiltersSupported}
+            templateFiltersDocLink={templateFiltersDocLink}
             values={filterValues}
             onClose={() => setFilterPanelOpen(false)}
             onApply={setFilterExpression}
@@ -197,7 +234,7 @@ export const ResourceContainer = forwardRef(
               <Chip
                 key={id}
                 className="active-filter-chip"
-                label={translate(label)}
+                label={translateText(label)}
                 size="small"
                 deleteIcon={<Cancel width="16px" height="16px" />}
                 onDelete={() => handleRemoveFilter(id)}
@@ -265,6 +302,9 @@ ResourceContainer.propTypes = {
   onSelectAll: PropTypes.func,
   sortOptions: PropTypes.array,
   filterOptions: PropTypes.array,
+  templateFilters: PropTypes.array,
+  templateFiltersSupported: PropTypes.bool,
+  templateFiltersDocLink: PropTypes.string,
   viewMode: PropTypes.oneOf(Object.values(TABLE_VIEW_MODE)),
   isRefreshing: PropTypes.bool,
   searchPlaceholder: PropTypes.string,

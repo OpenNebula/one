@@ -1307,7 +1307,9 @@ CommandParser::CmdParser.new(ARGV) do
             pool = OpenNebula::VirtualMachinePool.new(OneVMHelper.get_client)
 
             rc = pool.info_search(
-                :extended => options[:extended], :query => options[:search]
+                :who      => args[0] || OpenNebula::Pool::INFO_ALL,
+                :extended => options[:extended],
+                :query    => options[:search]
             )
 
             if !rc.nil?

@@ -32,8 +32,16 @@ type VMFilter struct {
 	EndID   int
 	State   int
 
-	// Pair is optional. Format: "KEY=VALUE"
-	// todo: KEY=VALUE is obsolete, new search querries use JSON string
+	// Pair is optional. Use = for substring matching. Use == and != for
+	// case-sensitive equality and inequality on the entire string.
+	// If the attribute is missing, != matches and == does not.
+	// The operators >, <, >= and <= require numeric values.
+	// All operators except = require a path starting with "VM.".
+	// Otherwise, text such as "version>2" searches the whole VM.
+	// Join conditions with &, e.g. "VM.TEMPLATE.CPU>=4&VM.NAME!=test".
+	// Each [*] condition can match a different element. With ==, at least
+	// one element must equal the value. With !=, none may equal it, so an
+	// empty array also matches.
 	Pair string
 }
 

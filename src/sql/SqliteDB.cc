@@ -66,6 +66,7 @@ SqliteDB::SqliteDB(const string& db_name, int timeout)
         {SqlFeature::MULTIPLE_VALUE, false},
         {SqlFeature::LIMIT, enable_limit == 1},
         {SqlFeature::JSON_QUERY, false},
+        {SqlFeature::JSON_TABLE, false},
         {SqlFeature::COMPARE_BINARY, false}
     };
 }

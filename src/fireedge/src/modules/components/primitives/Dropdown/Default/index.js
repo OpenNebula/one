@@ -46,6 +46,9 @@ const getOptionText = (option) => {
 const getOptionValue = (option) =>
   typeof option === 'object' ? option?.value ?? option?.text : option
 
+const getOptionDescription = (option) =>
+  typeof option === 'object' ? option?.description : undefined
+
 const getDefaultOptionDataCy = (dataCy, option) => {
   const value =
     typeof option === 'object'
@@ -63,8 +66,13 @@ const filterByTextOrValue = (options, { inputValue }) => {
   return options?.filter((option) => {
     const text = getOptionText(option).toLowerCase()
     const value = String(getOptionValue(option) ?? '').toLowerCase()
+    const description = String(getOptionDescription(option) ?? '').toLowerCase()
 
-    return text.includes(query) || value.includes(query)
+    return (
+      text.includes(query) ||
+      value.includes(query) ||
+      description.includes(query)
+    )
   })
 }
 
@@ -98,6 +106,7 @@ export const Dropdown = forwardRef(
       isDisabled = false,
       isReadOnly = false,
       isSearchable = false,
+      isClearable = true,
       isDisableEnter = false,
       disableClearable = false,
       disableCloseOnSelect = false,
@@ -144,8 +153,15 @@ export const Dropdown = forwardRef(
         return availableOptions.filter((option) => {
           const text = getTranslatedOptionText(option).toLowerCase()
           const value = String(getOptionValue(option) ?? '').toLowerCase()
+          const description = String(
+            getOptionDescription(option) ?? ''
+          ).toLowerCase()
 
-          return text.includes(query) || value.includes(query)
+          return (
+            text.includes(query) ||
+            value.includes(query) ||
+            description.includes(query)
+          )
         })
       },
       [filterOptions, getTranslatedOptionText]
@@ -315,6 +331,7 @@ export const Dropdown = forwardRef(
                   renderIcon(endIcon)
                 ) : hasSelectedValue &&
                   !disableClearable &&
+                  isClearable &&
                   !isDisabled &&
                   !isReadOnly ? (
                   <CloseIcon
@@ -365,7 +382,12 @@ export const Dropdown = forwardRef(
               </span>
             )}
             <span className="dropdown-option-text">
-              {getTranslatedOptionText(option)}
+              <span>{getTranslatedOptionText(option)}</span>
+              {getOptionDescription(option) && (
+                <span className="dropdown-option-description">
+                  {getOptionDescription(option)}
+                </span>
+              )}
             </span>
             {option?.endIcon && (
               <span className="dropdown-option-endicon">
@@ -410,6 +432,7 @@ Dropdown.propTypes = {
   isDisabled: PropTypes.bool,
   isReadOnly: PropTypes.bool,
   isSearchable: PropTypes.bool,
+  isClearable: PropTypes.bool,
   isDisableEnter: PropTypes.bool,
   disableClearable: PropTypes.bool,
   disableCloseOnSelect: PropTypes.bool,

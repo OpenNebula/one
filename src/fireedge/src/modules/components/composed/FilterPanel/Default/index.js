@@ -16,11 +16,20 @@
 
 import PropTypes from 'prop-types'
 import { forwardRef, useEffect, useState } from 'react'
-import { Box, Drawer, Popper, Typography, useTheme } from '@mui/material'
+import {
+  Box,
+  Divider,
+  Drawer,
+  Link,
+  Popper,
+  Typography,
+  useTheme,
+} from '@mui/material'
 import { Cancel, FilterList } from 'iconoir-react'
 
 import { T } from '@ConstantsModule'
 import { Button } from '@modules/components/primitives/Buttons/Default'
+import { AlertNotification } from '@modules/components/primitives/AlertNotification'
 import { Dropdown } from '@modules/components/primitives/Dropdown'
 import { InputField } from '@modules/components/primitives/Fields/Default'
 import {
@@ -32,8 +41,11 @@ import {
   getAllFilterOption,
   getFilterValue,
   getOptionValue,
+  getTemplateFilterError,
+  TEMPLATE_FILTERS_KEY,
 } from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
+import { TemplateAttributes } from '@modules/components/composed/FilterPanel/Default/TemplateAttributes'
 
 const FilterPopper = forwardRef(({ style, ...props }, ref) => {
   const theme = useTheme()
@@ -42,6 +54,7 @@ const FilterPopper = forwardRef(({ style, ...props }, ref) => {
     <Popper
       {...props}
       ref={ref}
+      placement="bottom-start"
       style={{ ...style, ...getPopperStyles({ theme }) }}
     />
   )
@@ -55,6 +68,9 @@ FilterPopper.displayName = 'FilterPopper'
  * @param {boolean} root0.open - Whether the panel is open
  * @param {Function} root0.onClose - Close handler
  * @param {Array} root0.filters - Filter definitions
+ * @param {Array} root0.templateFilters - Configured VM template filters
+ * @param {boolean} root0.templateFiltersSupported - Whether deep VM filtering is supported
+ * @param {string} root0.templateFiltersDocLink - Link to the VM filtering documentation
  * @param {object} root0.values - Applied filter values
  * @param {Function} root0.onApply - Apply handler
  * @returns {Element} Filter panel
@@ -63,6 +79,9 @@ export const FilterPanel = ({
   open = false,
   onClose,
   filters = [],
+  templateFilters,
+  templateFiltersSupported = true,
+  templateFiltersDocLink,
   values = {},
   onApply,
 }) => {
@@ -71,6 +90,7 @@ export const FilterPanel = ({
   const [draftValues, setDraftValues] = useState(() =>
     cleanFilterValues(values)
   )
+  const hasTemplateFiltersSection = Array.isArray(templateFilters)
 
   useEffect(() => {
     if (open) setDraftValues(cleanFilterValues(values))
@@ -80,7 +100,12 @@ export const FilterPanel = ({
     setDraftValues((currentValues) => {
       const nextValues = { ...currentValues }
 
-      if (value === undefined || value === null || value === '') {
+      if (
+        value === undefined ||
+        value === null ||
+        value === '' ||
+        (Array.isArray(value) && value.length === 0)
+      ) {
         delete nextValues[id]
       } else {
         nextValues[id] = value
@@ -94,6 +119,20 @@ export const FilterPanel = ({
     onApply?.(cleanFilterValues(draftValues))
     onClose?.()
   }
+
+  const templateRules = Array.isArray(draftValues?.[TEMPLATE_FILTERS_KEY])
+    ? draftValues[TEMPLATE_FILTERS_KEY]
+    : []
+  const configuredTemplateFilters = templateFilters ?? []
+  const configuredTemplateFiltersById = new Map(
+    configuredTemplateFilters.map((filter) => [filter.id, filter])
+  )
+  const hasTemplateErrors = templateRules.some((rule) =>
+    getTemplateFilterError(rule, configuredTemplateFiltersById.get(rule?.id))
+  )
+  const isUnchanged =
+    JSON.stringify(cleanFilterValues(values)) ===
+    JSON.stringify(cleanFilterValues(draftValues))
 
   const renderFilter = (filter) => {
     const value = getFilterValue(draftValues, filter.id)
@@ -153,11 +192,21 @@ export const FilterPanel = ({
             size="small"
             iconOnly={Cancel}
             onClick={onClose}
-            title={T.Close}
+            title={translate(T.Close)}
           />
         </Box>
 
         <Box className="filterpanel-content">
+          {hasTemplateFiltersSection && (
+            <Box className="filterpanel-section-heading">
+              <Typography className="filterpanel-section-title">
+                {translate(T.StandardVMFilters)}
+              </Typography>
+              <Typography className="filterpanel-section-description">
+                {translate(T.FilterByVMFieldsSupportedInSunstone)}
+              </Typography>
+            </Box>
+          )}
           {filters.map((filter) => (
             <Box key={filter.id} className="filterpanel-field">
               <Typography className="filterpanel-label">
@@ -166,6 +215,49 @@ export const FilterPanel = ({
               {renderFilter(filter)}
             </Box>
           ))}
+          {hasTemplateFiltersSection && templateFiltersSupported && (
+            <TemplateAttributes
+              key={open ? 'template-filters-open' : 'template-filters-closed'}
+              filters={configuredTemplateFilters}
+              rules={templateRules}
+              onChange={(rules) => updateValue(TEMPLATE_FILTERS_KEY, rules)}
+              PopperComponent={FilterPopper}
+            />
+          )}
+          {hasTemplateFiltersSection && !templateFiltersSupported && (
+            <Box className="filterpanel-template-section">
+              <Divider />
+              <Box className="filterpanel-section-heading">
+                <Typography className="filterpanel-section-title">
+                  {translate(T.AdvancedVMFilters)}
+                </Typography>
+                <Typography className="filterpanel-section-description">
+                  {translate(T.AvailableWhenVMJSONFilteringSupported)}
+                </Typography>
+              </Box>
+              <AlertNotification
+                type="primary"
+                status="information"
+                title={translate(T.AdvancedVMFiltersUnavailable)}
+                description={
+                  <>
+                    {translate(T.AdvancedVMFiltersUnavailableConcept)}{' '}
+                    {templateFiltersDocLink && (
+                      <Link
+                        href={templateFiltersDocLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        underline="hover"
+                      >
+                        {translate(T.LearnMore)}
+                      </Link>
+                    )}
+                  </>
+                }
+                isDismissible={false}
+              />
+            </Box>
+          )}
         </Box>
 
         <Box className="filterpanel-footer">
@@ -174,6 +266,9 @@ export const FilterPanel = ({
             startIcon={FilterList}
             size="medium"
             className="filterpanel-apply-button"
+            isDisabled={
+              hasTemplateFiltersSection && (hasTemplateErrors || isUnchanged)
+            }
             onClick={handleApply}
           >
             {`${translate(T.Apply)} ${translate(T.Filters)}`.trim()}
@@ -197,6 +292,9 @@ FilterPanel.propTypes = {
       options: PropTypes.array,
     })
   ),
+  templateFilters: PropTypes.array,
+  templateFiltersSupported: PropTypes.bool,
+  templateFiltersDocLink: PropTypes.string,
   values: PropTypes.object,
   onApply: PropTypes.func,
 }

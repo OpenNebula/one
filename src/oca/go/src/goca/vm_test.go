@@ -20,23 +20,59 @@
 package goca
 
 import (
+	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
+	vmapi "github.com/OpenNebula/one/src/oca/go/src/goca/api/vm"
+	"github.com/OpenNebula/one/src/oca/go/src/goca/errors"
+	"github.com/OpenNebula/one/src/oca/go/src/goca/parameters"
 	ds "github.com/OpenNebula/one/src/oca/go/src/goca/schemas/datastore"
 	dskeys "github.com/OpenNebula/one/src/oca/go/src/goca/schemas/datastore/keys"
+	"github.com/OpenNebula/one/src/oca/go/src/goca/schemas/shared"
 	"github.com/OpenNebula/one/src/oca/go/src/goca/schemas/vm"
 	"github.com/OpenNebula/one/src/oca/go/src/goca/schemas/vm/keys"
-	"github.com/OpenNebula/one/src/oca/go/src/goca/errors"
-	"github.com/OpenNebula/one/src/oca/go/src/goca/schemas/shared"
-	"github.com/OpenNebula/one/src/oca/go/src/goca/parameters"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	. "gopkg.in/check.v1"
 )
 
 // Hook up gocheck into the "go test" runner.
 func Test(t *testing.T) { TestingT(t) }
+
+func TestGRPCVMPoolSearch(t *testing.T) {
+	const search = "VM.NAME==prod&VM.TEMPLATE.DISK[*].SIZE>400&VM.TEMPLATE.DISK[*].SIZE!=800"
+	inspect := func(_ context.Context, method string, req, _ any, _ *grpc.ClientConn,
+		_ grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if got := req.(*vmapi.PoolInfoRequest).GetFilter(); got != search {
+			t.Errorf("%s sent filter %q, want %q", method, got, search)
+		}
+		if !slices.Contains(opts, grpc.MaxCallRecvMsgSize(100*1024*1024)) {
+			t.Errorf("%s missing 100 MiB receive limit", method)
+		}
+		return nil
+	}
+
+	conn, err := grpc.NewClient("passthrough:///test",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(inspect))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	client := &GRPCClient{conn: conn}
+	if _, err := client.VMPoolInfo(t.Context(), -2, -1, -1, -1, search); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.VMPoolInfoExtended(t.Context(), -2, -1, -1, -1, search); err != nil {
+		t.Fatal(err)
+	}
+}
 
 type VMSuite struct {
 	vmID       int
@@ -415,6 +451,165 @@ func (s *VMSuite) TestBackup(c *C) {
 	c.Assert(err, IsNil)
 
 	c.Assert(WaitResource(VMExpectState(c, s.vmID, "POWEROFF", "")), Equals, true)
+}
+
+func (s *VMSuite) TestPoolWildcardSearch(c *C) {
+	// Single attributes are scalars or objects. Repeated attributes are arrays.
+	err := testCtrl.VM(s.vmID).Update(`
+		CODE   = "01"
+		LABEL  = "production"
+		TAG    = "production"
+		TAG    = "dev"
+		SEARCH_TEXT = "a>b version>2 low<3 code>=4 limit<=5 mask!=x raw=literal a==b bang!"
+		SINGLE = [ SIZE = 400, LABEL = "production", SOURCE = "/var/lib/image" ]
+		MULTI  = [ SIZE = 200, SOURCE = "/var/lib/image" ]
+		MULTI  = [ SIZE = 800, SOURCE = "https://example.com/image" ]
+		INVALID_SIZE = [ SIZE = "400GB" ]`, parameters.Merge)
+	c.Assert(err, IsNil)
+
+	filter := NewVMFilterDefault()
+	filter.StartID, filter.EndID = s.vmID, s.vmID
+	for _, tc := range []struct {
+		query string
+		count int
+	}{
+		{"", 1},
+		{"VM.USER_TEMPLATE.CODE==01 & production", 1},
+		{"production & VM.USER_TEMPLATE.CODE==01", 1},
+		{" a>b version>2 & VM.USER_TEMPLATE.CODE==01 ", 1},
+		{"bang!", 1},
+		{"a>b", 1},
+		{"version>2", 1},
+		{"version>3", 0},
+		{"low<3", 1},
+		{"code>=4", 1},
+		{"limit<=5", 1},
+		{"mask!=x", 1},
+		{"a==b", 1},
+		{"raw=literal", 0},
+		{"VM.USER_TEMPLATE.SEARCH_TEXT=a>b", 1},
+		{"VM.USER_TEMPLATE.SEARCH_TEXT=a==b", 1},
+		{"VM.USER_TEMPLATE.SEARCH_TEXT=a>b version>2", 1},
+		{"VM.USER_TEMPLATE.SEARCH_TEXT=a>b missing", 0},
+		{" VM.USER_TEMPLATE.CODE >= 1", 1},
+		{"VM.USER_TEMPLATE.CODE=1", 1},
+		{"VM.USER_TEMPLATE.CODE==1", 0},
+		{"VM.USER_TEMPLATE.CODE==01", 1},
+		{"VM.USER_TEMPLATE.CODE!=1", 1},
+		{"VM.USER_TEMPLATE.CODE!=01", 0},
+		{"VM.USER_TEMPLATE.CODE>=1&VM.USER_TEMPLATE.CODE<=1.0", 1},
+		{"VM.USER_TEMPLATE.LABEL=prod", 1},
+		{"VM.USER_TEMPLATE.LABEL==prod", 0},
+		{"VM.USER_TEMPLATE.LABEL == production", 1},
+		{"VM.USER_TEMPLATE.LABEL==Production", 0},
+		{"VM.USER_TEMPLATE.LABEL==prod%", 0},
+		{"VM.USER_TEMPLATE.LABEL!=0", 1},
+		{"VM.USER_TEMPLATE.*=production", 1},
+		{"VM.USER_TEMPLATE.MISSING==400", 0},
+		{"VM.USER_TEMPLATE.MISSING!=400", 1},
+		{"VM.USER_TEMPLATE.MULTI[1].SIZE>=200", 1},
+		{"VM.USER_TEMPLATE.MULTI[0].LABEL==prod", 0},
+		{"VM.USER_TEMPLATE.MULTI[0].LABEL!=prod", 1},
+		{"VM.USER_TEMPLATE.MULTI[2].SIZE==400", 0},
+		{"VM.USER_TEMPLATE.MULTI[2].SIZE!=400", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE=40", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE=80", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SOURCE=/var/lib", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SOURCE=/var/lib", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SOURCE=https://example.com", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SOURCE=IMAGE", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SOURCE=[", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SOURCE=,", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE=example.com", 0},
+		{"VM.USER_TEMPLATE.LABEL[*]=prod", 1},
+		{"VM.USER_TEMPLATE.TAG[*]=prod", 1},
+		{"VM.USER_TEMPLATE.LABEL[*]==production", 1},
+		{"VM.USER_TEMPLATE.LABEL[*]!=production", 0},
+		{"VM.USER_TEMPLATE.TAG[*]==production", 1},
+		{"VM.USER_TEMPLATE.TAG[*]!=production", 0},
+		{"VM.USER_TEMPLATE.TAG[*]==dev", 1},
+		{"VM.USER_TEMPLATE.CODE[*]==01", 1},
+		{"VM.USER_TEMPLATE.CODE[*]==1", 0},
+		{"VM.USER_TEMPLATE.CODE[*]>=1", 1},
+		{"VM.USER_TEMPLATE.MISSING[*]==production", 0},
+		{"VM.USER_TEMPLATE.MISSING[*]!=production", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE>=400", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE==400", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE==400.0", 0},
+		{"VM.USER_TEMPLATE.SINGLE[*].LABEL==production", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].LABEL==Production", 0},
+		{"VM.USER_TEMPLATE.SINGLE[*].LABEL!=Production", 1},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE!=400", 0},
+		{"VM.USER_TEMPLATE.SINGLE[*].SIZE!=400.0", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE!=0200", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE<100", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE>400&VM.USER_TEMPLATE.MULTI[*].SIZE<400", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE==800", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE==80", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE==200&VM.USER_TEMPLATE.MULTI[*].SIZE==800", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE!=200", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].SIZE!=400", 1},
+		{"VM.USER_TEMPLATE.MULTI[*].LABEL==prod", 0},
+		{"VM.USER_TEMPLATE.MULTI[*].LABEL!=prod", 1},
+		{"VM.USER_TEMPLATE.MISSING[*].SIZE==400", 0},
+		{"VM.USER_TEMPLATE.MISSING[*].SIZE!=400", 1},
+		{"VM.USER_TEMPLATE.INVALID_SIZE[*].SIZE>=400", 0},
+	} {
+		filter.Pair = tc.query
+		pool, err := testCtrl.VMs().InfoFilter(filter)
+		if err != nil && (strings.Contains(err.Error(), "JSON query search is not supported") ||
+			strings.Contains(err.Error(), "Wildcard comparisons require JSON_TABLE")) {
+			c.Skip(err.Error())
+		}
+		c.Assert(err, IsNil, Commentf("query %s", tc.query))
+		c.Assert(pool.VMs, HasLen, tc.count, Commentf("query %s", tc.query))
+	}
+
+	for _, query := range []string{
+		"   ",
+		"&VM.USER_TEMPLATE.CODE==01",
+		"VM.USER_TEMPLATE.CODE==01&",
+		"VM.USER_TEMPLATE.CODE==01&   ",
+		"VM.USER_TEMPLATE.CODE==01&&VM.ID>=0",
+		"VM.USER_TEMPLATE.CODE==01& \t &VM.ID>=0",
+		"VM.USER_TEMPLATE.CODE==",
+		"VM.USER_TEMPLATE.CODE>abc",
+		"VM.USER_TEMPLATE.MULTI[*].SIZE<=400GB",
+		"VM.!=prod",
+		"VM..NAME!=prod",
+		"VM.NAME.==prod",
+		"VM.USER_TEMPLATE.MULTI[].SIZE>0",
+		"VM.USER_TEMPLATE.MULTI[abc].SIZE!=400",
+		"VM.USER_TEMPLATE.MULTI[-1].SIZE==400",
+		"VM.USER_TEMPLATE.MULTI[0.SIZE<=400",
+		"VM.USER_TEMPLATE.MULTI[*]SIZE>=400",
+	} {
+		filter.Pair = query
+		_, err := testCtrl.VMs().InfoFilter(filter)
+		c.Assert(err, NotNil, Commentf("query %s", query))
+		c.Assert(err.Error(), Matches, ".*Malformed search expression.*")
+	}
+
+	// A wildcard must compare the full value even beyond the SQL TEXT limit.
+	prefix := strings.Repeat("x", 65535)
+	tag := prefix + "y"
+	err = testCtrl.VM(s.vmID).Update(fmt.Sprintf(`LONG_TAG = "%s"`, tag), parameters.Merge)
+	c.Assert(err, IsNil)
+
+	for _, tc := range []struct {
+		op, value string
+		count     int
+	}{
+		{"==", prefix, 0},
+		{"==", tag, 1},
+		{"!=", prefix, 1},
+		{"!=", tag, 0},
+	} {
+		filter.Pair = "VM.USER_TEMPLATE.LONG_TAG[*]" + tc.op + tc.value
+		pool, err := testCtrl.VMs().InfoFilter(filter)
+		c.Assert(err, IsNil)
+		c.Assert(pool.VMs, HasLen, tc.count, Commentf("%s with %d bytes", tc.op, len(tc.value)))
+	}
 }
 
 func (s *VMSuite) TestPoolMethods(c *C) {

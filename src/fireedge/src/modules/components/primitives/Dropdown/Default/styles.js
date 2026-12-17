@@ -331,7 +331,14 @@ export const getListStyles = ({ theme, rowsDisplayed }) => {
 
       '& .dropdown-option-text': {
         display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
         flex: 1,
+      },
+
+      '& .dropdown-option-description': {
+        color: 'text.body',
+        fontSize: '0.75rem',
       },
 
       '& .dropdown-option-starticon, & .dropdown-option-endicon': {

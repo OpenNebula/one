@@ -29,9 +29,9 @@ import { useTranslation } from '@ProvidersModule'
  * @param {object} root0 - Params
  * @param {string} root0.type - Alert type: 'primary' | 'secondary' | 'inline'
  * @param {string} root0.status - Alert status: 'information' | 'success' | 'warning' | 'error'
- * @param {string} root0.title - Alert title text
- * @param {string} root0.description - Alert description text
- * @param {*} [root0.action] - Optional action below the description
+ * @param {string|Component} root0.title - Alert title content
+ * @param {string|Component} root0.description - Alert description content
+ * @param {Component} [root0.action] - Optional action below the description
  * @param {boolean} root0.isDismissible - Show close button (not shown for inline type)
  * @param {Function} root0.onDismiss - Callback when close button is clicked
  * @returns {Component} - AlertNotification component
@@ -53,6 +53,8 @@ export const AlertNotification = forwardRef(
     const { translate } = useTranslation()
     const showStatusIcon = type !== 'inline'
     const showCloseButton = isDismissible && type !== 'inline'
+    const renderContent = (content) =>
+      typeof content === 'string' ? translate(content) : content
 
     return (
       <Box
@@ -69,12 +71,12 @@ export const AlertNotification = forwardRef(
           <Box className="text-content">
             {title && (
               <Typography className="alert-title">
-                {translate(title)}
+                {renderContent(title)}
               </Typography>
             )}
             {description && (
               <Typography className="alert-description">
-                {translate(description)}
+                {renderContent(description)}
               </Typography>
             )}
             {action && <Box sx={{ pt: 1 }}>{action}</Box>}
@@ -99,8 +101,8 @@ export const AlertNotification = forwardRef(
 AlertNotification.propTypes = {
   type: PropTypes.oneOf(['primary', 'secondary', 'inline']),
   status: PropTypes.oneOf(['information', 'success', 'warning', 'error']),
-  title: PropTypes.string,
-  description: PropTypes.string,
+  title: PropTypes.node,
+  description: PropTypes.node,
   action: PropTypes.node,
   isDismissible: PropTypes.bool,
   onDismiss: PropTypes.func,

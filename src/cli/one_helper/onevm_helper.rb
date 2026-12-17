@@ -163,8 +163,16 @@ class OneVMHelper < OpenNebulaHelper::OneHelper
     SEARCH = {
         :name => 'search',
         :large => '--search search',
-        :description => 'Query in PATH=VALUE format. For example: ' \
-        'onevm list --search "VM.NAME=abc&VM.TEMPLATE.DISK[*].IMAGE=db1"',
+        :description => 'Use = for substring matching. Use == and != for ' \
+        'case-sensitive equality and inequality on the entire string. ' \
+        'If the attribute is missing, != matches and == does not. ' \
+        'The operators >, <, >= and <= require numeric values. ' \
+        'All operators except = require a path starting with "VM.". ' \
+        'Otherwise, text such as "version>2" searches the whole VM. ' \
+        'Conditions are joined with &: onevm list --search ' \
+        '"VM.NAME=abc&VM.TEMPLATE.CPU>=4". Each [*] condition can match ' \
+        'a different element. With ==, at least one element must equal the ' \
+        'value. With !=, none may equal it, so an empty array also matches.',
         :format => String
     }
 

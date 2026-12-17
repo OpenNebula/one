@@ -17,10 +17,178 @@
 #include "VirtualMachinePoolAPI.h"
 #include "NebulaUtil.h"
 
+#include <memory>
+
 using namespace std;
 
 const int ALL_VM   = -2;
 const int NOT_DONE = -1;
+
+namespace
+{
+    struct SearchExpression
+    {
+        string path;
+        string op;
+        string value;
+
+        bool is_substring() const
+        {
+            return op == "=";
+        }
+
+        bool is_exclusion() const
+        {
+            return op == "!=";
+        }
+
+        bool is_numeric() const
+        {
+            return op.starts_with('<') || op.starts_with('>');
+        }
+    };
+
+    // Each template attribute may have one numeric index or wildcard.
+    constexpr char PATH_PATTERN[] = R"(VM(\.[[:alnum:]_]+(\[([0-9]+|\*)\])?)+)";
+
+    // Use the same grammar for the query operand and the stored JSON string.
+    constexpr char NUMBER_PATTERN[] =
+        "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$";
+
+    bool parse_search_expression(const string& expression, SearchExpression& search)
+    {
+        auto op_pos = expression.find_first_of("<>=");
+
+        if (op_pos != string::npos)
+        {
+            // Treat '!' as part of the operator only in '!='.
+            if (op_pos > 0 && expression[op_pos] == '=' && expression[op_pos - 1] == '!')
+            {
+                --op_pos;
+            }
+
+            const bool two_chars = op_pos + 1 < expression.size() && expression[op_pos + 1] == '=';
+
+            search.op   = expression.substr(op_pos, two_chars ? 2 : 1);
+            search.path = one_util::trim(expression.substr(0, op_pos));
+        }
+
+        // Only VM paths opt into the new operators. Keep legacy '=' searches.
+        if (op_pos == string::npos || (!search.is_substring() && !search.path.starts_with("VM.")))
+        {
+            search.path  = "*";
+            search.op    = "=";
+            search.value = one_util::trim(expression);
+        }
+        else
+        {
+            search.value = one_util::trim(expression.substr(op_pos + search.op.size()));
+        }
+
+        if (search.path.empty() || search.value.empty())
+        {
+            return false;
+        }
+
+        // Preserve legacy substring and whole-body searches.
+        if (search.is_substring())
+        {
+            return true;
+        }
+
+        static const regex path_pattern(PATH_PATTERN);
+        static const regex number_pattern(NUMBER_PATTERN);
+
+        if (!regex_match(search.path, path_pattern))
+        {
+            return false;
+        }
+
+        return !search.is_numeric() || regex_match(search.value, number_pattern);
+    }
+
+    // For wildcard != the caller negates EXISTS around the positive match.
+    void build_match(const string& field, const SearchExpression& search, ostringstream& filter)
+    {
+        // JSON_TABLE and JSON_UNQUOTE can use different collations. Compare
+        // exact strings consistently, including case and leading zeros.
+        if (!search.is_numeric())
+        {
+            filter << "CAST(" << field << " AS BINARY) = '" << search.value << "'";
+            return;
+        }
+
+        // A plain CAST would also accept "10GB" as 10 and "auto" as 0.
+        filter << "CASE WHEN " << field << " REGEXP '" << NUMBER_PATTERN
+               << "' THEN CAST(" << field << " AS DECIMAL(65,30)) END "
+               << search.op << " " << search.value;
+    }
+
+    // Template::to_json can store a single attribute as a scalar or object.
+    // Treat either as a one-element array and missing or null values as empty.
+    string array_source(const string& path)
+    {
+        const string parent = "JSON_EXTRACT(body_json, '$." + path + "')";
+
+        return "CASE COALESCE(JSON_TYPE(" + parent + "), 'NULL')"
+               " WHEN 'NULL' THEN JSON_ARRAY()"
+               " WHEN 'ARRAY' THEN " + parent +
+               " ELSE JSON_ARRAY(" + parent + ") END";
+    }
+
+    bool build_search_filter(const SearchExpression& search, bool json_table,
+                             ostringstream& filter)
+    {
+        const auto wildcard = search.path.find("[*]");
+
+        if (wildcard != string::npos)
+        {
+            const string source = array_source(search.path.substr(0, wildcard));
+            const string path   = "$" + search.path.substr(wildcard);
+
+            if (search.is_substring())
+            {
+                // Match individual strings with the same case sensitivity as JSON_UNQUOTE.
+                filter << "JSON_SEARCH(CONVERT(" << source << " USING utf8mb4) COLLATE utf8mb4_bin,"
+                       << " 'one', '%" << search.value << "%', NULL, '" << path << "') IS NOT NULL";
+                return true;
+            }
+
+            if (!json_table)
+            {
+                return false;
+            }
+
+            // Each condition can match a different element. For !=, exclude
+            // the VM if any element equals the operand.
+            filter << (search.is_exclusion() ? "NOT EXISTS (" : "EXISTS (")
+                   << "SELECT 1 FROM JSON_TABLE(" << source << ", '" << path
+                   << "' COLUMNS (raw_value LONGTEXT PATH '$' NULL ON EMPTY NULL ON ERROR))"
+                   << " AS elem WHERE ";
+            build_match("elem.raw_value", search, filter);
+            filter << ")";
+            return true;
+        }
+
+        const string field = "JSON_UNQUOTE(JSON_EXTRACT(body_json, '$." + search.path + "'))";
+
+        if (search.is_substring())
+        {
+            filter << field << " LIKE '%" << search.value << "%'";
+        }
+        else if (search.is_exclusion())
+        {
+            // A missing path satisfies !=, just like an empty wildcard result.
+            filter << "COALESCE(CAST(" << field << " AS BINARY) <> '" << search.value << "', TRUE)";
+        }
+        else
+        {
+            build_match(field, search, filter);
+        }
+
+        return true;
+    }
+}
 
 /* -------------------------------------------------------------------------- */
 /* API                                                                        */
@@ -67,47 +235,60 @@ Request::ErrorCode VirtualMachinePoolAPI::info(int filter_flag,
 
     if ( !json_query.empty() )
     {
-        char * _json_query = vmpool->escape_str(json_query);
-
-        if ( !_json_query )
+        // split() omits the final empty condition after a trailing delimiter.
+        if (json_query.back() == '&')
         {
-            att.resp_msg = "Error building search query";
+            att.resp_msg = "Malformed search expression: empty condition after '&'";
 
-            return Request::INTERNAL;
+            return Request::RPC_API;
         }
 
-        if ( !and_filter.str().empty() )
+        const auto free_str = [this](char *str) { vmpool->free_str(str); };
+        const auto escape   = [&](string& value)
         {
-            and_filter << " AND ";
-        }
+            unique_ptr<char, decltype(free_str)> escaped(vmpool->escape_str(value), free_str);
 
-        vector<string> keys;
-
-        one_util::split(_json_query, '&', keys);
-
-        for(const auto& key: keys)
-        {
-            vector<string> kv;
-
-            one_util::split(key, '=', kv);
-
-            if (kv.size() == 1)
+            if (!escaped)
             {
-                // No key specified, search whole json body
-                kv.push_back(kv[0]);
-                kv[0] = "*";
+                return false;
             }
 
-            and_filter << "JSON_UNQUOTE(JSON_EXTRACT(body_json, '$." << kv[0] << "'))";
-            and_filter << " LIKE '%" << kv[1] << "%'";
+            value = escaped.get();
+            return true;
+        };
 
-            if (key != keys.back())
+        const bool json_table = vmpool->supports(SqlDB::SqlFeature::JSON_TABLE);
+
+        for (const auto& key : one_util::split(json_query, '&', false))
+        {
+            SearchExpression search;
+
+            if (!parse_search_expression(key, search))
+            {
+                att.resp_msg = "Malformed search expression: " + key;
+
+                return Request::RPC_API;
+            }
+
+            if (!escape(search.path) || !escape(search.value))
+            {
+                att.resp_msg = "Error building search query";
+
+                return Request::INTERNAL;
+            }
+
+            if (and_filter.tellp() > 0)
             {
                 and_filter << " AND ";
             }
-        }
 
-        vmpool->free_str(_json_query);
+            if (!build_search_filter(search, json_table, and_filter))
+            {
+                att.resp_msg = "Wildcard comparisons require JSON_TABLE support";
+
+                return Request::RPC_API;
+            }
+        }
     }
 
     return dump(att, filter_flag, start_id, end_id, and_filter.str(), "", xml);

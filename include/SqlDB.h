@@ -46,7 +46,8 @@ public:
         MULTIPLE_VALUE, // syntax INSERT VALUES (data), (data), (data)
         LIMIT,          // LIMIT in queries with DELETE and UPDATE
         JSON_QUERY,     // JSON queries Search
-        COMPARE_BINARY  // Use BINARY for comparing name in DB
+        COMPARE_BINARY, // Use BINARY for comparing name in DB
+        JSON_TABLE      // Expand JSON arrays into rows
     };
 
     /* ---------------------------------------------------------------------- */
@@ -208,6 +209,7 @@ protected:
         {SqlFeature::MULTIPLE_VALUE, false},
         {SqlFeature::LIMIT, false},
         {SqlFeature::JSON_QUERY, false},
+        {SqlFeature::JSON_TABLE, false},
         {SqlFeature::COMPARE_BINARY, false}
     };
 

@@ -49,6 +49,8 @@ const ALLOWED_KEYS_ONED_CONF = [
   'VNC_PORTS',
 ]
 
+const VM_ADVANCED_FILTERS_SUPPORTED = 'VM_ADVANCED_FILTERS_SUPPORTED'
+
 /**
  * Get system config.
  *
@@ -113,6 +115,10 @@ const getConfig = (
           }
         }
       )
+      filterData[VM_ADVANCED_FILTERS_SUPPORTED] =
+        String(value?.OPENNEBULA_CONFIGURATION?.DB?.BACKEND ?? '')
+          .trim()
+          .toLowerCase() !== 'sqlite'
       res.locals.httpCode = httpResponse(ok, filterData)
       next()
     },

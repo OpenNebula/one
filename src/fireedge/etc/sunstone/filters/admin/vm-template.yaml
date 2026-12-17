@@ -1,0 +1,528 @@
+---
+# Advanced VM Template filters available in the admin view.
+#
+# Paths follow the VMTEMPLATE XML schema and the documented VM template
+# attributes. OpenNebula still limits the pool to templates visible to the user.
+# Sensitive credential and raw-data attributes are intentionally excluded.
+
+# Resource identity
+- label: Template ID
+  path: ID
+  type: number
+- label: Owner ID
+  path: UID
+  type: number
+- label: Group ID
+  path: GID
+  type: number
+- label: Template name
+  path: NAME
+  type: text
+- label: Registration time
+  path: REGTIME
+  type: number
+
+# Permissions and locking
+- label: Owner use permission
+  path: PERMISSIONS/OWNER_U
+  type: number
+- label: Owner manage permission
+  path: PERMISSIONS/OWNER_M
+  type: number
+- label: Owner admin permission
+  path: PERMISSIONS/OWNER_A
+  type: number
+- label: Group use permission
+  path: PERMISSIONS/GROUP_U
+  type: number
+- label: Group manage permission
+  path: PERMISSIONS/GROUP_M
+  type: number
+- label: Group admin permission
+  path: PERMISSIONS/GROUP_A
+  type: number
+- label: Other use permission
+  path: PERMISSIONS/OTHER_U
+  type: number
+- label: Other manage permission
+  path: PERMISSIONS/OTHER_M
+  type: number
+- label: Other admin permission
+  path: PERMISSIONS/OTHER_A
+  type: number
+- label: Lock owner
+  path: LOCK/OWNER
+  type: number
+- label: Lock time
+  path: LOCK/TIME
+  type: number
+- label: Lock request ID
+  path: LOCK/REQ_ID
+  type: number
+
+# General, capacity and showback
+- label: Description
+  path: TEMPLATE/DESCRIPTION
+  type: text
+- label: Hypervisor
+  path: TEMPLATE/HYPERVISOR
+  type: text
+- label: Logo
+  path: TEMPLATE/LOGO
+  type: text
+- label: CPU
+  path: TEMPLATE/CPU
+  type: number
+- label: Virtual CPUs
+  path: TEMPLATE/VCPU
+  type: number
+- label: Maximum virtual CPUs
+  path: TEMPLATE/VCPU_MAX
+  type: number
+- label: Memory
+  path: TEMPLATE/MEMORY
+  type: number
+- label: Maximum memory
+  path: TEMPLATE/MEMORY_MAX
+  type: number
+- label: Memory slots
+  path: TEMPLATE/MEMORY_SLOTS
+  type: number
+- label: Memory resize mode
+  path: TEMPLATE/MEMORY_RESIZE_MODE
+  type: text
+- label: CPU cost
+  path: TEMPLATE/CPU_COST
+  type: number
+- label: Memory cost
+  path: TEMPLATE/MEMORY_COST
+  type: number
+- label: Disk cost
+  path: TEMPLATE/DISK_COST
+  type: number
+- label: Submit on hold
+  path: TEMPLATE/SUBMIT_ON_HOLD
+  type: text
+- label: Emulator
+  path: TEMPLATE/EMULATOR
+  type: text
+- label: VM Group ID
+  path: TEMPLATE/VMGROUP/VMGROUP_ID
+  type: number
+- label: VM Group role
+  path: TEMPLATE/VMGROUP/ROLE
+  type: text
+
+# Placement
+- label: Host scheduling requirements
+  path: TEMPLATE/SCHED_REQUIREMENTS
+  type: text
+- label: Host scheduling rank
+  path: TEMPLATE/SCHED_RANK
+  type: text
+- label: Datastore scheduling requirements
+  path: TEMPLATE/SCHED_DS_REQUIREMENTS
+  type: text
+- label: Datastore scheduling rank
+  path: TEMPLATE/SCHED_DS_RANK
+  type: text
+- label: User priority
+  path: TEMPLATE/USER_PRIORITY
+  type: number
+
+# Operating system and CPU model
+- label: OS architecture
+  path: TEMPLATE/OS/ARCH
+  type: text
+- label: OS machine type
+  path: TEMPLATE/OS/MACHINE
+  type: text
+- label: Kernel
+  path: TEMPLATE/OS/KERNEL
+  type: text
+- label: Kernel datastore image
+  path: TEMPLATE/OS/KERNEL_DS
+  type: text
+- label: Initial ramdisk
+  path: TEMPLATE/OS/INITRD
+  type: text
+- label: Initial ramdisk datastore image
+  path: TEMPLATE/OS/INITRD_DS
+  type: text
+- label: Root device
+  path: TEMPLATE/OS/ROOT
+  type: text
+- label: Kernel command line
+  path: TEMPLATE/OS/KERNEL_CMD
+  type: text
+- label: Bootloader
+  path: TEMPLATE/OS/BOOTLOADER
+  type: text
+- label: Boot order
+  path: TEMPLATE/OS/BOOT
+  type: text
+- label: SD disk bus
+  path: TEMPLATE/OS/SD_DISK_BUS
+  type: text
+- label: OS UUID
+  path: TEMPLATE/OS/UUID
+  type: text
+- label: Firmware
+  path: TEMPLATE/OS/FIRMWARE
+  type: text
+- label: Firmware format
+  path: TEMPLATE/OS/FIRMWARE_FORMAT
+  type: text
+- label: Secure firmware
+  path: TEMPLATE/OS/FIRMWARE_SECURE
+  type: text
+- label: CPU model
+  path: TEMPLATE/CPU_MODEL/MODEL
+  type: text
+- label: CPU model features
+  path: TEMPLATE/CPU_MODEL/FEATURES
+  type: text
+
+# VM features
+- label: Physical address extension
+  path: TEMPLATE/FEATURES/PAE
+  type: text
+- label: ACPI
+  path: TEMPLATE/FEATURES/ACPI
+  type: text
+- label: APIC
+  path: TEMPLATE/FEATURES/APIC
+  type: text
+- label: Local time
+  path: TEMPLATE/FEATURES/LOCALTIME
+  type: text
+- label: Hyper-V extensions
+  path: TEMPLATE/FEATURES/HYPERV
+  type: text
+- label: Guest agent
+  path: TEMPLATE/FEATURES/GUEST_AGENT
+  type: text
+- label: Virtio SCSI queues
+  path: TEMPLATE/FEATURES/VIRTIO_SCSI_QUEUES
+  type: number
+- label: Virtio block queues
+  path: TEMPLATE/FEATURES/VIRTIO_BLK_QUEUES
+  type: number
+- label: IO threads
+  path: TEMPLATE/FEATURES/IOTHREADS
+  type: number
+- label: Migration auto converge
+  path: TEMPLATE/FEATURES/MIGRATE_AUTO_CONVERGE
+  type: text
+- label: Migration compression
+  path: TEMPLATE/FEATURES/MIGRATE_COMPRESSED
+  type: text
+
+# Disks
+- label: Disk image ID
+  path: TEMPLATE/DISK/IMAGE_ID
+  type: number
+- label: Disk image name
+  path: TEMPLATE/DISK/IMAGE
+  type: text
+- label: Disk image owner ID
+  path: TEMPLATE/DISK/IMAGE_UID
+  type: number
+- label: Disk image owner name
+  path: TEMPLATE/DISK/IMAGE_UNAME
+  type: text
+- label: Disk target
+  path: TEMPLATE/DISK/TARGET
+  type: text
+- label: Disk device prefix
+  path: TEMPLATE/DISK/DEV_PREFIX
+  type: text
+- label: Disk driver
+  path: TEMPLATE/DISK/DRIVER
+  type: text
+- label: Disk cache
+  path: TEMPLATE/DISK/CACHE
+  type: text
+- label: Read-only disk
+  path: TEMPLATE/DISK/READONLY
+  type: text
+- label: Disk IO policy
+  path: TEMPLATE/DISK/IO
+  type: text
+- label: Disk IO thread
+  path: TEMPLATE/DISK/IOTHREAD
+  type: number
+- label: Disk virtio block queues
+  path: TEMPLATE/DISK/VIRTIO_BLK_QUEUES
+  type: number
+- label: Disk size
+  path: TEMPLATE/DISK/SIZE
+  type: number
+- label: Volatile disk type
+  path: TEMPLATE/DISK/TYPE
+  type: text
+- label: Disk format
+  path: TEMPLATE/DISK/FORMAT
+  type: text
+- label: Disk discard mode
+  path: TEMPLATE/DISK/DISCARD
+  type: text
+- label: Disk serial
+  path: TEMPLATE/DISK/SERIAL
+  type: text
+- label: Disk total bytes per second
+  path: TEMPLATE/DISK/TOTAL_BYTES_SEC
+  type: number
+- label: Disk read bytes per second
+  path: TEMPLATE/DISK/READ_BYTES_SEC
+  type: number
+- label: Disk write bytes per second
+  path: TEMPLATE/DISK/WRITE_BYTES_SEC
+  type: number
+- label: Disk total IOPS
+  path: TEMPLATE/DISK/TOTAL_IOPS_SEC
+  type: number
+- label: Disk read IOPS
+  path: TEMPLATE/DISK/READ_IOPS_SEC
+  type: number
+- label: Disk write IOPS
+  path: TEMPLATE/DISK/WRITE_IOPS_SEC
+  type: number
+- label: Disk IOPS size
+  path: TEMPLATE/DISK/SIZE_IOPS_SEC
+  type: number
+
+# Network interfaces
+- label: NIC network ID
+  path: TEMPLATE/NIC/NETWORK_ID
+  type: number
+- label: NIC network name
+  path: TEMPLATE/NIC/NETWORK
+  type: text
+- label: NIC network owner ID
+  path: TEMPLATE/NIC/NETWORK_UID
+  type: number
+- label: NIC network owner name
+  path: TEMPLATE/NIC/NETWORK_UNAME
+  type: text
+- label: NIC IP address
+  path: TEMPLATE/NIC/IP
+  type: text
+- label: NIC IPv6 address
+  path: TEMPLATE/NIC/IP6
+  type: text
+- label: NIC global IPv6 address
+  path: TEMPLATE/NIC/IP6_GLOBAL
+  type: text
+- label: NIC ULA IPv6 address
+  path: TEMPLATE/NIC/IP6_ULA
+  type: text
+- label: NIC MAC address
+  path: TEMPLATE/NIC/MAC
+  type: text
+- label: NIC model
+  path: TEMPLATE/NIC/MODEL
+  type: text
+- label: NIC security groups
+  path: TEMPLATE/NIC/SECURITY_GROUPS
+  type: text
+- label: NIC inbound average bandwidth
+  path: TEMPLATE/NIC/INBOUND_AVG_BW
+  type: number
+- label: NIC inbound peak bandwidth
+  path: TEMPLATE/NIC/INBOUND_PEAK_BW
+  type: number
+- label: NIC inbound peak data
+  path: TEMPLATE/NIC/INBOUND_PEAK_KB
+  type: number
+- label: NIC outbound average bandwidth
+  path: TEMPLATE/NIC/OUTBOUND_AVG_BW
+  type: number
+- label: NIC outbound peak bandwidth
+  path: TEMPLATE/NIC/OUTBOUND_PEAK_BW
+  type: number
+- label: NIC outbound peak data
+  path: TEMPLATE/NIC/OUTBOUND_PEAK_KB
+  type: number
+- label: NIC scheduling requirements
+  path: TEMPLATE/NIC/SCHED_REQUIREMENTS
+  type: text
+- label: NIC scheduling rank
+  path: TEMPLATE/NIC/SCHED_RANK
+  type: text
+- label: NIC name
+  path: TEMPLATE/NIC/NAME
+  type: text
+
+# Graphics, video and input (credentials are deliberately excluded)
+- label: Graphics type
+  path: TEMPLATE/GRAPHICS/TYPE
+  type: text
+- label: Graphics listen address
+  path: TEMPLATE/GRAPHICS/LISTEN
+  type: text
+- label: Graphics port
+  path: TEMPLATE/GRAPHICS/PORT
+  type: number
+- label: Graphics keymap
+  path: TEMPLATE/GRAPHICS/KEYMAP
+  type: text
+- label: Video type
+  path: TEMPLATE/VIDEO/TYPE
+  type: text
+- label: Video IOMMU
+  path: TEMPLATE/VIDEO/IOMMU
+  type: text
+- label: Video address translation service
+  path: TEMPLATE/VIDEO/ATS
+  type: text
+- label: Video RAM
+  path: TEMPLATE/VIDEO/VRAM
+  type: number
+- label: Video resolution
+  path: TEMPLATE/VIDEO/RESOLUTION
+  type: text
+- label: Input type
+  path: TEMPLATE/INPUT/TYPE
+  type: text
+- label: Input bus
+  path: TEMPLATE/INPUT/BUS
+  type: text
+
+# CPU topology, NUMA, PCI and TPM
+- label: CPU pin policy
+  path: TEMPLATE/TOPOLOGY/PIN_POLICY
+  type: text
+- label: CPU sockets
+  path: TEMPLATE/TOPOLOGY/SOCKETS
+  type: number
+- label: CPU cores
+  path: TEMPLATE/TOPOLOGY/CORES
+  type: number
+- label: CPU threads
+  path: TEMPLATE/TOPOLOGY/THREADS
+  type: number
+- label: Huge page size
+  path: TEMPLATE/TOPOLOGY/HUGEPAGE_SIZE
+  type: number
+- label: Memory access mode
+  path: TEMPLATE/TOPOLOGY/MEMORY_ACCESS
+  type: text
+- label: NUMA node ID
+  path: TEMPLATE/NUMA_NODE/NODE_ID
+  type: number
+- label: NUMA node memory
+  path: TEMPLATE/NUMA_NODE/MEMORY
+  type: number
+- label: NUMA node CPUs
+  path: TEMPLATE/NUMA_NODE/CPUS
+  type: text
+- label: PCI ID
+  path: TEMPLATE/PCI/PCI_ID
+  type: text
+- label: PCI address
+  path: TEMPLATE/PCI/ADDRESS
+  type: text
+- label: PCI class
+  path: TEMPLATE/PCI/CLASS
+  type: text
+- label: PCI device
+  path: TEMPLATE/PCI/DEVICE
+  type: text
+- label: PCI vendor
+  path: TEMPLATE/PCI/VENDOR
+  type: text
+- label: PCI type
+  path: TEMPLATE/PCI/TYPE
+  type: text
+- label: PCI NUMA node
+  path: TEMPLATE/PCI/NUMA_NODE
+  type: number
+- label: TPM model
+  path: TEMPLATE/TPM/MODEL
+  type: text
+- label: Memory encryption type
+  path: TEMPLATE/MEMORY_ENCRYPTION/TYPE
+  type: text
+
+# Context metadata (passwords, keys, tokens and scripts are excluded)
+- label: Context network configuration
+  path: TEMPLATE/CONTEXT/NETWORK
+  type: text
+- label: Context network configuration type
+  path: TEMPLATE/CONTEXT/NETCFG_TYPE
+  type: text
+- label: Context Netplan renderer
+  path: TEMPLATE/CONTEXT/NETCFG_NETPLAN_RENDERER
+  type: text
+- label: Context hostname
+  path: TEMPLATE/CONTEXT/SET_HOSTNAME
+  type: text
+- label: Context DNS hostname
+  path: TEMPLATE/CONTEXT/DNS_HOSTNAME
+  type: text
+- label: Context DNS server
+  path: TEMPLATE/CONTEXT/DNS
+  type: text
+- label: Context username
+  path: TEMPLATE/CONTEXT/USERNAME
+  type: text
+- label: Context timezone
+  path: TEMPLATE/CONTEXT/TIMEZONE
+  type: text
+- label: Context grow root filesystem
+  path: TEMPLATE/CONTEXT/GROW_ROOTFS
+  type: text
+- label: Context grow filesystems
+  path: TEMPLATE/CONTEXT/GROW_FS
+  type: text
+- label: Context ignore swap
+  path: TEMPLATE/CONTEXT/IGNORE_SWAP
+  type: text
+- label: Context report ready
+  path: TEMPLATE/CONTEXT/REPORT_READY
+  type: text
+
+# Scheduled actions
+- label: Scheduled action type
+  path: TEMPLATE/SCHED_ACTION/TYPE
+  type: text
+- label: Scheduled action
+  path: TEMPLATE/SCHED_ACTION/ACTION
+  type: text
+- label: Scheduled action arguments
+  path: TEMPLATE/SCHED_ACTION/ARGS
+  type: text
+- label: Scheduled action time
+  path: TEMPLATE/SCHED_ACTION/TIME
+  type: number
+- label: Scheduled action repeat
+  path: TEMPLATE/SCHED_ACTION/REPEAT
+  type: text
+- label: Scheduled action days
+  path: TEMPLATE/SCHED_ACTION/DAYS
+  type: number
+- label: Scheduled action end type
+  path: TEMPLATE/SCHED_ACTION/END_TYPE
+  type: text
+- label: Scheduled action end value
+  path: TEMPLATE/SCHED_ACTION/END_VALUE
+  type: number
+
+# Backup configuration
+- label: Backup mode
+  path: TEMPLATE/BACKUP_CONFIG/MODE
+  type: text
+- label: Backup increment mode
+  path: TEMPLATE/BACKUP_CONFIG/INCREMENT_MODE
+  type: text
+- label: Backup filesystem freeze
+  path: TEMPLATE/BACKUP_CONFIG/FS_FREEZE
+  type: text
+- label: Backup disk IDs
+  path: TEMPLATE/BACKUP_CONFIG/DISK_IDS
+  type: text
+- label: Backup keep last
+  path: TEMPLATE/BACKUP_CONFIG/KEEP_LAST
+  type: number
+

@@ -423,7 +423,11 @@ module GRPCMappings
         end,
 
         'vmpool.infoextended' => lambda do |one_auth, endpoint, *args, options|
-            stub = One::Vm::VirtualMachineService::Stub.new(endpoint, :this_channel_is_insecure)
+            stub = One::Vm::VirtualMachineService::Stub.new(
+                endpoint,
+                :this_channel_is_insecure,
+                :channel_args => { 'grpc.max_receive_message_length' => MAX_MESSAGE_SIZE }
+            )
             req = One::Vm::PoolInfoRequest.new(:session_id  => one_auth,
                                                :filter_flag => args[0],
                                                :start       => args[1],
