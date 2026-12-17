@@ -19,6 +19,31 @@
 
 using namespace std;
 
+/**
+ *  Hidden attributes, which shouldn't be displayed to non-admin users
+ *  For Simple attributes use {"PORT", {}}
+ *  For Vector attributes use {"DB", {"USER", "PASSWD"}}
+ */
+static const map<string, set<string>> hidden_attributes =
+{
+    {"DB", {"BACKEND", "SERVER", "PORT", "USER", "PASSWD", "DB_NAME"}},
+    {"ONE_KEY", {}},
+    {"CONTEXT_RESTRICTED_DIRS", {}},
+    {"CONTEXT_SAFE_DIRS", {}},
+    {"FEDERATION", {"MASTER_ONED", "MASTER_ONED_GRPC"}},
+    {"RAFT_LEADER_HOOK", {"ARGUMENTS"}},
+    {"RAFT_FOLLOWER_HOOK", {"ARGUMENTS"}},
+    {"AUTH_MAD", {"ARGUMENTS"}},
+    {"DATASTORE_MAD", {"ARGUMENTS"}},
+    {"HM_MAD", {"ARGUMENTS"}},
+    {"IM_MAD", {"ARGUMENTS"}},
+    {"IPAM_MAD", {"ARGUMENTS"}},
+    {"MARKET_MAD", {"ARGUMENTS"}},
+    {"SCHED_MAD", {"ARGUMENTS"}},
+    {"TM_MAD", {"ARGUMENTS"}},
+    {"VM_MAD", {"ARGUMENTS"}}
+};
+
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 

@@ -707,9 +707,6 @@ int OpenNebulaTemplate::load_key()
         }
     }
 
-
-    SingleAttribute * attribute = new SingleAttribute("ONE_KEY", key);
-    attributes.insert(make_pair(attribute->name(), attribute));
-
-    return 0;
+    // The master key file takes precedence over any ONE_KEY entries in oned.conf.
+    return replace("ONE_KEY", std::move(key));
 }
