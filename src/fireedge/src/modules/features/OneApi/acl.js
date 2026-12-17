@@ -81,6 +81,8 @@ const basicEndpoints = (builder) => ({
   }),
 })
 
+const indexNames = (pool) => new Map(pool.map(({ ID, NAME }) => [ID, NAME]))
+
 const extendedEnpoints = (builder) => ({
   getAclsExtended: builder.query({
     /**
@@ -123,13 +125,24 @@ const extendedEnpoints = (builder) => ({
           oneApi.endpoints.getAcls.initiate(undefined, { forceRefetch: true })
         ).unwrap()
 
+        const userNames = indexNames(users)
+        const groupNames = indexNames(groups)
+        const clusterNames = indexNames(clusters)
+        const zoneNames = indexNames(zones)
+
         const data = _.orderBy(
           acls,
           [(item) => parseInt(item.ID)],
           ['desc']
         ).map((acl) => ({
           ID: acl.ID,
-          ...aclFromString(acl.STRING, users, groups, clusters, zones),
+          ...aclFromString(
+            acl.STRING,
+            userNames,
+            groupNames,
+            clusterNames,
+            zoneNames
+          ),
         }))
 
         // Return data

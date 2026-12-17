@@ -674,7 +674,7 @@ export const Table = ({
       {hasFilters && (
         <FilterPanel
           open={isFilterPanelOpen}
-          filters={filterOptions}
+          filters={isFilterPanelOpen ? filterOptions : []}
           values={filterValues}
           onClose={() => setFilterPanelOpen(false)}
           onApply={setFilterValues}

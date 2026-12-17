@@ -18,14 +18,17 @@ import { ACL_USERS } from '@ConstantsModule'
 
 const _ = require('lodash')
 
+const lookupName = (pool, id) =>
+  pool instanceof Map ? pool.get(id) : _.find(pool, { ID: id })?.NAME
+
 /**
  * Create a readable object from an ACL rule.
  *
  * @param {string} rule - ACL rule
- * @param {Array} users - List of users
- * @param {Array} groups - List of groups
- * @param {Array} clusters - List of clusters
- * @param {Array} zones - List of zones
+ * @param {Array|Map} users - List of users
+ * @param {Array|Map} groups - List of groups
+ * @param {Array|Map} clusters - List of clusters
+ * @param {Array|Map} zones - List of zones
  * @returns {object} The ACL rule in a readable object
  */
 export const aclFromString = (rule, users, groups, clusters, zones) => {
@@ -42,9 +45,9 @@ export const aclFromString = (rule, users, groups, clusters, zones) => {
     let username
 
     if (userType === ACL_USERS.INDIVIDUAL.type && users) {
-      username = _.find(users, { ID: userId })?.NAME
+      username = lookupName(users, userId)
     } else if (userType === ACL_USERS.GROUP.type && groups) {
-      username = _.find(groups, { ID: userId })?.NAME
+      username = lookupName(groups, userId)
     }
 
     acl.USER = {
@@ -69,9 +72,9 @@ export const aclFromString = (rule, users, groups, clusters, zones) => {
     let resourceUsername
 
     if (resourceUserType === ACL_USERS.GROUP.type && groups) {
-      resourceUsername = _.find(groups, { ID: resourceId })?.NAME
+      resourceUsername = lookupName(groups, resourceId)
     } else if (resourceUserType === ACL_USERS.CLUSTER.type && clusters) {
-      resourceUsername = _.find(clusters, { ID: resourceId })?.NAME
+      resourceUsername = lookupName(clusters, resourceId)
     }
 
     acl.RESOURCE = {
@@ -104,7 +107,7 @@ export const aclFromString = (rule, users, groups, clusters, zones) => {
       let zonename
 
       if (zoneType === ACL_USERS.INDIVIDUAL.type && zones) {
-        zonename = _.find(zones, { ID: zoneId })?.NAME
+        zonename = lookupName(zones, zoneId)
       }
 
       acl.ZONE = {

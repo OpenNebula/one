@@ -104,6 +104,11 @@ const normalizeSortValue = (value) => {
 const isNumeric = (value) =>
   value !== '' && value !== null && value !== undefined && !Number.isNaN(+value)
 
+const collator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base',
+})
+
 const compareValues = (a, b, sortType) => {
   const valueA = normalizeSortValue(a)
   const valueB = normalizeSortValue(b)
@@ -112,10 +117,7 @@ const compareValues = (a, b, sortType) => {
     return (+valueA || 0) - (+valueB || 0)
   }
 
-  return String(valueA).localeCompare(String(valueB), undefined, {
-    numeric: true,
-    sensitivity: 'base',
-  })
+  return collator.compare(valueA, valueB)
 }
 
 const normalizeFilterValues = (value) => {
@@ -687,6 +689,25 @@ export const sortTableData = (data = [], sortExpression, columns = []) => {
   })
 }
 
+const buildFilterOptions = (data, column) => {
+  const options = []
+  const seen = new Set()
+
+  data?.forEach((row) => {
+    normalizeFilterValues(getColumnFilterValue(row, column)).forEach(
+      (value) => {
+        const key = String(value)
+        if (seen.has(key)) return
+
+        seen.add(key)
+        options.push({ text: getFilterOptionText(value), value })
+      }
+    )
+  })
+
+  return options.sort((a, b) => collator.compare(a.text, b.text))
+}
+
 /**
  * @param {Array} data - Rows to build filter options from
  * @param {object|boolean} filters - Filters enabled in the resource view, or true for all columns
@@ -703,31 +724,16 @@ export const getTableFilterOptions = (data = [], filters = {}, columns = []) =>
         isFilterEnabled(column, filters)
     )
     .map((column) => {
-      const options = []
-
-      data?.forEach((row) => {
-        normalizeFilterValues(getColumnFilterValue(row, column)).forEach(
-          (value) => {
-            const stringValue = String(value)
-
-            if (
-              !options.some((option) => String(option.value) === stringValue)
-            ) {
-              options.push({ text: getFilterOptionText(value), value })
-            }
-          }
-        )
-      })
+      let options
 
       return {
         id: getColumnId(column),
         label: column.header,
-        options: options.sort((optionA, optionB) =>
-          String(optionA.text).localeCompare(String(optionB.text), undefined, {
-            numeric: true,
-            sensitivity: 'base',
-          })
-        ),
+        get options() {
+          options ??= buildFilterOptions(data, column)
+
+          return options
+        },
         getValue: (row) => getColumnFilterValue(row, column),
       }
     })

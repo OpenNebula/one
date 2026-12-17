@@ -188,11 +188,11 @@ export function Groups() {
             return (
               <List
                 highlightedItemId={highlightedId}
-                getItemId={(item) => item?.props?.resourceId}
+                getItemId={({ ID }) => ID}
                 isRowIndicatorDisabled={true}
                 isLoading={isRefreshing}
-              >
-                {items?.map((group) => {
+                items={items}
+                renderItem={(group) => {
                   const {
                     ID,
                     NAME,
@@ -289,8 +289,8 @@ export function Groups() {
                       ]}
                     />
                   )
-                })}
-              </List>
+                }}
+              />
             )
         }
       })()}

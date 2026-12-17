@@ -219,7 +219,7 @@ export const ResourceContainer = forwardRef(
         {hasFilters && (
           <FilterPanel
             open={isFilterPanelOpen}
-            filters={filterOptions}
+            filters={isFilterPanelOpen ? filterOptions : []}
             templateFilters={templateFilters}
             templateFiltersSupported={templateFiltersSupported}
             templateFiltersDocLink={templateFiltersDocLink}

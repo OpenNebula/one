@@ -65,10 +65,12 @@ export const isLabelResourceName = (key) =>
   Object.hasOwn(RESOURCE_NAME_BY_LABEL_KEY, compactLabelKey(key))
 
 /**
- * @param {string} labelString - Double encoded JSON string
+ * @param {string|object} labelString - Encoded labels or an existing label tree
  * @returns {object} - JSON object
  */
 export const parseLabels = (labelString) => {
+  if (typeof labelString !== 'string') return labelString
+
   try {
     return JSON.parse(JSON.parse(labelString))
   } catch {

@@ -215,10 +215,13 @@ export function VirtualMachines() {
       extendedVisibleVms.map((vm) => [String(vm.ID), vm])
     )
 
-    return items.map((vm) => ({
-      ...vm,
-      ...(extendedVmsById.get(String(vm.ID)) ?? {}),
-    }))
+    if (!extendedVmsById.size) return items
+
+    return items.map((vm) => {
+      const extended = extendedVmsById.get(String(vm.ID))
+
+      return extended ? { ...vm, ...extended } : vm
+    })
   }, [extendedVisibleVms, items])
 
   const handleVisibleVmIdsChange = useCallback((ids) => {
@@ -315,50 +318,48 @@ export function VirtualMachines() {
                 highlightedItemId={highlightedId}
                 isRowIndicatorDisabled={true}
                 isLoading={isRefreshing}
-                getItemId={(item) => item?.props?.ID}
+                getItemId={({ ID }) => ID}
                 onVisibleItemIdsChange={handleVisibleVmIdsChange}
-              >
-                {visibleItems?.map(
-                  ({
-                    NAME,
-                    ID,
-                    GNAME,
-                    UNAME,
-                    STIME,
-                    LOCK = false,
-                    STATE,
-                    LCM_STATE,
-                    LABELS,
-                    ...vm
-                  }) => (
-                    <VirtualMachine.Card
-                      key={ID}
-                      dataCy={`${vmsTable.dataCy}-${ID}`}
-                      NAME={NAME}
-                      ID={ID}
-                      GNAME={GNAME}
-                      UNAME={UNAME}
-                      STIME={STIME}
-                      LOCK={LOCK}
-                      STATE={STATE}
-                      LCM_STATE={LCM_STATE}
-                      LABELS={LABELS}
-                      TEMPLATE={vm?.TEMPLATE}
-                      USER_TEMPLATE={vm?.USER_TEMPLATE}
-                      HISTORY_RECORDS={vm?.HISTORY_RECORDS}
-                      isSelected={selectedItems?.includes(ID)}
-                      onCheck={() =>
-                        setSelectedItems(
-                          selectedItems?.includes(ID)
-                            ? selectedItems.filter((id) => id !== ID)
-                            : [...(selectedItems ?? []), ID]
-                        )
-                      }
-                      onClick={() => handleSelect(ID)}
-                    />
-                  )
+                items={visibleItems}
+                renderItem={({
+                  NAME,
+                  ID,
+                  GNAME,
+                  UNAME,
+                  STIME,
+                  LOCK = false,
+                  STATE,
+                  LCM_STATE,
+                  LABELS,
+                  ...vm
+                }) => (
+                  <VirtualMachine.Card
+                    key={ID}
+                    dataCy={`${vmsTable.dataCy}-${ID}`}
+                    NAME={NAME}
+                    ID={ID}
+                    GNAME={GNAME}
+                    UNAME={UNAME}
+                    STIME={STIME}
+                    LOCK={LOCK}
+                    STATE={STATE}
+                    LCM_STATE={LCM_STATE}
+                    LABELS={LABELS}
+                    TEMPLATE={vm?.TEMPLATE}
+                    USER_TEMPLATE={vm?.USER_TEMPLATE}
+                    HISTORY_RECORDS={vm?.HISTORY_RECORDS}
+                    isSelected={selectedItems?.includes(ID)}
+                    onCheck={() =>
+                      setSelectedItems(
+                        selectedItems?.includes(ID)
+                          ? selectedItems.filter((id) => id !== ID)
+                          : [...(selectedItems ?? []), ID]
+                      )
+                    }
+                    onClick={() => handleSelect(ID)}
+                  />
                 )}
-              </List>
+              />
             )
         }
       })()}

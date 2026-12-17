@@ -191,11 +191,11 @@ export function VirtualNetworks() {
             return (
               <List
                 highlightedItemId={highlightedId}
-                getItemId={(item) => item?.props?.vnet?.ID}
+                getItemId={({ ID }) => ID}
                 isRowIndicatorDisabled={true}
                 isLoading={isRefreshing}
-              >
-                {items?.map((vnet) => {
+                items={items}
+                renderItem={(vnet) => {
                   const { ID } = vnet
                   const id = String(ID)
 
@@ -215,8 +215,8 @@ export function VirtualNetworks() {
                       onClick={() => handleSelect(id)}
                     />
                   )
-                })}
-              </List>
+                }}
+              />
             )
         }
       })()}

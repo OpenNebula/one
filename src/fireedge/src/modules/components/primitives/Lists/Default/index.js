@@ -48,6 +48,8 @@ export const List = forwardRef(
       type = 'ordered',
       title = '',
       children,
+      items,
+      renderItem,
       sorter = (arr) => [...arr].sort((a, b) => a - b),
       isRowIndicatorDisabled = false,
       isLoading = false,
@@ -75,10 +77,11 @@ export const List = forwardRef(
 
     const mChildren = useMemo(() => {
       if (isLoading) return Array.from({ length: skeletonRows })
+      if (items) return items
       const arr = Children.toArray(children)
 
       return isOrdered ? sorter(arr) : arr
-    }, [children, isLoading, skeletonRows])
+    }, [children, items, isLoading, skeletonRows])
 
     const virtualizer = useVirtualizer({
       count: mChildren?.length,
@@ -144,7 +147,9 @@ export const List = forwardRef(
                   height={skeletonHeight}
                   borderRadius="none"
                 >
-                  {renderElement(mChildren[virtualItem.index])}
+                  {renderItem && !isLoading
+                    ? renderItem(mChildren[virtualItem.index])
+                    : renderElement(mChildren[virtualItem.index])}
                 </SkeletonLoading>
               </Stack>
             ))}
@@ -160,6 +165,8 @@ List.propTypes = {
   title: PropTypes.string,
   isRowIndicatorDisabled: PropTypes.bool,
   children: PropTypes.array,
+  items: PropTypes.array,
+  renderItem: PropTypes.func,
   sorter: PropTypes.func,
   isLoading: PropTypes.bool,
   skeletonRows: PropTypes.number,

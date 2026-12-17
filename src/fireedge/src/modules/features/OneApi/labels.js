@@ -15,6 +15,7 @@
  * ------------------------------------------------------------------------- */
 /* eslint-disable jsdoc/require-jsdoc */
 
+import { createSelector } from '@reduxjs/toolkit'
 import { LABEL_DELIMITER } from '@ConstantsModule'
 import {
   isLabelResourceName,
@@ -142,8 +143,10 @@ export const getUserProfileLabels = (user) =>
 export const getGroupProfileLabels = (group) =>
   parseProfileLabels(group?.TEMPLATE?.FIREEDGE?.LABELS ?? {})
 
-export const getProfileGroups = (state) =>
-  [getQueryData(state, 'getGroups') ?? []].flat().filter(isPlainObject)
+export const getProfileGroups = createSelector(
+  (state) => getQueryData(state, 'getGroups'),
+  (groups) => [groups ?? []].flat().filter(isPlainObject)
+)
 
 export const getDefaultLabels = (state) => {
   const labels = getQueryData(state, 'getDefaultLabels')
@@ -151,13 +154,10 @@ export const getDefaultLabels = (state) => {
   return safeObject(safeObject(labels)?.data ?? labels)
 }
 
-export const getProfileLabelTrees = (state) => {
-  const defaults = getDefaultLabels(state)
-  const defaultGroups = defaults?.group
-
-  return {
-    user: mergeTrees(defaults?.user, getUserProfileLabels(state?.auth?.user)),
-    group: getProfileGroups(state).reduce((labelsByGroup, group) => {
+const selectProfileGroupLabels = createSelector(
+  [getProfileGroups, (state) => getDefaultLabels(state).group],
+  (groups, defaultGroups) =>
+    groups.reduce((labelsByGroup, group) => {
       if (!group?.NAME) return labelsByGroup
 
       labelsByGroup[group.NAME] = mergeTrees(
@@ -167,9 +167,20 @@ export const getProfileLabelTrees = (state) => {
       )
 
       return labelsByGroup
-    }, {}),
-  }
-}
+    }, {})
+)
+
+export const getProfileLabelTrees = createSelector(
+  [
+    (state) => getDefaultLabels(state).user,
+    (state) => state?.auth?.user,
+    selectProfileGroupLabels,
+  ],
+  (defaults, user, group) => ({
+    user: mergeTrees(defaults, getUserProfileLabels(user)),
+    group,
+  })
+)
 
 export const buildResourceLabelIndex = (
   labels = {},

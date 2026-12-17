@@ -15,6 +15,7 @@
  * ------------------------------------------------------------------------- */
 /* eslint-disable jsdoc/require-jsdoc */
 import { useCallback, useMemo } from 'react'
+import { createSelector } from '@reduxjs/toolkit'
 import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { GeneralSlice } from '@modules/features/General/slice'
 import { AuthSlice } from '@modules/features/Auth/slice'
@@ -45,6 +46,22 @@ const appNeedViews = () => {
 // Authenticate Hooks
 // --------------------------------------------------------------
 
+// Share the merged tree across all useAuth consumers.
+const selectGroupLabels = createSelector(
+  [(groups) => groups, (_, defaults) => defaults],
+  (groups, defaults) =>
+    groups?.reduce((acc, group) => {
+      acc[group.NAME] = merge(
+        {},
+        defaults?.[group.NAME] ?? {},
+        defaults?.[`$${group.NAME}`] ?? {},
+        parseLabels(group?.TEMPLATE?.FIREEDGE?.LABELS ?? {})
+      )
+
+      return acc
+    }, {})
+)
+
 export const useAuth = () => {
   const auth = useSelector((state) => state[authSlice], shallowEqual)
   const { user, view, isLoginInProgress, sessionVerified } = auth
@@ -73,16 +90,7 @@ export const useAuth = () => {
       .filter(Boolean)
   }, [groups, user?.GROUPS?.ID])
 
-  const groupLabels = groups?.reduce((acc, group) => {
-    acc[group.NAME] = merge(
-      {},
-      defaultLabels?.group?.[group.NAME] ?? {},
-      defaultLabels?.group?.[`$${group.NAME}`] ?? {},
-      parseLabels(group?.TEMPLATE?.FIREEDGE?.LABELS ?? {})
-    )
-
-    return acc
-  }, {})
+  const groupLabels = selectGroupLabels(groups, defaultLabels?.group)
 
   const userLabels = useMemo(() => {
     const labels = merge(
@@ -100,8 +108,6 @@ export const useAuth = () => {
     user?.TEMPLATE?.LABELS,
   ])
 
-  const allLabels = { user: userLabels, group: groupLabels } ?? {}
-
   return useMemo(
     () => ({
       ...auth,
@@ -117,13 +123,17 @@ export const useAuth = () => {
         ...(user?.TEMPLATE ?? {}),
         ...(user?.TEMPLATE?.FIREEDGE ?? {}),
       },
-      labels: allLabels,
+      labels: { user: userLabels, group: groupLabels },
       isLogged:
         !!user && !!authGroups?.length && !isLoginInProgress && waitViewToLogin,
       isSessionVerified:
         sessionVerified && !isGroupsLoading && !isLabelsLoading,
     }),
     [
+      groupLabels,
+      userLabels,
+      isGroupsLoading,
+      isLabelsLoading,
       sessionVerified,
       user,
       isLoginInProgress,
