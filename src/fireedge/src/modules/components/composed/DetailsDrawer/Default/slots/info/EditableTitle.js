@@ -64,7 +64,10 @@ const EditableTitle = forwardRef(
     const clickToRename = translate(T.ClickToRename)
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Enter') save()
+      if (event.key === 'Enter' && isEditing) {
+        event.preventDefault()
+        event.currentTarget.blur()
+      }
       if (event.key === 'Escape') cancel()
     }
 
@@ -78,6 +81,8 @@ const EditableTitle = forwardRef(
     }
 
     const save = async () => {
+      if (!isEditing || !canRename) return
+
       const nextValue = draft.trim()
       const currentValue = value.trim()
 
