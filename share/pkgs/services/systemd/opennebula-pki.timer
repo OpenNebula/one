@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenNebula daily certificate renewal
+After=remote-fs.target
+
+[Timer]
+OnCalendar=daily
+AccuracySec=1h
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

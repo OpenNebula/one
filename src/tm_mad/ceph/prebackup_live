@@ -25,6 +25,7 @@ require 'rexml/document'
 
 require_relative '../lib/tm_action'
 require_relative '../lib/ceph'
+require_relative '../lib/onebex'
 
 #-------------------------------------------------------------------------------
 # BACKUP tm_mad host:remote_dir DISK_ID:...:DISK_ID deploy_id bjid vmid dsid
@@ -69,6 +70,10 @@ scripts = vm.backup_disks_sh(:disks       => disks,
                     :silent => true, :nostdout => false, :nostderr => false)
     rc.stdout if rc.code == 0
 end
+
+# Interactive backups export the disks through onebex, the host needs a
+# certificate from the zone CA before Veeam connects to it
+exit(1) unless TransferManager::OneBEX.prepare_host(rhost, vm_xml)
 
 rc = action.ssh(:host => dir[0],
                 :cmds => scripts[:snapshot],

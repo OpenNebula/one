@@ -201,6 +201,7 @@ Nebula::~Nebula()
     delete logdb;
     delete fed_logdb;
     delete system_db;
+    delete pki;
     delete vntpool;
     delete hkpool;
     delete bjpool;
@@ -568,6 +569,8 @@ void Nebula::start(bool bootstrap_only)
 
         system_db = new SystemDB(logdb);
 
+        pki = new PKI(logdb);
+
         // ---------------------------------------------------------------------
         // DB Bootstraping
         // ---------------------------------------------------------------------
@@ -604,6 +607,7 @@ void Nebula::start(bool bootstrap_only)
             rc += BackupJobPool::bootstrap(logdb);
             rc += ScheduledActionPool::bootstrap(logdb);
             rc += PlanPool::bootstrap(logdb);
+            rc += PKI::bootstrap(logdb);
 
             // Create the system tables only if bootstrap went well
             if (rc == 0)
@@ -1007,6 +1011,12 @@ void Nebula::start(bool bootstrap_only)
             // Replica threads are started on master in solo mode.
             // HA start/stop the replica threads on leader/follower states
             frm->start_replica_threads();
+        }
+
+        if ( solo )
+        {
+            // In HA the CA is created by the leader (RaftManager::leader)
+            pki->init_default();
         }
     }
 

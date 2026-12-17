@@ -1106,9 +1106,9 @@ class ImageTransferController
             uri.host,
             uri.port,
             :use_ssl => use_ssl,
-            :verify_mode => OpenSSL::SSL::VERIFY_NONE,
             :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
-            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT,
+            **Helper.onebex_ssl_options
         ) do |http|
             http.request(req)
         end
@@ -1170,9 +1170,9 @@ class ImageTransferController
             uri.host,
             uri.port,
             :use_ssl => use_ssl,
-            :verify_mode => OpenSSL::SSL::VERIFY_NONE,
             :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
-            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT,
+            **Helper.onebex_ssl_options
         ) do |http|
             http.request(req)
         end
@@ -1196,9 +1196,9 @@ class ImageTransferController
             uri.host,
             uri.port,
             :use_ssl => use_ssl,
-            :verify_mode => OpenSSL::SSL::VERIFY_NONE,
             :open_timeout => ONEBEX_HTTP_OPEN_TIMEOUT,
-            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT
+            :read_timeout => ONEBEX_HTTP_READ_TIMEOUT,
+            **Helper.onebex_ssl_options
         ) do |http|
             req = Net::HTTP::Get.new(uri.request_uri)
 

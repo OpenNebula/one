@@ -30,6 +30,7 @@
 #include "MarketPlaceAppXRPC.h"
 #include "SecurityGroupXRPC.h"
 #include "SystemXRPC.h"
+#include "PkiXRPC.h"
 #include "TemplateXRPC.h"
 #include "UserXRPC.h"
 #include "VdcXRPC.h"
@@ -1276,6 +1277,17 @@ void RequestManagerXRPC::register_xml_methods()
     RequestManagerRegistry.addMethod("one.system.config", system_config);
     RequestManagerRegistry.addMethod("one.system.sql", system_sql);
     RequestManagerRegistry.addMethod("one.system.sqlquery", system_sqlquery);
+
+    // PKI related methods
+    xmlrpc_c::methodPtr pki_init(new PkiInitXRPC());
+    xmlrpc_c::methodPtr pki_ca(new PkiCaXRPC());
+    xmlrpc_c::methodPtr pki_sign(new PkiSignXRPC());
+    xmlrpc_c::methodPtr pki_list(new PkiListXRPC());
+
+    RequestManagerRegistry.addMethod("one.pki.init",  pki_init);
+    RequestManagerRegistry.addMethod("one.pki.ca",    pki_ca);
+    RequestManagerRegistry.addMethod("one.pki.sign",  pki_sign);
+    RequestManagerRegistry.addMethod("one.pki.list",  pki_list);
 };
 
 /* -------------------------------------------------------------------------- */

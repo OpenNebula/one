@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenNebula certificate renewal
+After=network-online.target opennebula.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Group=oneadmin
+User=oneadmin
+# Reissues the certificates recorded in /var/lib/one/pki/renewal that need
+# it and runs the hook of each reissued one to make the service load it
+ExecStart=/usr/bin/onecert renew
+SyslogIdentifier=opennebula-pki

@@ -35,6 +35,7 @@
 #include "MarketPlaceAppServiceGRPC.h"
 #include "SecurityGroupServiceGRPC.h"
 #include "SystemServiceGRPC.h"
+#include "PkiServiceGRPC.h"
 #include "TemplateServiceGRPC.h"
 #include "UserServiceGRPC.h"
 #include "VdcServiceGRPC.h"
@@ -97,6 +98,7 @@ private:
     MarketPlaceAppService marketplaceapp_service;
     SecurityGroupService securitygroup_service;
     SystemService system_service;
+    PkiService pki_service;
     TemplateService template_service;
     UserService user_service;
     VdcService vdc_service;

@@ -69,8 +69,10 @@ end
 # App Constants
 ONE_XMLRPC = CONFIG['app']['one_xmlrpc']
 ENDPOINT = "http://#{ONE_XMLRPC}:#{CONFIG['app']['endpoint_port']}/RPC2"
-CERT_PATH = CONFIG['app']['cert_path']
 PUBLIC_IP = CONFIG['app']['public_ip']
+PKI_CONFIG = CONFIG['pki'] || {}
+PKI_MANAGED = PKI_CONFIG['managed'] != false
+PKI_CA_FILE = PKI_CONFIG['ca'].to_s
 ONEBEX_PORT = CONFIG['app']['onebex_port']
 ONEBEX_PORT_SSL = CONFIG['app']['onebex_port_ssl']
 MAX_WRITERS = CONFIG['app'].fetch('max_writers', 4)
@@ -106,7 +108,6 @@ FINALIZE_MARKER_TIMEOUT = finalize_marker_timeout
 # Validate required config values
 [
     ['one_xmlrpc', ONE_XMLRPC],
-    ['cert_path', CERT_PATH],
     ['public_ip', PUBLIC_IP],
     ['onebex_port', ONEBEX_PORT],
     ['port_max', PORT_MAX],
@@ -156,7 +157,7 @@ end
 LOGGER.info('--- oVirt API Configuration ---')
 LOGGER.info("ONE_XMLRPC: #{ONE_XMLRPC}")
 LOGGER.info("ENDPOINT: #{ENDPOINT}")
-LOGGER.info("CERT_PATH: #{CERT_PATH}")
+LOGGER.info("PKI_MANAGED: #{PKI_MANAGED}")
 LOGGER.info("PUBLIC_IP: #{PUBLIC_IP}")
 LOGGER.info("ONEBEX_PORT: #{ONEBEX_PORT}")
 LOGGER.info("ONEBEX_PORT_SSL: #{ONEBEX_PORT_SSL || 'Not configured (using HTTP)'}")
@@ -293,10 +294,17 @@ end
 
 API_PREFIX = '/ovirt-engine/api'
 
-# Get Certificate
+# CA certificate, the oVirt clients fetch it from this path to trust the API
+# and the image transfer endpoints
 get '/ovirt-engine/services/pki-resource' do
     content_type 'text/plain'
-    File.read(CERT_PATH)
+
+    begin
+        Helper.ca_certificate
+    rescue StandardError => e
+        LOGGER.error("Cannot get the CA certificate: #{e.message}")
+        halt 500, Helper.fault_response('CA certificate not available', e).to_json
+    end
 end
 
 get API_PREFIX.to_s do

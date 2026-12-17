@@ -1,7 +1,7 @@
 [Unit]
 Description=OpenNebula oVirt API Service
-After=syslog.target network-online.target
-Wants=network-online.target
+After=syslog.target network-online.target opennebula.service
+Wants=network-online.target opennebula-pki.timer
 
 [Service]
 Type=simple
@@ -11,6 +11,9 @@ Environment=GEM_PATH=/usr/share/one/gems
 Environment=GEM_HOME=/usr/share/one/gems
 WorkingDirectory=/usr/lib/one/ovirtapi-server
 ExecStartPre=+/usr/lib/one/ovirtapi-server/scripts/init_clean.rb
+# Issue or renew the TLS certificate from the zone CA, or stop automatic
+# renewal when the administrator manages the certificate.
+ExecStartPre=/usr/lib/one/ovirtapi-server/scripts/pki.rb
 ExecStart=/usr/share/one/gems/bin/puma -C /etc/one/ovirtapi-puma.rb
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE

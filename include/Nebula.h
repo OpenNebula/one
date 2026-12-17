@@ -20,6 +20,7 @@
 #include "NebulaService.h"
 #include "OpenNebulaTemplate.h"
 #include "SystemDB.h"
+#include "PKI.h"
 
 #include "DefaultQuotas.h"
 #include "UserPool.h"
@@ -93,6 +94,11 @@ public:
     LogDB * get_logdb() const
     {
         return logdb;
+    };
+
+    PKI * get_pki() const
+    {
+        return pki;
     };
 
     VirtualMachinePool * get_vmpool() const
@@ -723,6 +729,12 @@ private:
 
     SystemDB *  system_db;
     std::string db_backend_type;
+
+    // ---------------------------------------------------------------
+    // The zone certificate authority
+    // ---------------------------------------------------------------
+
+    PKI * pki = nullptr;
 
     // ---------------------------------------------------------------
     // Nebula Pools

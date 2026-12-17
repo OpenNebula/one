@@ -67,6 +67,10 @@ module Migrator
 
         log_time
 
+        feature_pki
+
+        log_time
+
         true
     end
 
@@ -76,6 +80,12 @@ module Migrator
 
         @db.add_index :logdb, [:fed_index, :applied, :log_index],
                       :name => :fed_applied_log_idx
+    end
+
+    # Zone certificate authority (onecert): CA record and issuance log
+    def feature_pki
+        create_table(:pki)
+        create_table(:pki_issued)
     end
 
     # Migrate OneForm provision data to its ODS representation.

@@ -96,8 +96,7 @@ int LogDBRecord::select_cb(void *nil, int num, char **values, char **names)
 
         std::ostringstream oss;
 
-        oss << "Error zlib inflate for " << index << ", " << fed_index
-            << ", " << zsql;
+        oss << "Error zlib inflate for " << index << ", " << fed_index;
 
         NebulaLog::log("DBM", Log::ERROR, oss);
 

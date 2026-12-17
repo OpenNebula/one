@@ -7,7 +7,6 @@ sinatra:
 app:
   one_xmlrpc: "localhost"
   endpoint_port: 2633
-  cert_path: "/etc/one/ovirtapi-ssl.crt"
   public_ip: "nil"
   onebex_port: 13014
   onebex_port_ssl: 13015
@@ -19,3 +18,27 @@ app:
   port_min: 3500
   port_max: 4500
   ports_path: "/var/lib/one"
+
+# TLS certificate of the oVirt API endpoint (port 443).
+#
+# With managed: true the certificate is issued by the OpenNebula zone CA
+# (onecert) when the service starts. opennebula-pki.timer checks it daily.
+# Renewal uses the oneadmin default endpoint and does not read this file.
+# Make sure it reaches the same zone as app.one_xmlrpc and app.endpoint_port.
+# On a node without oned, configure /var/lib/one/.one/one_auth and put the
+# full URL (e.g. http://frontend.example.com:2633/RPC2) in
+# /var/lib/one/.one/one_endpoint.
+#
+# The certificate covers the local FQDN and hostname, pki.hostname (the HA
+# virtual IP or name Veeam connects to), app.public_ip, localhost and the
+# addresses these names resolve to.
+# The CA certificate is served to clients at /ovirt-engine/services/pki-resource.
+#
+# To use your own certificate set managed: false, or point cert and key at
+# your files; the pki-resource endpoint then serves the file in ca.
+pki:
+  managed: true
+  hostname: ""
+  cert: "/var/lib/one/pki/ovirtapi.crt"
+  key: "/var/lib/one/pki/ovirtapi.key"
+  ca: ""

@@ -52,6 +52,7 @@ void RequestManagerGRPC::register_grpc_services(grpc::ServerBuilder& builder)
     builder.RegisterService(&marketplaceapp_service);
     builder.RegisterService(&securitygroup_service);
     builder.RegisterService(&system_service);
+    builder.RegisterService(&pki_service);
     builder.RegisterService(&template_service);
     builder.RegisterService(&user_service);
     builder.RegisterService(&vdc_service);

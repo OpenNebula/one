@@ -16,6 +16,8 @@
 
 require 'json'
 require 'net/http'
+require 'open3'
+require 'rexml/document'
 require 'shellwords'
 require 'uri'
 require 'yaml'
@@ -56,6 +58,76 @@ module TransferManager
                 :backup_dir     => backup_dir,
                 :config_file    => config_file
             ).start(exports)
+        end
+
+        # Issues or renews the TLS certificate of the onebex endpoint on a
+        # host from the front-end, before an interactive backup starts the
+        # server there. The certificate comes from the zone CA (onecert), so
+        # Veeam trusts every hypervisor after importing the CA once. It is a
+        # no-op while the current certificate is valid, for non-interactive
+        # backups and when :managed_cert is false in onebex-server.conf.
+        # Veeam connects to VEEAM_FQDN when the host template has it, the
+        # certificate includes that name.
+        #
+        # @param host [String] hypervisor running onebex
+        # @param vm_xml [String] VM document (BACKUPS/BACKUP_CONFIG/INTERACTIVE
+        #   and HISTORY_RECORDS)
+        # @return [Boolean] true on success, false when the certificate could
+        #   not be issued (the reason is printed to STDERR)
+        def self.prepare_host(host, vm_xml, config_file: CONFIG_FILE)
+            doc = REXML::Document.new(vm_xml.to_s)
+
+            interactive = doc.elements['VM/BACKUPS/BACKUP_CONFIG/INTERACTIVE']&.text
+
+            return true unless interactive.to_s.casecmp?('YES')
+
+            conf = load_config(config_file)
+
+            return true if conf[:managed_cert] == false
+
+            onecert = if ENV['ONE_LOCATION']
+                          "#{ENV['ONE_LOCATION']}/bin/onecert"
+                      else
+                          '/usr/bin/onecert'
+                      end
+
+            # Start nginx on first issuance or reload it after renewal.
+            # A failure aborts the backup and is retried before the next one.
+            cmd = [onecert, 'issue', 'onebex', '--target', host.to_s,
+                   '--reload', 'sudo -n systemctl reload-or-restart nginx']
+
+            fqdn = veeam_fqdn(doc)
+            cmd.push('--host', fqdn) unless fqdn.empty?
+
+            out, err, status = Open3.capture3(*cmd)
+
+            STDOUT.puts out unless out.empty?
+
+            return true if status.success?
+
+            STDERR.puts "Cannot issue the onebex certificate for #{host}: " \
+                        "#{err.strip} #{out.strip}".strip
+            # onecert exits with 1 when there is no CA
+            STDERR.puts "Interactive backups need the zone CA, run 'onecert init'" \
+                if status.exitstatus == 1
+
+            false
+        rescue StandardError => e
+            STDERR.puts "Cannot issue the onebex certificate for #{host}: #{e.message}"
+            false
+        end
+
+        # @param vm_doc [REXML::Document] VM document
+        # @return [String] VEEAM_FQDN of the host running the VM, empty if unset
+        def self.veeam_fqdn(vm_doc)
+            host_id = vm_doc.elements['VM/HISTORY_RECORDS/HISTORY[last()]/HID'].text
+
+            host = OpenNebula::Host.new_with_id(host_id, OpenNebula::Client.new)
+            rc   = host.info
+
+            raise "cannot read VEEAM_FQDN: #{rc.message}" if OpenNebula.is_error?(rc)
+
+            host['TEMPLATE/VEEAM_FQDN'].to_s.strip.chomp('.')
         end
 
         def self.start_sh(vm_id:, ds_id:, backup_dir:)

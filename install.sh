@@ -220,7 +220,8 @@ EMPTY_DIRS="$ETC_LOCATION/auth/certificates \
             $VAR_LOCATION/remotes/vnm/ovswitch_vxlan/pre.d \
             $VAR_LOCATION/remotes/vnm/vxlan/clean.d \
             $VAR_LOCATION/remotes/vnm/vxlan/post.d \
-            $VAR_LOCATION/remotes/vnm/vxlan/pre.d"
+            $VAR_LOCATION/remotes/vnm/vxlan/pre.d \
+            $VAR_LOCATION/pki"
 
 MAKE_DIRS="$MAKE_DIRS $EMPTY_DIRS"
 
@@ -634,6 +635,7 @@ BIN_FILES="src/nebula/oned \
            src/cli/onedatastore \
            src/cli/onecluster \
            src/cli/onezone \
+           src/cli/onecert \
            src/cli/oneflow \
            src/cli/oneflow-template \
            src/cli/oneprovider \
@@ -957,7 +959,9 @@ OVIRTAPI_CONTROLLER_FILES="src/ovirtapi/controllers/backup_controller.rb \
                            src/ovirtapi/controllers/user_controller.rb \
                            src/ovirtapi/controllers/vm_controller.rb"
 
-OVIRTAPI_SCRIPT_FILES="src/ovirtapi/scripts/init_clean.rb"
+OVIRTAPI_SCRIPT_FILES="src/ovirtapi/scripts/init_clean.rb \
+                       src/ovirtapi/scripts/pki.rb \
+                       src/ovirtapi/scripts/pki_hook.sh"
 
 OVIRTAPI_ETC_FILES="src/ovirtapi/etc/ovirtapi-server.yml \
                     src/ovirtapi/etc/ovirtapi-puma.rb"
@@ -1044,6 +1048,7 @@ CLI_BIN_FILES="src/cli/onevm \
                src/cli/onedatastore \
                src/cli/onecluster \
                src/cli/onezone \
+               src/cli/onecert \
                src/cli/oneflow \
                src/cli/oneflow-template \
                src/cli/oneform \
@@ -1190,6 +1195,7 @@ MAN_FILES="share/man/oneacct.1.gz \
         share/man/onedatastore.1.gz \
         share/man/onecluster.1.gz \
         share/man/onezone.1.gz \
+        share/man/onecert.1.gz \
         share/man/oneflow.1.gz \
         share/man/oneflow-template.1.gz \
         share/man/oneprovider.1.gz \

@@ -17,6 +17,42 @@
 # Helper functions for OpenNebula API controllers
 class Helper
 
+    @ca_mutex = Mutex.new
+    @ca_pem   = nil
+
+    # CA certificate of the zone (PEM). With the managed PKI it is read from
+    # oned (one.pki.ca) once and cached, otherwise the configured file is
+    # served.
+    def self.ca_certificate
+        return File.read(PKI_CA_FILE) unless PKI_CA_FILE.empty?
+
+        raise 'no CA configured, set pki.ca in ovirtapi-server.yml' unless PKI_MANAGED
+
+        @ca_mutex.synchronize do
+            return @ca_pem if @ca_pem
+
+            client = OpenNebula::Client.new(nil, ENDPOINT)
+            pem    = OpenNebula::PKI.new(client).ca
+
+            raise pem.message if OpenNebula.is_error?(pem)
+
+            @ca_pem = pem
+        end
+    end
+
+    # TLS options for the HTTPS connections to onebex on the hypervisors. The
+    # host certificates are verified against the CA. They are not verified
+    # only when no CA is configured: pki.managed false and no pki.ca.
+    def self.onebex_ssl_options
+        return { :verify_mode => OpenSSL::SSL::VERIFY_NONE } \
+            if !PKI_MANAGED && PKI_CA_FILE.empty?
+
+        store = OpenSSL::X509::Store.new
+        store.add_cert(OpenSSL::X509::Certificate.new(ca_certificate))
+
+        { :verify_mode => OpenSSL::SSL::VERIFY_PEER, :cert_store => store }
+    end
+
     class InvalidParameter < ArgumentError; end
 
     # Preserve lookup status through controllers and the HTTP error handler.

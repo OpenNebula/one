@@ -384,7 +384,7 @@ int MySqlDB::exec_ext(std::ostringstream& cmd, Callbackable *obj, bool quiet)
         {
             if (ec != SqlError::CONNECTION)
             {
-                oss << "SQL command was: " << c_str;
+                oss << "SQL command was: " << loggable_sql(str);
                 oss << ", error " << err_num << " : " << err_msg;
             }
 
@@ -416,7 +416,7 @@ int MySqlDB::exec_ext(std::ostringstream& cmd, Callbackable *obj, bool quiet)
 
                 NebulaLog::log("ONE", error_level, [&](std::ostream& log)
                 {
-                    log << "SQL command was: " << c_str << ", error "
+                    log << "SQL command was: " << loggable_sql(str) << ", error "
                         << err_num << " : " << err_msg;
                 });
 
@@ -467,7 +467,7 @@ int MySqlDB::exec_ext(std::ostringstream& cmd, Callbackable *obj, bool quiet)
         std::ostringstream oss;
 
         oss << "Slow query (" << one_util::float_to_str(sec) << "s) detected: "
-            << str;
+            << loggable_sql(str);
 
         NebulaLog::log("SQL", Log::WARNING, oss);
     }

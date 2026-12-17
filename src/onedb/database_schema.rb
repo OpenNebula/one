@@ -151,7 +151,13 @@ class OneDBBacKEnd
                 { :name => 'fed_index_idx', :table => 'logdb', :columns => '(fed_index)' },
                 { :name => 'fed_applied_log_idx', :table => 'logdb',
                   :columns => '(fed_index, applied, log_index)' }
-            ]
+            ],
+            pki: "oid INTEGER PRIMARY KEY, key_type VARCHAR(16), " <<
+                "ca_cert MEDIUMTEXT, ca_key MEDIUMTEXT, created BIGINT, " <<
+                "not_after BIGINT, next_serial BIGINT UNSIGNED",
+            pki_issued: "serial BIGINT UNSIGNED PRIMARY KEY, service VARCHAR(128), " <<
+                "target VARCHAR(256), sans MEDIUMTEXT, not_before BIGINT, " <<
+                "not_after BIGINT"
         }
     }
 

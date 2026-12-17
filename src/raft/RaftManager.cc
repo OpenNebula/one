@@ -446,12 +446,15 @@ void RaftManager::leader()
         frm->start_replica_threads();
     }
 
-    if ( _applied < index )
+    // The zone CA is created by the first leader. It is a replicated write:
+    // it waits for the followers, and for the log to be applied so a CA in
+    // a pending record is seen.
+    std::thread t([this, reconcile = _applied < index, _next_index]
     {
-        std::thread t([this, _next_index]
-        {
-            Nebula& nd = Nebula::instance();
+        Nebula& nd = Nebula::instance();
 
+        if ( reconcile )
+        {
             LogDB * logdb    = nd.get_logdb();
 
             NebulaLog::log("RCM", Log::INFO, "Replicating log to followers");
@@ -463,10 +466,12 @@ void RaftManager::leader()
             std::lock_guard<mutex> lock(raft_mutex);
 
             reconciling = false;
-        });
+        }
 
-        t.detach();
-    }
+        nd.get_pki()->init_default();
+    });
+
+    t.detach();
 
     NebulaLog::log("RCM", Log::INFO, "oned is now the leader of the zone");
 }

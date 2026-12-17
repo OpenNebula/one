@@ -46,3 +46,19 @@ int SqlDB::exec(std::ostringstream& cmd, Callbackable* obj, bool quiet)
 
     return rc;
 }
+
+/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+
+std::string SqlDB::loggable_sql(const std::string& sql)
+{
+    bool has_secret = sql.find("PRIVATE KEY-----") != std::string::npos ||
+                      sql.find("INTO logdb ") != std::string::npos;
+
+    if (!has_secret)
+    {
+        return sql;
+    }
+
+    return sql.substr(0, sql.find('\'')) + "[hidden]";
+}

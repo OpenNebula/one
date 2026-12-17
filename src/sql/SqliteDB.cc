@@ -148,7 +148,7 @@ int SqliteDB::exec_ext(std::ostringstream& cmd, Callbackable *obj, bool quiet)
 
         NebulaLog::log("ONE", error_level, [&](std::ostream& log)
         {
-            log << "SQL command was: " << c_str << ", error: " << err_msg;
+            log << "SQL command was: " << loggable_sql(str) << ", error: " << err_msg;
         });
 
         sqlite3_free(err_msg);

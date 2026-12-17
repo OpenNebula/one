@@ -186,6 +186,15 @@ protected:
     int exec(std::ostringstream& cmd, Callbackable* obj, bool quiet);
 
     /**
+     *  SQL command as it can be written to the log. Commands with a private key,
+     *  and logdb records (any command, compressed), are cut at the first value
+     *  in quotes.
+     *    @param sql the SQL command
+     *    @return the command, without secrets
+     */
+    static std::string loggable_sql(const std::string& sql);
+
+    /**
      *  This function performs a DB transaction and returns and extended error code
      *    @return SqlError enum
      */

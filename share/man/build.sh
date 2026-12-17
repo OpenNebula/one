@@ -36,6 +36,7 @@ COMMANDS=(
     'bin/onevm'             'manages OpenNebula virtual machines'
     'bin/onevnet'           'manages OpenNebula networks'
     'bin/onezone'           'manages OpenNebula zones'
+    'bin/onecert'           'manages certificates issued by the OpenNebula CA'
     'bin/onevdc'            'manages OpenNebula Virtual DataCenters'
     'bin/onecluster'        'manages OpenNebula clusters'
     'bin/onedatastore'      'manages OpenNebula datastores'

@@ -27,6 +27,7 @@ require_relative '../lib/tm_action'
 require_relative '../lib/datastore'
 require_relative '../lib/lvm'
 require_relative '../lib/backup'
+require_relative '../lib/onebex'
 
 #-------------------------------------------------------------------------------
 # BACKUP tm_mad host:remote_dir DISK_ID:...:DISK_ID deploy_id bjid vmid dsid
@@ -61,12 +62,17 @@ is_live = action_name.end_with?('_live')
 action   = TransferManager::Action.new(:action_name => action_name, :vm_id => vmid)
 ds       = TransferManager::Datastore.from_vm_backup_ds(:vm_xml => vm_xml.to_s)
 vm       = TransferManager::LVM::VM.new(action.vm.to_xml, rdir)
-rc       = vm.run_backup(action, rhost,
-                         :disks      => disks,
-                         :backup_dir => backup_dir,
-                         :ds         => ds,
-                         :live       => is_live,
-                         :deploy_id  => deployid)
+
+# Interactive backups export the disks through onebex, the host needs a
+# certificate from the zone CA before Veeam connects to it
+exit(1) unless TransferManager::OneBEX.prepare_host(rhost, vm_xml)
+
+rc = vm.run_backup(action, rhost,
+                   :disks      => disks,
+                   :backup_dir => backup_dir,
+                   :ds         => ds,
+                   :live       => is_live,
+                   :deploy_id  => deployid)
 
 unless rc
     STDERR.puts "#{$PROGRAM_NAME}: Operation not supported"

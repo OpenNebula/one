@@ -26,6 +26,7 @@ require_relative 'image_map'
 require_relative 'marketplace_map'
 require_relative 'marketplaceapp_map'
 require_relative 'securitygroup_map'
+require_relative 'pki_map'
 require_relative 'system_map'
 require_relative 'template_map'
 require_relative 'user_map'
@@ -54,6 +55,7 @@ module GRPCMappings
                          :MARKETPLACE_MAP,
                          :MARKETPLACEAPP_MAP,
                          :SECURITYGROUP_MAP,
+                         :PKI_MAP,
                          :SYSTEM_MAP,
                          :TEMPLATE_MAP,
                          :USER_MAP,
