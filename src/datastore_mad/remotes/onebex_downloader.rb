@@ -37,7 +37,8 @@ $LOAD_PATH << File.dirname(__FILE__)
 
 require 'shellwords'
 require 'tempfile'
-require 'tmpdir'
+
+require_relative '../tm/lib/datastore'
 
 # onebex://DST_DS_ID:PORT
 onebex_url = ARGV[0]
@@ -46,6 +47,8 @@ tmp_to_file = nil
 tmp_qcow2_file = nil
 
 begin
+    TransferManager::Datastore.load_env
+
     if to.nil? || to.empty?
         raise StandardError, 'Missing destination path for OneBEX writer'
     end
@@ -62,7 +65,13 @@ begin
     baddr   = ENV.fetch('ONE_BEX_WRITER_ADDR', '0.0.0.0')
     writer  = File.expand_path('onebex_writer.rb', __dir__)
 
-    tmp_dir = to == '-' ? Dir.tmpdir : File.dirname(File.expand_path(to))
+    # Use the configured frontend directory when streaming the restored image.
+    # Otherwise, create temporary files beside the destination image.
+    tmp_dir = if to == '-'
+                  ENV.fetch('ONEBEX_TMP_DIR', '/var/tmp')
+              else
+                  File.dirname(File.expand_path(to))
+              end
 
     tmp_to_file = Tempfile.create(['onebex-', '.img'], tmp_dir)
     tmp_to      = tmp_to_file.path
