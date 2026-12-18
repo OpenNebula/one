@@ -108,7 +108,7 @@ def pull_changes(diff_parser, nbd_uri)
                 # Set permissions for security
                 File.chmod(0o600, tmp_file.path)
                 tmp_file.write(extent[:data])
-                tmp_file.flush
+                tmp_file.close
 
                 io_script << "write -s #{tmp_file.path} #{offset} #{length}\n"
             elsif extent[:type] == :zero
@@ -154,10 +154,7 @@ def pull_changes(diff_parser, nbd_uri)
         raise "qemu-io command failed with status #{status.exitstatus}" unless status.success?
     ensure
         # Clean up temporary files
-        temp_files.each do |tf|
-            tf.close
-            tf.unlink
-        end
+        temp_files.each(&:close!)
     end
 end
 
