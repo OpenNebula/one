@@ -50,12 +50,14 @@ ds_hash = purefa_data.to_hash['DATASTORE']['TEMPLATE']
 purefa_host    = ds_hash['PUREFA_HOST']
 purefa_token   = ds_hash['PUREFA_API_TOKEN']
 purefa_target  = ds_hash['PUREFA_TARGET']
+purefa_protocol = ds_hash['PUREFA_PROTOCOL']
 purefa_version = ds_hash.key?('PUREFA_VERSION') ? ds_hash['PUREFA_VERSION'] : PureFA::DEFAULT_API_VERSION
 purefa_suffix  = ds_hash.key?('PUREFA_SUFFIX') ? "_#{ds_hash['PUREFA_SUFFIX']}" : ''
 
 purefa = PureFA.new(
     :host        => purefa_host,
     :target      => purefa_target,
+    :protocol    => purefa_protocol,
     :api_token   => purefa_token,
     :api_version => purefa_version,
     :action      => postmigrate
@@ -66,15 +68,17 @@ DriverLogger.log_info "Removing VM #{vm_id} disk references from #{src_host}"
 begin
     xml.elements.each('//DISK') do |disk|
         disk_id = disk.elements['DISK_ID'].text
-        next unless disk.elements['TM_MAD'].text rescue nil == 'purefa'
+        next unless (disk.elements['TM_MAD'].text rescue nil) == 'purefa'
 
         vol_name = "one_#{vm_id}_disk_#{disk_id}#{purefa_suffix}"
 
         volume = purefa.get_volume(vol_name)
         cxn = volume.get_connection(src_host)
 
-        cxn.remove_connection(src_host, :force => true)
-        cxn.delete
+        if cxn
+            cxn.remove_connection(src_host, :force => true)
+            cxn.delete
+        end
 
         DriverLogger.log_info 'Cleaned up disk reference for VM ' \
                               "#{vm_id}'s Disk #{disk_id} from #{src_host}"

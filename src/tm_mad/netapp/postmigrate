@@ -45,11 +45,13 @@ begin
     user     = ds_hash['NETAPP_USER']
     password = ds_hash['NETAPP_PASS']
     target   = ds_hash['NETAPP_TARGET']
+    protocol = ds_hash['NETAPP_PROTOCOL']
 
     netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
 
     auth = Base64.strict_encode64("#{user}:#{password}")
-    netapp = TransferManager::NetApp.new(auth, host, target, :action => premigrate)
+    netapp = TransferManager::NetApp.new(auth, host, target,
+                                         :protocol => protocol, :action => premigrate)
 rescue StandardError => e
     OpenNebula::DriverLogger.log_error "Unable to establish connection with NetApp: #{e.message}"
     exit 1
@@ -61,7 +63,7 @@ begin
     # Process NetApp disks with hard failure on errors
     xml.elements.each('//DISK') do |disk|
         disk_id = disk.elements['DISK_ID'].text
-        next unless disk.elements['TM_MAD'].text rescue nil == 'netapp'
+        next unless (disk.elements['TM_MAD'].text rescue nil) == 'netapp'
 
         vol_name = "one_#{vm_id}_disk_#{disk_id}#{netapp_suffix}"
 

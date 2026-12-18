@@ -48,11 +48,13 @@ netapp_host = ds_hash['NETAPP_HOST']
 netapp_user = ds_hash['NETAPP_USER']
 netapp_pass = ds_hash['NETAPP_PASS']
 target      = ds_hash['NETAPP_TARGET']
+protocol    = ds_hash['NETAPP_PROTOCOL']
 
 netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
 
 auth = Base64.strict_encode64("#{netapp_user}:#{netapp_pass}")
-netapp = TransferManager::NetApp.new(auth, netapp_host, target, :action => cleanup_disks)
+netapp = TransferManager::NetApp.new(auth, netapp_host, target,
+                                     :protocol => protocol, :action => cleanup_disks)
 
 vm_disks = vm['TEMPLATE']['DISK'].is_a?(Array) ? vm['TEMPLATE']['DISK'] : [vm['TEMPLATE']['DISK']]
 

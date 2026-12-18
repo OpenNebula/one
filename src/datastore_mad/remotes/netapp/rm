@@ -34,6 +34,7 @@ begin
     netapp_user = xml.elements['DATASTORE/TEMPLATE/NETAPP_USER'].text
     netapp_pass = xml.elements['DATASTORE/TEMPLATE/NETAPP_PASS'].text
     netapp_target = xml.elements['DATASTORE/TEMPLATE/NETAPP_TARGET'].text
+    netapp_protocol = xml.elements['DATASTORE/TEMPLATE/NETAPP_PROTOCOL']&.text
 
     netapp_suffix = xml.elements['DATASTORE/TEMPLATE/NETAPP_SUFFIX']
     netapp_suffix = netapp_suffix.nil? ? '' : "_#{netapp_suffix.text}"
@@ -47,7 +48,8 @@ begin
     rm = TransferManager::Action.new(:action_name => 'rm')
 
     auth   = Base64.strict_encode64("#{netapp_user}:#{netapp_pass}")
-    netapp = TransferManager::NetApp.new(auth, netapp_host, netapp_target, :action => rm)
+    netapp = TransferManager::NetApp.new(auth, netapp_host, netapp_target,
+                                         :protocol => netapp_protocol, :action => rm)
 
     begin
         img_vol = TransferManager::NetApp::Volume.new({ 'name' => vol_name }, netapp)

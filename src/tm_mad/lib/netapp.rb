@@ -23,17 +23,21 @@ require 'json'
 require 'time'
 
 require_relative 'iscsi'
+require_relative 'fc'
 
 module TransferManager
 
     # Class for managing NetApp resources
     class NetApp
 
-        attr_reader :auth, :host, :timeout, :action, :target
+        attr_reader :auth, :host, :timeout, :action, :target, :protocol
 
         GOLDENSNAP_NAME = 'one_goldensnap'
+        PROTOCOLS       = ['iscsi', 'fc']
 
-        def initialize(auth, host, target, timeout: 600, action: nil)
+        # target is the iSCSI target IQN, or the FC target WWPNs with fc
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(auth, host, target, timeout: 600, action: nil, protocol: nil)
             @auth    = auth
             @host    = host
             @target  = target
@@ -43,7 +47,26 @@ module TransferManager
             raise 'Missing required NetApp attribute: auth' unless @auth
             raise 'Missing required NetApp attribute: host' unless @host
 
+            @protocol = protocol.to_s.strip.downcase # NETAPP_PROTOCOL
+            @protocol = 'iscsi' if @protocol.empty?
+
+            unless PROTOCOLS.include?(@protocol)
+                raise ArgumentError, "Unknown NETAPP_PROTOCOL '#{protocol}', " \
+                                     "use one of: #{PROTOCOLS.join(', ')}"
+            end
+
             # validate_connection!
+        end
+        # rubocop:enable Metrics/ParameterLists
+
+        def fc?
+            @protocol == 'fc'
+        end
+
+        # With FC, NETAPP_TARGET lists the WWPNs of the SVM's FC LIFs (comma
+        # or space separated) instead of holding an IQN
+        def target_wwpns
+            @target.to_s.split(/[\s,]+/).reject(&:empty?)
         end
 
         def validate_connection!
@@ -1193,19 +1216,19 @@ module TransferManager
 
         end
 
-        # Represents a LUN Map, manage the iSCSI connections
+        # Represents a LUN Map, manage the iSCSI / FC connections
         class LUNMap < Resource
-
-            include Iscsi # all the iSCSI device handling functions
 
             attr_reader :lun, :igroup
 
             def initialize(data, netapp, lun)
                 super(data, netapp)
                 @lun = lun
-                @by_path_devices = []
 
                 @provider = netapp
+
+                # Device handling for the transport of the datastore
+                extend(netapp.fc? ? FibreChannel : Iscsi)
 
                 fetch_data unless data.key?('igroup') && data['igroup']
             end
@@ -1249,7 +1272,7 @@ module TransferManager
                 serial = @lun['serial_number']
                 return if serial.nil? || serial.empty?
 
-                Iscsi.serial_to_wwn_tail(serial)
+                Scsi.serial_to_wwn_tail(serial)
             rescue StandardError => e
                 OpenNebula::DriverLogger.log_info \
                     "Could not read the serial number of LUN #{@lun.uuid}: #{e.message}"
@@ -1284,7 +1307,7 @@ module TransferManager
 
             # A NetApp WWN is NAA type 6 with OUI 00a098, and its last 12 bytes
             # are the LUN serial number (the inverse of
-            # Iscsi.serial_to_wwn_tail). Accepts the sysfs (naa.6...) and udev
+            # Scsi.serial_to_wwn_tail). Accepts the sysfs (naa.6...) and udev
             # (36...) spellings; nil for anything else.
             def serial_from_wwn(wwn)
                 m = wwn.to_s.strip.downcase.match(/600a098\h(\h{24})\z/)

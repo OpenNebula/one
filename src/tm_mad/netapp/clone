@@ -45,6 +45,7 @@ password    = ds_hash['NETAPP_PASS']
 svm_uuid    = ds_hash['NETAPP_SVM']
 igroup      = ds_hash['NETAPP_IGROUP']
 target      = ds_hash['NETAPP_TARGET']
+protocol    = ds_hash['NETAPP_PROTOCOL']
 aggregates  = ds_hash['NETAPP_AGGREGATES']
 
 netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
@@ -79,7 +80,7 @@ mode = if independent
        end
 
 auth = Base64.strict_encode64("#{user}:#{password}")
-netapp = TransferManager::NetApp.new(auth, host, target, :action => clone)
+netapp = TransferManager::NetApp.new(auth, host, target, :protocol => protocol, :action => clone)
 
 image_ds = OpenNebula::Datastore.new_with_id(arg_dsid, clone.one)
 image_ds.info
@@ -254,7 +255,12 @@ begin
 rescue StandardError => e
     OpenNebula::DriverLogger.log_error "Error cloning #{src.path} to #{dst.path}: #{e.message}"
     if lun_mapped
-        new_lun.lun_map.remove_connection(dst.host, :force => true) rescue nil
+        begin
+            new_lun.lun_map&.remove_connection(dst.host, :force => true)
+        rescue StandardError => ce
+            OpenNebula::DriverLogger.log_error \
+                "Error removing #{new_lun.name} from #{dst.host}: #{ce.message}"
+        end
     end
     if new_volume
         new_volume.delete

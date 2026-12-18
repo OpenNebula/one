@@ -130,9 +130,11 @@ class NetappBackup
         @auth   = Base64.strict_encode64("#{tmpl['NETAPP_USER']}:#{tmpl['NETAPP_PASS']}")
         host    = tmpl['NETAPP_HOST']
         target  = tmpl['NETAPP_TARGET']
+        protocol = tmpl['NETAPP_PROTOCOL']
         @igroup = tmpl['NETAPP_IGROUP']
         @suffix = tmpl.key?('NETAPP_SUFFIX') ? "_#{tmpl['NETAPP_SUFFIX']}" : ''
-        @netapp = TransferManager::NetApp.new(@auth, host, target, :action => @action)
+        @netapp = TransferManager::NetApp.new(@auth, host, target,
+                                              :protocol => protocol, :action => @action)
         @svm    = @netapp.get_svm(tmpl['NETAPP_SVM'], @igroup)
     end
 

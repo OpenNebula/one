@@ -37,6 +37,7 @@ begin
     purefa_host    = xml.elements['DATASTORE/TEMPLATE/PUREFA_HOST'].text
     purefa_token   = xml.elements['DATASTORE/TEMPLATE/PUREFA_API_TOKEN'].text
     purefa_target  = xml.elements['DATASTORE/TEMPLATE/PUREFA_TARGET'].text
+    purefa_protocol = xml.elements['DATASTORE/TEMPLATE/PUREFA_PROTOCOL']&.text
     purefa_version = xml.elements['DATASTORE/TEMPLATE/PUREFA_VERSION']
     purefa_version = purefa_version.nil? ? PureFA::DEFAULT_API_VERSION : purefa_version.text
 
@@ -58,6 +59,7 @@ rm = Action.new(:action_name => 'rm')
 purefa = PureFA.new(
     :host        => purefa_host,
     :target      => purefa_target,
+    :protocol    => purefa_protocol,
     :action      => rm,
     :api_token   => purefa_token,
     :api_version => purefa_version

@@ -40,12 +40,13 @@ host        = ds_hash['NETAPP_HOST']
 user        = ds_hash['NETAPP_USER']
 password    = ds_hash['NETAPP_PASS']
 target      = ds_hash['NETAPP_TARGET']
+protocol    = ds_hash['NETAPP_PROTOCOL']
 
 netapp_suffix = xml.elements['DATASTORE/TEMPLATE/NETAPP_SUFFIX']
 netapp_suffix = netapp_suffix.nil? ? '' : "_#{netapp_suffix.text}"
 
 auth = Base64.strict_encode64("#{user}:#{password}")
-netapp = TransferManager::NetApp.new(auth, host, target, :action => nil)
+netapp = TransferManager::NetApp.new(auth, host, target, :protocol => protocol, :action => nil)
 
 # get size of lun
 begin

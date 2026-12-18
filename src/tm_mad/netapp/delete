@@ -58,12 +58,13 @@ begin
     user        = ds_hash['NETAPP_USER']
     password    = ds_hash['NETAPP_PASS']
     target      = ds_hash['NETAPP_TARGET']
+    protocol    = ds_hash['NETAPP_PROTOCOL']
 
     netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
 
     if src.disk?
         auth     = Base64.strict_encode64("#{user}:#{password}")
-        netapp   = NetApp.new(auth, host, target, :action => delete)
+        netapp   = NetApp.new(auth, host, target, :protocol => protocol, :action => delete)
 
         vol_name = "one_#{arg_vmid}_disk_#{src.disk_id}#{netapp_suffix}"
         DriverLogger.log_info "Deleting volume #{vol_name}"

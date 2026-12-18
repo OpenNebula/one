@@ -47,6 +47,7 @@ begin
     purefa_host    = ds_hash['PUREFA_HOST']
     purefa_token   = ds_hash['PUREFA_API_TOKEN']
     purefa_target  = ds_hash['PUREFA_TARGET']
+    purefa_protocol = ds_hash['PUREFA_PROTOCOL']
     purefa_version = ds_hash.key?('PUREFA_VERSION') ? ds_hash['PUREFA_VERSION'] : PureFA::DEFAULT_API_VERSION
     purefa_suffix  = ds_hash.key?('PUREFA_SUFFIX') ? "_#{ds_hash['PUREFA_SUFFIX']}" : ''
 rescue StandardError => e
@@ -59,6 +60,7 @@ clone = Action.new(:action_name => 'clone')
 purefa = PureFA.new(
     :host        => purefa_host,
     :target      => purefa_target,
+    :protocol    => purefa_protocol,
     :action      => clone,
     :api_token   => purefa_token,
     :api_version => purefa_version

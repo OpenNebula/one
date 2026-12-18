@@ -42,6 +42,7 @@ password    = ds_hash['NETAPP_PASS']
 svm_uuid    = ds_hash['NETAPP_SVM']
 igroup      = ds_hash['NETAPP_IGROUP']
 target      = ds_hash['NETAPP_TARGET']
+protocol    = ds_hash['NETAPP_PROTOCOL']
 aggregates  = ds_hash['NETAPP_AGGREGATES']
 
 netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
@@ -65,7 +66,7 @@ grow_ratio     = if ds_hash.key?('NETAPP_GROW_RATIO')
                  end
 
 auth = Base64.strict_encode64("#{user}:#{password}")
-netapp = TransferManager::NetApp.new(auth, host, target, :action => mkimage)
+netapp = TransferManager::NetApp.new(auth, host, target, :protocol => protocol, :action => mkimage)
 
 svm = netapp.get_svm(svm_uuid, aggregates)
 

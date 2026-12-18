@@ -44,12 +44,14 @@ purefa_data    = ds_hash['TEMPLATE']
 purefa_host    = purefa_data['PUREFA_HOST']
 purefa_token   = purefa_data['PUREFA_API_TOKEN']
 purefa_target  = purefa_data['PUREFA_TARGET']
+purefa_protocol = purefa_data['PUREFA_PROTOCOL']
 # purefa_suffix  = ds_hash.key?('PUREFA_SUFFIX') ? "_#{ds_hash['PUREFA_SUFFIX']}" : ''
 purefa_version = ds_hash.key?('PUREFA_VERSION') ? ds_hash['PUREFA_VERSION'] : PureFA::DEFAULT_API_VERSION
 
 purefa = PureFA.new(
     :host        => purefa_host,
     :target      => purefa_target,
+    :protocol    => purefa_protocol,
     :api_token   => purefa_token,
     :api_version => purefa_version,
     :action      => downloader
@@ -67,18 +69,27 @@ begin
 rescue StandardError => e
     DriverLogger.log_error "Error setting up disk connection: #{e.message}"
     DriverLogger.log_error e.backtrace.to_s
+    if cxn
+        begin
+            cxn.remove_connection(:force => true)
+        rescue StandardError => ce
+            DriverLogger.log_error "Error removing the connection devices: #{ce.message}"
+        end
+        cxn.delete
+    end
     raise
 end
 
 begin
     base_file = File.join(Dir.tmpdir, "#{volume_name}.raw")
     convert_command = "qemu-img convert -f raw -O raw #{device_path} #{base_file}"
-    downloader.ssh({
-                       :cmds => convert_command,
-                       :host => false,
-                       :err_msg => 'Failed to convert disk ' \
-                                   "#{device_path} to file #{base_file}"
-                   })
+    rc = downloader.ssh({
+                            :cmds => convert_command,
+                            :host => false,
+                            :err_msg => 'Failed to convert disk ' \
+                                        "#{device_path} to file #{base_file}"
+                        })
+    raise "Failed to convert disk #{device_path} to file #{base_file}" if rc.code != 0
 
     command       = "cat #{base_file}"
     clean_command = "rm -f #{base_file}"
@@ -91,7 +102,7 @@ rescue StandardError => e
     DriverLogger.log_error "Error during convert: #{e.message}"
     if base_file && File.exist?(base_file)
         downloader.ssh({
-                           :cmds => clean_command,
+                           :cmds => "rm -f #{base_file}",
                            :err_msg => "Failed to clean convert file #{base_file} after error"
                        })
     end

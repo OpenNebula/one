@@ -43,11 +43,12 @@ host     = ds_hash['NETAPP_HOST']
 user     = ds_hash['NETAPP_USER']
 password = ds_hash['NETAPP_PASS']
 target   = ds_hash['NETAPP_TARGET']
+protocol = ds_hash['NETAPP_PROTOCOL']
 
 netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
 
 auth   = Base64.strict_encode64("#{user}:#{password}")
-netapp = TransferManager::NetApp.new(auth, host, target, :action => mvds)
+netapp = TransferManager::NetApp.new(auth, host, target, :protocol => protocol, :action => mvds)
 
 OpenNebula::DriverLogger.log_info "Cloning #{src.path} to #{dst.path}"
 

@@ -49,6 +49,7 @@ begin
     user     = ds_hash['NETAPP_USER']
     password = ds_hash['NETAPP_PASS']
     target   = ds_hash['NETAPP_TARGET']
+    protocol = ds_hash['NETAPP_PROTOCOL']
 
     netapp_suffix = ds_hash.key?('NETAPP_SUFFIX') ? "_#{ds_hash['NETAPP_SUFFIX']}" : ''
 
@@ -81,7 +82,8 @@ begin
     }
 
     auth   = Base64.strict_encode64("#{user}:#{password}")
-    netapp = TransferManager::NetApp.new(auth, host, target, :action => resize)
+    netapp = TransferManager::NetApp.new(auth, host, target,
+                                         :protocol => protocol, :action => resize)
 
     vol_name = "one_#{arg_vmid}_disk_#{src.disk_id}#{netapp_suffix}"
     img_vol = TransferManager::NetApp::Volume.new({ 'name' => vol_name }, netapp)
@@ -91,16 +93,36 @@ begin
     # The LUN listing only returns uuid and name; the size is under space.size
     img_lun.fetch_data({ 'fields' => 'space.size' })
     original_lun_size_mb = img_lun['space'].to_h['size'].to_i / 1024 / 1024
+    lun_size_mb          = original_lun_size_mb
 
-    img_vol.resize("#{adjusted_size}M", autosize_data)
-    OpenNebula::DriverLogger.log_info "Resized volume #{img_vol.name}"
-    volume_resized = true
-    img_lun.resize("#{arg_size}M")
-    lun_resized = true
-    OpenNebula::DriverLogger.log_info "Resized LUN #{img_lun.name}"
+    # A retry of a resize the host missed finds the LUN already grown, and
+    # its volume with it (a LUN cannot outgrow its volume): only the host is
+    # left to bring up to date
+    if lun_size_mb >= arg_size
+        OpenNebula::DriverLogger.log_info \
+            "LUN #{img_lun.name} is already #{lun_size_mb}M on the array, " \
+            "skipping the resize of it and its volume to #{arg_size}M"
+    else
+        img_vol.resize("#{adjusted_size}M", autosize_data)
+        OpenNebula::DriverLogger.log_info "Resized volume #{img_vol.name}"
+        volume_resized = true
+        img_lun.resize("#{arg_size}M")
+        lun_resized = true
+        OpenNebula::DriverLogger.log_info "Resized LUN #{img_lun.name}"
+
+        img_lun.fetch_data({ 'fields' => 'space.size' })
+        lun_size_mb = img_lun['space'].to_h['size'].to_i / 1024 / 1024
+    end
 
     # If this is a live VM we should update the device data outside the VM
-    img_lun.lun_map.update_size(src.host, original_lun_size_mb) if img_lun.lun_map
+    img_lun.lun_map.update_size(src.host, lun_size_mb) if img_lun.lun_map
+rescue Scsi::HostRefreshError => e
+    # The LUN stays grown (it cannot be shrunk back), only the host is behind
+    OpenNebula::DriverLogger.log_error \
+        "LUN #{img_lun.name} was resized to #{arg_size}M on the array, but " \
+        "#{src.host} did not pick up the new size: #{e.message}. Retrying the " \
+        'resize only redoes the host side.'
+    exit 1
 rescue StandardError => e
     OpenNebula::DriverLogger.log_error "Error resizing volume/LUN for #{img_vol.name}: #{e.message}"
     img_vol.resize("#{original_size_mb}M") if volume_resized && !lun_resized

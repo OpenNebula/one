@@ -44,19 +44,20 @@ ds = Datastore.new_with_id(dsid, resize.one)
 rc = ds.info(true)
 raise rc.message.to_s if OpenNebula.is_error?(rc)
 
-volume_resized = false
 begin
     ds_hash = ds.to_hash['DATASTORE']['TEMPLATE']
 
     purefa_host    = ds_hash['PUREFA_HOST']
     purefa_token   = ds_hash['PUREFA_API_TOKEN']
     purefa_target  = ds_hash['PUREFA_TARGET']
+    purefa_protocol = ds_hash['PUREFA_PROTOCOL']
     purefa_version = ds_hash.key?('PUREFA_VERSION') ? ds_hash['PUREFA_VERSION'] : PureFA::DEFAULT_API_VERSION
     purefa_suffix  = ds_hash.key?('PUREFA_SUFFIX') ? "_#{ds_hash['PUREFA_SUFFIX']}" : ''
 
     purefa = PureFA.new(
         :host        => purefa_host,
         :target      => purefa_target,
+        :protocol    => purefa_protocol,
         :api_token   => purefa_token,
         :api_version => purefa_version,
         :action      => resize
@@ -65,16 +66,32 @@ begin
     vol_name = "one_#{arg_vmid}_disk_#{src.disk_id}#{purefa_suffix}"
     volume   = purefa.get_volume(vol_name)
     cxn      = volume.get_connection(src.host)
-    original_size_mb = volume['space']['total_provisioned'].to_i / 1024 / 1024
+    array_size_mb = volume['space']['total_provisioned'].to_i / 1024 / 1024
 
-    volume.resize(arg_size)
-    volume_resized = true
-    DriverLogger.log_info "Resized #{src.path} to #{arg_size}M"
+    # A retry of a resize the host missed finds the volume already grown:
+    # only the host is left to bring up to date
+    if array_size_mb >= arg_size.to_i
+        DriverLogger.log_info "#{vol_name} is already #{array_size_mb}M on the " \
+                              "array, skipping its resize to #{arg_size}"
+    else
+        volume.resize(arg_size)
+        DriverLogger.log_info "Resized #{src.path} to #{arg_size}"
 
-    cxn.update_size(src.host, original_size_mb)
+        volume        = purefa.get_volume(vol_name)
+        array_size_mb = volume['space']['total_provisioned'].to_i / 1024 / 1024
+    end
+
+    # If this is a live VM we should update the device data outside the VM
+    cxn.update_size(src.host, array_size_mb) if cxn
+rescue Scsi::HostRefreshError => e
+    # The volume stays grown: the guest has not seen the new size, so the
+    # host can still pick it up, and shrinking back would gain nothing
+    DriverLogger.log_error "Volume #{vol_name} was resized to #{arg_size} on the " \
+                           "array, but #{src.host} did not pick up the new size: " \
+                           "#{e.message}. Retrying the resize only redoes the host side."
+    exit 1
 rescue StandardError => e
     DriverLogger.log_error "Error resizing volume #{src.path}: #{e.message}"
     DriverLogger.log_error e.backtrace.to_s
-    volume.resize("#{original_size_mb}M") if volume_resized
     exit 1
 end

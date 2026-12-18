@@ -24,6 +24,7 @@ require 'openssl'
 require 'net/http'
 
 require_relative 'iscsi'
+require_relative 'fc'
 
 module TransferManager
 
@@ -31,18 +32,60 @@ module TransferManager
     class PureFA
 
         DEFAULT_API_VERSION = '2.9'
+        PROTOCOLS           = ['iscsi', 'fc']
 
-        attr_reader :api, :host, :api_token, :action, :target
+        # Name of the hosts the driver creates for a server's FC ports. It is
+        # not the iSCSI one (Volume::HOSTNAMEF), so that a server using both
+        # gets a host per protocol rather than one mixing both transports.
+        FC_HOSTNAMEF = 'one-host-fc-%s'
+
+        # The server's FC ports, one per line: WWPN and link state
+        SERVER_PORTS_COMMAND = <<~BASH
+            for h in /sys/class/fc_host/host*; do
+                [ -e "$h/port_name" ] || continue
+                echo "$(cat "$h/port_name") $(cat "$h/port_state")"
+            done
+        BASH
+
+        attr_reader :api, :host, :api_token, :action, :target, :protocol
 
         def initialize(opts = {})
             @host        = opts.fetch(:host)
-            @target      = opts.fetch(:target) # iSCSI target
+            @target      = opts.fetch(:target) # iSCSI target IQN, or FC target WWPNs
             @action      = opts.fetch(:action) # TransferManager::Action object
             @api_token   = opts.fetch(:api_token)
             @api_version = opts.fetch(:api_version, DEFAULT_API_VERSION)
             @api_version = DEFAULT_API_VERSION if @api_version.empty?
+            @protocol    = opts[:protocol].to_s.strip.downcase # PUREFA_PROTOCOL
+            @protocol    = 'iscsi' if @protocol.empty?
+
+            unless PROTOCOLS.include?(@protocol)
+                raise ArgumentError, "Unknown PUREFA_PROTOCOL '#{opts[:protocol]}', " \
+                                     "use one of: #{PROTOCOLS.join(', ')}"
+            end
 
             @api = API.new(self)
+        end
+
+        def fc?
+            @protocol == 'fc'
+        end
+
+        # With FC, PUREFA_TARGET lists the WWPNs of the array's FC ports
+        # (comma or space separated) instead of holding an IQN
+        def target_wwpns
+            @target.to_s.split(/[\s,]+/).reject(&:empty?)
+        end
+
+        # Name of the host on the array that holds the WWPNs of a server's FC
+        # ports. It is found by those ports, so a host set up by hand is used
+        # whatever its name. With create, a server with no host gets one
+        # (FC_HOSTNAMEF); otherwise that raises. Unlike iSCSI there is no
+        # login, the HBAs log in to the fabric on their own: the zoning is the
+        # only thing left to the administrator.
+        def fc_host_name(hostname, create: false)
+            @fc_host_names ||= {}
+            @fc_host_names[hostname] ||= find_or_create_fc_host(hostname, create)
         end
 
         def is_uuid?(str)
@@ -315,8 +358,10 @@ module TransferManager
             end
 
             def create_connection(hostname)
-                pure_hostname = format(HOSTNAMEF, Digest::SHA1.hexdigest(hostname))
-                check_host(hostname, pure_hostname)
+                # The host is created if missing: iSCSI hosts by check_host,
+                # which also logs them in; FC ones by fc_host_name
+                pure_hostname = pure_host_name(hostname, :create => true)
+                check_host(hostname, pure_hostname) unless @purefa.fc?
                 parameters = {}
                 parameters['volume_names'] = @name
                 parameters['host_names'] = pure_hostname
@@ -330,12 +375,15 @@ module TransferManager
             end
 
             def get_connection(hostname)
-                pure_hostname = format(HOSTNAMEF, Digest::SHA1.hexdigest(hostname))
+                pure_hostname = pure_host_name(hostname)
                 parameters = {}
                 parameters['volume_names'] = @name
                 parameters['host_names'] = pure_hostname
                 cxn = @purefa.api.get('/connections', parameters)
-                return false if cxn.empty?
+                # A single match comes back unpacked; none is the full
+                # envelope, with an empty items list
+                return false if cxn.nil? || cxn.empty?
+                return false if cxn.key?('items') && cxn['items'].empty?
 
                 Connection.new(cxn, @purefa)
             end
@@ -358,11 +406,20 @@ module TransferManager
 
             private
 
+            # Only create_connection may create an FC host: the other callers
+            # look up or tear down existing connections
+            def pure_host_name(hostname, create: false)
+                return @purefa.fc_host_name(hostname, :create => create) if @purefa.fc?
+
+                format(HOSTNAMEF, Digest::SHA1.hexdigest(hostname))
+            end
+
             def login_host(hostname)
                 rc = @purefa.action.ssh(
                     :cmds => "sudo iscsiadm -m node -T #{@purefa.target} -l",
                     :host => hostname,
-                    :nostderr => false
+                    :nostderr => false,
+                    :silent => true
                 )
                 raise Iscsiadm::ERROR_DICTIONARY[rc.code] \
                     if Iscsiadm::ERROR_DICTIONARY.keys.include?(rc.code)
@@ -511,8 +568,6 @@ module TransferManager
         # Manages Pure Storage FlashArray Connections
         class Connection < Resource
 
-            include Iscsi
-
             attr_reader :volume, :host
 
             def initialize(data, purefa)
@@ -523,12 +578,30 @@ module TransferManager
                 @lun_id   = data['lun'].to_i
                 @provider = purefa
 
-                # have to precreate this for the iSCSI library
-                @by_path_devices = []
+                # Device handling for the transport of the datastore
+                extend(purefa.fc? ? FibreChannel : Iscsi)
             end
 
             def id
                 @lun_id
+            end
+
+            def describe
+                "volume #{@volume} (LUN #{@lun_id} on host #{@host})"
+            end
+
+            # The WWN of a FlashArray volume is naa.624a9370 followed by its
+            # serial: it lets setup_disk reject a stale device that another
+            # volume left at this LUN id. Memoized, it is checked per path.
+            def expected_wwn
+                @expected_wwn ||= begin
+                    vol = @purefa.api.get('/volumes', { 'names' => @volume })
+                    vol['serial'].to_s.downcase
+                end
+            rescue StandardError => e
+                OpenNebula::DriverLogger.log_warning \
+                    "Could not read the serial of volume #{@volume}: #{e.message}"
+                nil
             end
 
             def delete
@@ -540,6 +613,124 @@ module TransferManager
                 true
             end
 
+        end
+
+        private
+
+        def find_or_create_fc_host(hostname, create)
+            ports  = server_ports(hostname)
+            wwpns  = ports.keys
+            online = ports.select {|_, up| up }.keys
+
+            host = find_fc_host(hostname, wwpns, online)
+            return host if host
+
+            unless create
+                raise "No host on the array has any of the FC ports of #{hostname} " \
+                      "(#{colon_wwpns(wwpns)})"
+            end
+
+            create_fc_host(hostname, wwpns)
+        end
+
+        # The server's FC ports, WWPN (16 lowercase hex digits) => whether
+        # the link is up. Every port goes on the array's host, but only those
+        # that are up matter when checking that the host has them all.
+        def server_ports(hostname)
+            rc = @action.ssh(
+                :cmds => SERVER_PORTS_COMMAND,
+                :host => hostname,
+                :nostdout => false,
+                :nostderr => false,
+                :silent => true
+            )
+            raise "Failed to read the FC ports of #{hostname}: #{rc.stderr}" if rc.code != 0
+
+            ports = rc.stdout.split("\n").each_with_object({}) do |line, h|
+                wwpn, state = line.split
+                next if wwpn.nil?
+
+                wwpn    = FibreChannel.normalize_wwpn(wwpn)
+                h[wwpn] = h.fetch(wwpn, false) || state == 'Online'
+            end
+            raise "#{hostname} has no FC ports" if ports.empty?
+
+            ports
+        end
+
+        # The host holding the server's WWPNs, nil if there is none. A WWPN
+        # can only be on one host, so finding them on several means they were
+        # split by hand and there is no right one to pick.
+        # Only the online ports are checked for on the host: one with no link
+        # (e.g. not cabled) would not reach the LUNs anyway.
+        def find_fc_host(hostname, wwpns, online = wwpns)
+            hosts = Array(@api.get('/hosts', nil, :unpack => false)['items']).select do |h|
+                Array(h['wwns']).any? {|w| wwpns.include?(array_wwpn(w)) }
+            end
+
+            return if hosts.empty?
+
+            if hosts.size > 1
+                raise "The FC ports of #{hostname} are split over several hosts on the " \
+                      "array (#{hosts.map {|h| h['name'] }.join(', ')}), they must be in one"
+            end
+
+            host    = hosts.first
+            missing = online - Array(host['wwns']).map {|w| array_wwpn(w) }
+
+            unless missing.empty?
+                OpenNebula::DriverLogger.log_warning(
+                    "Host #{host['name']} on the array lacks the FC ports " \
+                    "#{colon_wwpns(missing)} of #{hostname}, its LUNs are not " \
+                    'reachable through them'
+                )
+            end
+
+            host['name']
+        end
+
+        # Creates the host for the server's WWPNs. If the array refuses it
+        # (e.g. another action on the same server created it first), the host
+        # is looked up again. Unlike for iSCSI, a host already holding the
+        # ports is never deleted to make room: one set up by hand may have
+        # other volumes connected.
+        def create_fc_host(hostname, wwpns)
+            name = format(FC_HOSTNAMEF, Digest::SHA1.hexdigest(hostname))
+
+            begin
+                created = @api.post('/hosts', { 'names' => name },
+                                    { 'wwns' => wwpns.map(&:upcase) })
+
+                if created.is_a?(Hash) && created.key?('items') && created['items'].empty?
+                    raise "Failed to create host #{name} for #{hostname}"
+                end
+            rescue Net::HTTPError => e
+                host = find_fc_host(hostname, wwpns)
+                return host if host
+
+                raise "Failed to create host #{name} for the FC ports of #{hostname} " \
+                      "(#{colon_wwpns(wwpns)}): #{e.message}"
+            end
+
+            OpenNebula::DriverLogger.log_info(
+                "Created host #{name} on the array for the FC ports of #{hostname} " \
+                "(#{colon_wwpns(wwpns)})"
+            )
+
+            name
+        end
+
+        # A WWPN as stored on the array, normalized; nil for one that is not a
+        # WWPN, so a malformed entry on an unrelated host does not break the
+        # lookup
+        def array_wwpn(wwpn)
+            FibreChannel.normalize_wwpn(wwpn)
+        rescue ArgumentError
+            nil
+        end
+
+        def colon_wwpns(wwpns)
+            wwpns.map {|w| FibreChannel.colon_wwpn(w) }.join(', ')
         end
 
     end

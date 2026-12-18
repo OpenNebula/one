@@ -125,6 +125,7 @@ class PureFABackup
         host    = tmpl['PUREFA_HOST']
         token   = tmpl['PUREFA_API_TOKEN']
         target  = tmpl['PUREFA_TARGET']
+        protocol = tmpl['PUREFA_PROTOCOL']
         version = tmpl.key?('PUREFA_VERSION') ? tmpl['PUREFA_VERSION'] : TransferManager::PureFA::DEFAULT_API_VERSION
         @suffix = tmpl.key?('PUREFA_SUFFIX') ? "_#{tmpl['PUREFA_SUFFIX']}" : ''
 
@@ -132,6 +133,7 @@ class PureFABackup
             :host        => host,
             :api_token   => token,
             :target      => target,
+            :protocol    => protocol,
             :api_version => version,
             :suffix      => @suffix,
             :action      => @action

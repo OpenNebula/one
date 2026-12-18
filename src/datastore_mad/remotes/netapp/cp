@@ -84,6 +84,7 @@ begin
     netapp_svm        = xml.elements['DATASTORE/TEMPLATE/NETAPP_SVM'].text
     netapp_igroup     = xml.elements['DATASTORE/TEMPLATE/NETAPP_IGROUP'].text
     netapp_target     = xml.elements['DATASTORE/TEMPLATE/NETAPP_TARGET'].text
+    netapp_protocol   = xml.elements['DATASTORE/TEMPLATE/NETAPP_PROTOCOL']&.text
     netapp_aggregates = xml.elements['DATASTORE/TEMPLATE/NETAPP_AGGREGATES'].text.split(',')
 
     netapp_suffix = xml.elements['DATASTORE/TEMPLATE/NETAPP_SUFFIX']
@@ -119,7 +120,8 @@ end
 cp = TransferManager::Action.new(:action_name => 'cp')
 
 netapp_auth = Base64.strict_encode64("#{netapp_user}:#{netapp_pass}")
-netapp = TransferManager::NetApp.new(netapp_auth, netapp_host, netapp_target, :action => cp)
+netapp = TransferManager::NetApp.new(netapp_auth, netapp_host, netapp_target,
+                                     :protocol => netapp_protocol, :action => cp)
 svm = netapp.get_svm(netapp_svm, netapp_aggregates)
 
 downloader_command = "#{File.dirname(__FILE__)}/../downloader.sh"

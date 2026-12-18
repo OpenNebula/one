@@ -42,9 +42,11 @@ netapp_user   = netapp_data['NETAPP_USER']
 netapp_pass   = netapp_data['NETAPP_PASS']
 netapp_igroup = netapp_data['NETAPP_IGROUP']
 netapp_target = netapp_data['NETAPP_TARGET']
+netapp_protocol = netapp_data['NETAPP_PROTOCOL']
 
 auth   = Base64.strict_encode64("#{netapp_user}:#{netapp_pass}")
-netapp = TransferManager::NetApp.new(auth, netapp_host, netapp_target, :action => downloader)
+netapp = TransferManager::NetApp.new(auth, netapp_host, netapp_target,
+                                     :protocol => netapp_protocol, :action => downloader)
 
 begin
     volume = TransferManager::NetApp::Volume.new({ 'name' => volume_name }, netapp)
@@ -60,7 +62,7 @@ begin
     OpenNebula::DriverLogger.log_info "Discovered device: #{device_path}"
 rescue StandardError => e
     STDERR.puts "Error during download: #{e.message}"
-    if lun.lun_map
+    if lun&.lun_map
         lun.lun_map.remove_connection(:force => true)
         lun.lun_map.delete
     end
@@ -70,12 +72,13 @@ end
 begin
     base_file       = File.join(Dir.tmpdir, "#{volume_name}.raw")
     convert_command = "qemu-img convert -f raw -O raw #{device_path} #{base_file}"
-    downloader.ssh({
-                       :cmds => convert_command,
-                       :host => false,
-                       :err_msg => 'Failed to convert disk ' \
-                                   "#{device_path} to file #{base_file}"
-                   })
+    rc = downloader.ssh({
+                            :cmds => convert_command,
+                            :host => false,
+                            :err_msg => 'Failed to convert disk ' \
+                                        "#{device_path} to file #{base_file}"
+                        })
+    raise "Failed to convert disk #{device_path} to file #{base_file}" if rc.code != 0
 
     command       = "cat #{base_file}"
     clean_command = "rm -f #{base_file}"
@@ -88,7 +91,7 @@ rescue StandardError => e
     STDERR.puts "Error during convert: #{e.message}"
     if base_file && File.exist?(base_file)
         downloader.ssh({
-                           :cmds => clean_command,
+                           :cmds => "rm -f #{base_file}",
                            :err_msg => "Failed to clean convert file #{base_file} after error"
                        })
     end
@@ -97,6 +100,7 @@ ensure
     if lun.lun_map
         lun.lun_map.remove_connection(:force => true)
         lun.lun_map.delete
-        OpenNebula::DriverLogger.log_info "Removed device and LUN map for #{lun_name}"
+        OpenNebula::DriverLogger.log_info \
+            "Removed device and LUN map for #{lun.name || volume_name}"
     end
 end
