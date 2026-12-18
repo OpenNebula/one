@@ -75,10 +75,24 @@ class OneMarket
     end
 
     def get(path)
+        uri = URI(@url + path)
+        host = uri.hostname.downcase
+        no_proxy = ENV['no_proxy'] || ENV['NO_PROXY'] || ''
+
+        direct = no_proxy.split(',').any? do |entry|
+            entry = entry.strip.downcase
+
+            if entry.start_with?('.')
+                host.end_with?(entry)
+            else
+                host == entry
+            end
+        end
+
         # Get proxy params (needed for ruby 1.9.3)
         http_proxy = ENV['http_proxy'] || ENV['HTTP_PROXY']
 
-        if http_proxy
+        if http_proxy && !direct
             # prepend 'http' if missing to parse with URI()
             http_proxy = 'http://' + http_proxy if http_proxy !~ /^http/
 
@@ -93,7 +107,6 @@ class OneMarket
             p_port  = nil
         end
 
-        uri = URI(@url + path)
         req = Net::HTTP::Get.new(uri.request_uri)
 
         req['User-Agent'] = @agent

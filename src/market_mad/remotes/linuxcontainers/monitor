@@ -230,30 +230,45 @@ class LinuxContainersMarket
     def open_connection
         @http_client&.finish if @http_client
 
-        http_proxy = ENV['http_proxy'] || ENV['HTTP_PROXY'] # for ruby 1.9.3
-
-        if http_proxy
-            http_proxy = 'http://' + http_proxy if http_proxy !~ /^http/
-
-            p_uri   = URI(http_proxy)
-            p_host  = p_uri.host
-            p_port  = p_uri.port
-        else
-            p_host  = nil
-            p_port  = nil
-        end
-
         uri = URI(@options[:url])
-
-        response = Net::HTTP.get_response(uri)
+        response = start_http(uri) {|http| http.request_get(uri.request_uri) }
 
         if response.is_a? Net::HTTPRedirection
             @options[:url] = response['location']
             uri = URI(@options[:url])
         end
 
-        @http_client = Net::HTTP.start(uri.hostname, uri.port, p_host, p_port,
-                                       :use_ssl => uri.scheme == 'https')
+        @http_client = start_http(uri)
+    end
+
+    def start_http(uri, &block)
+        http_proxy = ENV['http_proxy'] || ENV['HTTP_PROXY'] # for ruby 1.9.3
+
+        if http_proxy && !bypass_proxy?(uri.hostname)
+            http_proxy = 'http://' + http_proxy if http_proxy !~ /^http/
+
+            proxy = URI(http_proxy)
+            user = URI::DEFAULT_PARSER.unescape(proxy.user) if proxy.user
+            password = URI::DEFAULT_PARSER.unescape(proxy.password) if proxy.password
+        end
+
+        Net::HTTP.start(uri.hostname, uri.port, proxy&.host, proxy&.port, user, password,
+                        :use_ssl => uri.scheme == 'https', &block)
+    end
+
+    def bypass_proxy?(hostname)
+        host = hostname.downcase
+        no_proxy = ENV['no_proxy'] || ENV['NO_PROXY'] || ''
+
+        no_proxy.split(',').any? do |entry|
+            entry = entry.strip.downcase
+
+            if entry.start_with?('.')
+                host.end_with?(entry)
+            else
+                host == entry
+            end
+        end
     end
 
 end
