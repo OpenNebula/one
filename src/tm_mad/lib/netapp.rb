@@ -36,7 +36,7 @@ module TransferManager
         PROTOCOLS       = ['iscsi', 'fc']
 
         # target is the iSCSI target IQN, or the FC target WWPNs with fc
-        # rubocop:disable Metrics/ParameterLists
+        # rubocop:disable-next Metrics/ParameterLists
         def initialize(auth, host, target, timeout: 600, action: nil, protocol: nil)
             @auth    = auth
             @host    = host
@@ -57,7 +57,6 @@ module TransferManager
 
             # validate_connection!
         end
-        # rubocop:enable Metrics/ParameterLists
 
         def fc?
             @protocol == 'fc'

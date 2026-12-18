@@ -63,10 +63,13 @@ rescue StandardError => e
 end
 
 begin
-    freeze_cmd, thaw_cmd = ['', '']
+    freeze_cmd = ''
+    thaw_cmd = ''
 
     if live
-        fs_freeze = snap_create.vm["TEMPLATE/DISK[DISK_ID='#{src.disk_id}']/DISK_SNAPSHOT_FS_FREEZE"] || 'NONE'
+        fs_freeze = snap_create.vm[
+            "TEMPLATE/DISK[DISK_ID='#{src.disk_id}']/DISK_SNAPSHOT_FS_FREEZE"
+        ] || 'NONE'
         freeze_cmd, thaw_cmd = fsfreeze(snap_create.vm.deploy_id, fs_freeze, false) do |command|
             rc = snap_create.ssh(:host => src.host, :cmds => command,
                                  :silent => true, :nostdout => false, :nostderr => false)
@@ -91,7 +94,8 @@ ensure
     unless thaw_cmd.empty?
         rc = snap_create.ssh(:host => src.host, :cmds => thaw_cmd, :nostderr => false)
         if rc.code != 0
-            OpenNebula::DriverLogger.log_error "Could not thaw VM #{arg_vmid} after snapshot #{arg_snapid}"
+            OpenNebula::DriverLogger.log_error "Could not thaw VM #{arg_vmid} " \
+                                               "after snapshot #{arg_snapid}"
             exit 1
         end
     end

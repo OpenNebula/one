@@ -139,7 +139,8 @@ class NetappBackup
     end
 
     def create_snapshots
-        freeze_cmd, thaw_cmd = ['', '']
+        freeze_cmd = ''
+        thaw_cmd = ''
 
         if live?
             mode = @action.vm['BACKUPS/BACKUP_CONFIG/FS_FREEZE'] || 'NONE'
