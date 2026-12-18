@@ -99,6 +99,10 @@ elif command -v zypper >/dev/null; then
 
     zypper -n refresh
 
+    # container images lag behind the repositories, new packages (e.g.
+    # libldap) don't link against the outdated installed ones (libopenssl3)
+    zypper -n update
+
     # SLE 15 default Ruby is 2.5, OpenNebula runs there with ruby3.4,
     # which comes only with the versioned binaries
     if grep -qs '^VERSION_ID="15' /etc/os-release; then
