@@ -15,6 +15,10 @@
 # See the License for the specific language governing permissions and          #
 # limitations under the License.                                               #
 # ---------------------------------------------------------------------------- #
+# %%RUBYGEMS_SETUP_BEGIN%%
+require 'load_opennebula_paths'
+# %%RUBYGEMS_SETUP_END%%
+
 $LOAD_PATH.unshift('/var/lib/one-remotes')
 
 require 'fileutils'
