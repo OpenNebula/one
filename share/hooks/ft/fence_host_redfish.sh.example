@@ -1,0 +1,176 @@
+#!/bin/bash
+
+# -------------------------------------------------------------------------- #
+# Copyright 2002-2026, OpenNebula Project, OpenNebula Systems                #
+#                                                                            #
+# Licensed under the Apache License, Version 2.0 (the "License"); you may    #
+# not use this file except in compliance with the License. You may obtain    #
+# a copy of the License at                                                   #
+#                                                                            #
+# http://www.apache.org/licenses/LICENSE-2.0                                 #
+#                                                                            #
+# Unless required by applicable law or agreed to in writing, software        #
+# distributed under the License is distributed on an "AS IS" BASIS,          #
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.   #
+# See the License for the specific language governing permissions and        #
+# limitations under the License.                                             #
+#--------------------------------------------------------------------------- #
+
+# Redfish fencing for OpenNebula. Requires curl, jq and xpath.rb.
+#
+# Validated with Dell iDRAC. For other Redfish implementations,
+# adapt the system resource path and server identity verification.
+# Set Host template attributes FENCE_IP (iDRAC IP), FENCE_IDRAC_NAME (TLS
+# hostname), and FENCE_SERVICE_TAG (expected Redfish SKU). Configure curl
+# credentials in /var/lib/one/.redfish/credentials and a CA certificate at
+# /var/lib/one/.redfish/certs/<FENCE_IP>.pem. Set FENCE_DRY_RUN=1 to verify
+# identity without fencing; dry runs return failure to the hook.
+# Activate by copying this file to fence_host.sh in this directory.
+# Return success only after confirming PowerState=Off.
+
+set -euo pipefail
+
+SLEEP_TIME=2
+RETRIES=30
+
+CREDENTIALS="/var/lib/one/.redfish/credentials"
+CERT_DIR="/var/lib/one/.redfish/certs"
+
+SYSTEM_PATH="/redfish/v1/Systems/System.Embedded.1"
+
+fail()
+{
+    echo "Fencing failed: $*" >&2
+    exit 1
+}
+
+# Read host template from STDIN.
+
+HOST_TEMPLATE=$(cat)
+
+if [ -z "${ONE_LOCATION:-}" ]; then
+    XPATH=/var/lib/one/remotes/datastore/xpath.rb
+else
+    XPATH="$ONE_LOCATION/var/remotes/datastore/xpath.rb"
+fi
+
+[ -x "$XPATH" ] || fail "xpath.rb not found"
+
+XPATH_ELEMENTS=()
+
+while IFS= read -r -d '' element; do
+    XPATH_ELEMENTS+=("$element")
+done < <(
+    "$XPATH" -b "$HOST_TEMPLATE" \
+        /HOST/ID \
+        /HOST/NAME \
+        /HOST/TEMPLATE/FENCE_IP \
+        /HOST/TEMPLATE/FENCE_IDRAC_NAME \
+        /HOST/TEMPLATE/FENCE_SERVICE_TAG
+)
+
+HOST_ID="${XPATH_ELEMENTS[0]:-}"
+NAME="${XPATH_ELEMENTS[1]:-}"
+FENCE_IP="${XPATH_ELEMENTS[2]:-}"
+IDRAC_NAME="${XPATH_ELEMENTS[3]:-}"
+EXPECTED_TAG="${XPATH_ELEMENTS[4]:-}"
+
+[ -n "$FENCE_IP" ] || fail "FENCE_IP not configured"
+[ -n "$IDRAC_NAME" ] || fail "FENCE_IDRAC_NAME not configured"
+[ -n "$EXPECTED_TAG" ] || fail "FENCE_SERVICE_TAG not configured"
+
+CA_FILE="${CERT_DIR}/${FENCE_IP}.pem"
+
+[ -r "$CREDENTIALS" ] || fail "Credentials unavailable"
+[ -r "$CA_FILE" ] || fail "CA certificate unavailable"
+
+BASE_URL="https://${IDRAC_NAME}"
+
+redfish()
+{
+    curl --disable \
+        --config "$CREDENTIALS" \
+        --noproxy '*' \
+        --cacert "$CA_FILE" \
+        --resolve "${IDRAC_NAME}:443:${FENCE_IP}" \
+        --fail \
+        --silent \
+        --show-error \
+        --connect-timeout 5 \
+        --max-time 10 \
+        "$@"
+}
+
+get_system()
+{
+    redfish "${BASE_URL}${SYSTEM_PATH}"
+}
+
+get_power_state()
+{
+    local response
+
+    response=$(get_system) || return 1
+
+    jq -er --arg tag "$EXPECTED_TAG" '
+        select(.SKU == $tag) |
+        .PowerState |
+        select(. == "On" or . == "Off")
+    ' <<< "$response"
+}
+
+echo "Host ID: ${HOST_ID}"
+echo "Host name: ${NAME}"
+echo "iDRAC IP: ${FENCE_IP}"
+echo "Expected Service Tag: ${EXPECTED_TAG}"
+
+POWER_STATE=$(get_power_state) ||
+    fail "Unable to verify server identity and power state"
+
+echo "Initial power state: ${POWER_STATE}"
+
+if [ "${FENCE_DRY_RUN:-0}" = "1" ]; then
+    echo "Dry run: host identity and power state verified"
+    echo "Dry run: no power control action performed"
+    exit 1
+fi
+
+if [ "$POWER_STATE" = "Off" ]; then
+    echo "Host is already powered off"
+    exit 0
+fi
+
+# Force power off.
+
+echo "Requesting ForceOff"
+
+if ! redfish \
+    --request POST \
+    --header "Content-Type: application/json" \
+    --data '{"ResetType":"ForceOff"}' \
+    "${BASE_URL}${SYSTEM_PATH}/Actions/ComputerSystem.Reset" \
+    >/dev/null; then
+
+    echo "ForceOff request failed or returned an ambiguous result"
+    echo "Checking actual power state before returning"
+fi
+
+# Verify that the server is physically powered off.
+
+for ((i=1; i<=RETRIES; i++)); do
+
+    if POWER_STATE=$(get_power_state); then
+        echo "Attempt ${i}: PowerState=${POWER_STATE}"
+
+        if [ "$POWER_STATE" = "Off" ]; then
+            echo "Fencing successful: host is powered off"
+            exit 0
+        fi
+    else
+        echo "Attempt ${i}: unable to verify power state"
+    fi
+
+    sleep "$SLEEP_TIME"
+done
+
+fail "Unable to confirm that host is powered off"
