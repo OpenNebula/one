@@ -97,6 +97,13 @@ if __FILE__ == $PROGRAM_NAME
     puma_config = Puma::Configuration.new do |puma|
         puma.app OneBEX::OneBEXServer
         puma.bind "tcp://#{bex.conf[:host]}:#{bex.conf[:port]}"
+
+        if bex.conf[:port_ssl]
+            puma.bind "ssl://#{bex.conf[:host]}:#{bex.conf[:port_ssl]}" \
+                      "?key=#{ONEBEX_SSL_KEY}&cert=#{ONEBEX_SSL_CERT}" \
+                      '&no_tlsv1_1=true'
+        end
+
         puma.threads min_threads, max_threads
         puma.workers 0
     end
@@ -106,7 +113,8 @@ if __FILE__ == $PROGRAM_NAME
     begin
         bex.logger.info 'Starting OneBEX server'
         bex.logger.info "OneBEX Puma config: bind=#{bex.conf[:host]}:" \
-                 "#{bex.conf[:port]}, threads=#{min_threads}:#{max_threads}"
+                 "#{bex.conf[:port]}, ssl_port=#{bex.conf[:port_ssl] || 'disabled'}, " \
+                 "threads=#{min_threads}:#{max_threads}"
         bex.logger.info 'OneBEX exporters: ' \
                  "#{OneBEX::Exporters.registry.names.join(', ')}"
 

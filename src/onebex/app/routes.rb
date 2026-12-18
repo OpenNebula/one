@@ -65,6 +65,8 @@ module OneBEX
                         :EXPORT_FINISH    => 'POST /vms/:VM_ID/finish',
                         :EXPORT_CANCEL    => 'POST /vms/:VM_ID/cancel',
 
+                        :RELOAD           => 'POST /reload',
+
                         :TRANSFER_INFO    => 'GET /transfers/:TRANSFER_ID/info',
 
                         :IMAGE_OPTIONS    => 'OPTIONS /images/:TRANSFER_ID',
@@ -347,6 +349,22 @@ module OneBEX
                 log.info "No pending transfers for VM #{vm_id}, success=#{response[:SUCCESS]}"
 
                 [200, json_response(response)]
+            end
+
+            # ---------------------------------------------------------------- #
+            # Certificate reload
+            # ---------------------------------------------------------------- #
+
+            # Puma loads the TLS certificate when it starts. With a new one
+            # installed an idle server stops and the next backup starts it
+            # again. A busy server keeps the previous certificate until its
+            # exports finish.
+            app.post '/reload' do
+                log.info 'New TLS certificate installed'
+
+                stop_server
+
+                [200, json_response({})]
             end
 
             ['get', 'head', 'post', 'put', 'delete', 'options', 'patch'].each do |method|

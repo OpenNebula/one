@@ -91,10 +91,9 @@ module TransferManager
                           '/usr/bin/onecert'
                       end
 
-            # Start nginx on first issuance or reload it after renewal.
-            # A failure aborts the backup and is retried before the next one.
+            # A failed reload aborts the backup and is retried before the next one.
             cmd = [onecert, 'issue', 'onebex', '--target', host.to_s,
-                   '--reload', 'sudo -n systemctl reload-or-restart nginx']
+                   '--reload', reload_sh]
 
             fqdn = veeam_fqdn(doc)
             cmd.push('--host', fqdn) unless fqdn.empty?
@@ -130,6 +129,29 @@ module TransferManager
             host['TEMPLATE/VEEAM_FQDN'].to_s.strip.chomp('.')
         end
 
+        # Run on the host after a new certificate was installed. The server
+        # loads the certificate when it starts: one left running without
+        # exports is stopped (the backup starts it again), a busy one keeps
+        # the previous certificate until its exports finish.
+        def self.reload(config_file: CONFIG_FILE)
+            conf = load_config(config_file)
+
+            Net::HTTP.post(URI("http://127.0.0.1:#{conf[:port]}/reload"), '').value
+        rescue Errno::ECONNREFUSED
+            # Not running: the certificate is loaded when the server starts
+        end
+
+        def self.reload_sh
+            ruby_sh('TransferManager::OneBEX.reload')
+        end
+
+        # Command line running code with this library on a host. The gems
+        # (opennebula-rubygems) are only found after load_opennebula_paths.
+        def self.ruby_sh(code, *args)
+            ['ruby', '-r', 'load_opennebula_paths', '-I', REMOTE_LIB_DIR,
+             '-r', 'onebex', '-e', code, *args].shelljoin
+        end
+
         def self.start_sh(vm_id:, ds_id:, backup_dir:)
             code = <<~RUBY
                 Signal.trap('TERM') { exit 0 }
@@ -146,18 +168,7 @@ module TransferManager
                 end
             RUBY
 
-            [
-                'ruby',
-                '-I',
-                REMOTE_LIB_DIR,
-                '-r',
-                'onebex',
-                '-e',
-                code,
-                vm_id.to_s,
-                ds_id.to_s,
-                backup_dir.to_s
-            ].shelljoin
+            ruby_sh(code, vm_id.to_s, ds_id.to_s, backup_dir.to_s)
         end
 
         def self.write_exports(exports_path, disk_id, data)
@@ -184,18 +195,7 @@ module TransferManager
                 )
             RUBY
 
-            [
-                'ruby',
-                '-I',
-                REMOTE_LIB_DIR,
-                '-r',
-                'onebex',
-                '-e',
-                code,
-                exports_path,
-                disk_id.to_s,
-                JSON.generate(data)
-            ].shelljoin
+            ruby_sh(code, exports_path, disk_id.to_s, JSON.generate(data))
         end
 
         def self.load_config(config_file)

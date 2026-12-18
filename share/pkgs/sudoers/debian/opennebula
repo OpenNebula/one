@@ -14,7 +14,6 @@ Cmnd_Alias ONE_MEM = /usr/sbin/sysctl vm.drop_caches=3 vm.compact_memory=1
 Cmnd_Alias ONE_VGPU = /usr/libexec/one/vgpu
 Cmnd_Alias ONE_VTPM = /usr/libexec/one/vtpm_setup
 Cmnd_Alias ONE_OVIRTAPI = /usr/bin/qemu-nbd
-Cmnd_Alias ONE_PKI = /usr/bin/systemctl reload-or-restart nginx
 Cmnd_Alias ONE_FABRIC = /usr/sbin/dmidecode *
 Cmnd_Alias ONE_FS = /usr/sbin/mkfs
 

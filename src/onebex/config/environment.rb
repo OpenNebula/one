@@ -40,6 +40,10 @@ end
 ONEBEX_LOG         = LOG_LOCATION + '/onebex.log'
 CONFIGURATION_FILE = ETC_LOCATION + '/onebex/onebex-server.conf'
 
+# TLS certificate, installed by the front-end (onecert issue onebex --target)
+ONEBEX_SSL_KEY  = VAR_LOCATION + '/pki/onebex.key'
+ONEBEX_SSL_CERT = VAR_LOCATION + '/pki/onebex.crt'
+
 # %%RUBYGEMS_SETUP_BEGIN%%
 require 'load_opennebula_paths'
 # %%RUBYGEMS_SETUP_END%%
