@@ -266,7 +266,12 @@ Request::ErrorCode SharedAPI::update(int oid,
         return Request::INTERNAL;
     }
 
-    pool->update(object.get());
+    if ( pool->update(object.get()) != 0 )
+    {
+        att.resp_msg = "Cannot persist template update.";
+
+        return Request::INTERNAL;
+    }
 
     extra_updates(object.get());
 
@@ -806,13 +811,18 @@ Request::ErrorCode SharedAPI::lock(int oid,
         {
             int rc = object->lock_db(att.uid, att.req_id, level, att.is_admin());
 
-            pool->update(object.get());
-
             if (rc != 0)
             {
                 att.resp_msg = "Error trying to lock the resource.";
 
                 return Request::ACTION;
+            }
+
+            if ( pool->update(object.get()) != 0 )
+            {
+                att.resp_msg = "Cannot persist resource lock.";
+
+                return Request::INTERNAL;
             }
         }
     }
@@ -861,7 +871,12 @@ Request::ErrorCode SharedAPI::unlock(int oid, RequestAttributes& att)
         return Request::ACTION;
     }
 
-    pool->update(object.get());
+    if ( pool->update(object.get()) != 0 )
+    {
+        att.resp_msg = "Cannot persist resource unlock.";
+
+        return Request::INTERNAL;
+    }
 
     return Request::SUCCESS;
 }
