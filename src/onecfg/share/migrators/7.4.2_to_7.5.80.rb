@@ -24,7 +24,12 @@ module Migrator
 
     # Preupgrade steps
     def pre_up
-        ['/etc/one/fireedge/sunstone/views/aioperator'].each do |dir|
+        ['/etc/one/fireedge/sunstone/views/aioperator',
+         '/etc/one/fireedge/sunstone/filters',
+         '/etc/one/fireedge/sunstone/filters/admin',
+         '/etc/one/fireedge/sunstone/filters/cloud',
+         '/etc/one/fireedge/sunstone/filters/groupadmin',
+         '/etc/one/fireedge/sunstone/filters/user'].each do |dir|
             mkdir(dir, 'root', 'oneadmin', 0o750)
         end
 
