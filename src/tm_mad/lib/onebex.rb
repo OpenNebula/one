@@ -93,7 +93,7 @@ module TransferManager
 
             # A failed reload aborts the backup and is retried before the next one.
             cmd = [onecert, 'issue', 'onebex', '--target', host.to_s,
-                   '--reload', reload_sh]
+                   '--reload', remote_sh('reload')]
 
             fqdn = veeam_fqdn(doc)
             cmd.push('--host', fqdn) unless fqdn.empty?
@@ -141,34 +141,13 @@ module TransferManager
             # Not running: the certificate is loaded when the server starts
         end
 
-        def self.reload_sh
-            ruby_sh('TransferManager::OneBEX.reload')
-        end
-
-        # Command line running code with this library on a host. The gems
-        # (opennebula-rubygems) are only found after load_opennebula_paths.
-        def self.ruby_sh(code, *args)
-            ['ruby', '-r', 'load_opennebula_paths', '-I', REMOTE_LIB_DIR,
-             '-r', 'onebex', '-e', code, *args].shelljoin
+        # Run an operation using the packaged interpreter from the wrapper's shebang.
+        def self.remote_sh(operation, *args)
+            [File.join(REMOTE_LIB_DIR, 'onebex_remote.rb'), operation, *args].shelljoin
         end
 
         def self.start_sh(vm_id:, ds_id:, backup_dir:)
-            code = <<~RUBY
-                Signal.trap('TERM') { exit 0 }
-                Signal.trap('INT')  { exit 0 }
-
-                begin
-                    TransferManager::OneBEX.start(
-                        :vm_id      => ARGV[0],
-                        :ds_id      => ARGV[1],
-                        :backup_dir => ARGV[2]
-                    )
-                rescue Errno::EPIPE, IOError
-                    exit 0
-                end
-            RUBY
-
-            ruby_sh(code, vm_id.to_s, ds_id.to_s, backup_dir.to_s)
+            remote_sh('start', vm_id.to_s, ds_id.to_s, backup_dir.to_s)
         end
 
         def self.write_exports(exports_path, disk_id, data)
@@ -187,15 +166,7 @@ module TransferManager
 
         def self.write_exports_sh(backup_dir, disk_id, data)
             exports_path = "#{backup_dir}/interactive_exports.json"
-            code = <<~RUBY
-                TransferManager::OneBEX.write_exports(
-                    ARGV[0],
-                    ARGV[1],
-                    JSON.parse(ARGV[2])
-                )
-            RUBY
-
-            ruby_sh(code, exports_path, disk_id.to_s, JSON.generate(data))
+            remote_sh('write_exports', exports_path, disk_id.to_s, JSON.generate(data))
         end
 
         def self.load_config(config_file)
