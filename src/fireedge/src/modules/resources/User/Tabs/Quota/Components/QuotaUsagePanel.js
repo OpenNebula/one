@@ -19,7 +19,7 @@ import { Box, CircularProgress, Typography } from '@mui/material'
 import { Badge, ProgressBar, Tooltip } from '@ComponentsModule'
 import { T } from '@ConstantsModule'
 import { useTranslation } from '@ProvidersModule'
-import { formatDisplaySize } from '@UtilsModule'
+import { prettyBytes } from '@UtilsModule'
 import { getStyles } from '@modules/resources/User/Tabs/Quota/Components/styles'
 
 const SIZE_METRICS = new Set([
@@ -39,7 +39,7 @@ const formatValue = (metric, value) => {
   const numericValue = toNumber(value)
 
   if (SIZE_METRICS.has(metric)) {
-    return numericValue === 0 ? '0 MB' : formatDisplaySize(numericValue, 'MB')
+    return numericValue === 0 ? '0 MB' : prettyBytes(numericValue, 'MB', 2)
   }
 
   return numericValue.toLocaleString(undefined, {

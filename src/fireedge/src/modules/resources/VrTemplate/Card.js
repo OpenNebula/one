@@ -30,7 +30,7 @@ import {
   LabelSlot,
   TimeSlot,
 } from '@ComponentsModule'
-import { getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getLockIcon, prettyBytes } from '@UtilsModule'
 import { getLabelTags } from '@ModelsModule'
 
 /**
@@ -98,7 +98,7 @@ export const VrTemplateCard = forwardRef((data = {}, ref) => {
           IconSlot,
           {
             cpu: TEMPLATE?.CPU ?? 1,
-            memory: formatDisplaySize(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
+            memory: prettyBytes(TEMPLATE?.MEMORY ?? 0, UNITS.MB),
           },
         ],
         (TEMPLATE?.HYPERVISOR || labelTags.length > 0) && [

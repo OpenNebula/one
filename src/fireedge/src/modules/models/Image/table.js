@@ -18,7 +18,7 @@ import {
   createTable,
   getImageTypeLabel,
   getLockIcon,
-  formatDisplaySize,
+  prettyBytes,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import { ImageAPI } from '@FeaturesModule'
@@ -72,7 +72,7 @@ export const IMAGE_COLUMNS = [
     header: T.Size,
     id: 'size',
     accessorFn: (row) => +row?.SIZE || 0,
-    cell: ({ row }) => formatDisplaySize(+row.original?.SIZE || 0, 'MB'),
+    cell: ({ row }) => prettyBytes(+row.original?.SIZE || 0, 'MB'),
   },
   {
     header: T.Persistent,

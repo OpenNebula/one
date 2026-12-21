@@ -22,7 +22,7 @@ import { ReactElement, useMemo, useCallback } from 'react'
 import { DetailsDrawer } from '@modules/containers/Images/Details'
 import { useLinkedResourceDetails } from '@modules/containers/ResourceSingleView/useLinkedResourceDetails'
 import { getImageState, getImageType, imageTable } from '@ModelsModule'
-import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
+import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
 import { Image as ImageResource } from '@ResourcesModule'
 
 /**
@@ -101,7 +101,7 @@ export function Images() {
             UNAME,
             GNAME,
             +PERSISTENT ? T.Persistent : T.NonPersistent,
-            formatDisplaySize(+SIZE || 0, 'MB'),
+            prettyBytes(+SIZE || 0, 'MB'),
             REGTIME && timeFromMilliseconds(+REGTIME).toRelative(),
           ]
             .filter((value) => value || value === 0)

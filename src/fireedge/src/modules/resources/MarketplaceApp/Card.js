@@ -26,7 +26,7 @@ import {
   TitleSlot,
 } from '@ComponentsModule'
 import { getLabelTags, getMarketplaceAppState } from '@ModelsModule'
-import { getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getLockIcon, prettyBytes } from '@UtilsModule'
 
 /**
  * MarketplaceAppsCard component displays a Marketplace App as a card.
@@ -91,7 +91,7 @@ export const MarketplaceAppsCard = forwardRef(
           [
             IconSlot,
             {
-              size: formatDisplaySize(SIZE, UNITS.MB),
+              size: prettyBytes(SIZE, UNITS.MB),
               marketplace: MARKETPLACE || '-',
             },
           ],

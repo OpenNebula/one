@@ -27,11 +27,7 @@ import {
 } from '@ComponentsModule'
 import { useModalsApi, VmTemplateAPI } from '@FeaturesModule'
 import { Component, useMemo } from 'react'
-import {
-  formatDisplaySize,
-  aggregateLockState,
-  aggregateMetrics,
-} from '@UtilsModule'
+import { prettyBytes, aggregateLockState, aggregateMetrics } from '@UtilsModule'
 import { RESOURCE_NAMES, T, UNITS, STYLE_BUTTONS } from '@ConstantsModule'
 import {
   getVmTemplateImageCount,
@@ -246,7 +242,7 @@ export const AggregatedView = ({
 
     return {
       cpu: metrics['TEMPLATE.CPU'],
-      memory: formatDisplaySize(metrics?.['TEMPLATE.MEMORY'] ?? 0, UNITS.MB),
+      memory: prettyBytes(metrics?.['TEMPLATE.MEMORY'] ?? 0, UNITS.MB),
       networks: metrics['TEMPLATE.NETWORKS'],
       images: metrics['TEMPLATE.IMAGES'],
     }

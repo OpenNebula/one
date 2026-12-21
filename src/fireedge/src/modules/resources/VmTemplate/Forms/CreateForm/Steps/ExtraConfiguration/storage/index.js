@@ -48,7 +48,7 @@ import { FIELDS } from '@modules/resources/VmTemplate/Forms/CreateForm/Steps/Ext
 import { CapacityDisksLabel } from '@modules/resources/VmTemplate/Forms/Legend'
 import {
   hasRestrictedAttributes,
-  formatDisplaySize,
+  prettyBytes,
   stringToBoolean,
   xmlToJson,
   getImageType,
@@ -94,7 +94,7 @@ const diskFromFormData = (formData) => {
 
 const formatValue = (value) =>
   value === undefined || value === null || value === '' ? '-' : String(value)
-const formatSize = (value) => (+value ? formatDisplaySize(+value, 'MB') : '-')
+const formatSize = (value) => (+value ? prettyBytes(+value, 'MB') : '-')
 
 const getSnapshotCount = (disk) =>
   [].concat(disk?.SNAPSHOTS)?.filter(Boolean)?.length ?? 0

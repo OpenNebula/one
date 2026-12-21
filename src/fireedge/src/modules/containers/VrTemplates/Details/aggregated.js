@@ -26,11 +26,7 @@ import {
 } from '@ComponentsModule'
 import { useModalsApi, VmTemplateAPI, VrTemplateAPI } from '@FeaturesModule'
 import { Component, useMemo } from 'react'
-import {
-  formatDisplaySize,
-  aggregateLockState,
-  aggregateMetrics,
-} from '@UtilsModule'
+import { prettyBytes, aggregateLockState, aggregateMetrics } from '@UtilsModule'
 import { RESOURCE_NAMES, T, UNITS, STYLE_BUTTONS } from '@ConstantsModule'
 import { Box } from '@mui/material'
 import PropTypes from 'prop-types'
@@ -227,10 +223,7 @@ export const AggregatedView = ({
             labels: [
               [aggregatedMetrics?.['TEMPLATE.CPU'] || '-', T.CPU],
               [
-                formatDisplaySize(
-                  aggregatedMetrics?.['TEMPLATE.MEMORY'],
-                  UNITS.MB
-                ),
+                prettyBytes(aggregatedMetrics?.['TEMPLATE.MEMORY'], UNITS.MB),
                 T.Memory,
               ],
             ]?.filter(([value]) => value !== undefined),

@@ -32,7 +32,7 @@ import { getLabelTags } from '@ModelsModule'
 import {
   createActions,
   getPermissionOctet,
-  formatDisplaySize,
+  prettyBytes,
   timeFromMilliseconds,
 } from '@UtilsModule'
 import { Trash, RefreshDouble, Cancel, Edit } from 'iconoir-react'
@@ -257,7 +257,7 @@ export const SingleView = ({
               [
                 model.source?.size == null
                   ? '-'
-                  : formatDisplaySize(model.source.size, 'B'),
+                  : prettyBytes(model.source.size, 'B'),
                 T.Size,
               ],
             ],

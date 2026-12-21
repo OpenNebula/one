@@ -22,7 +22,6 @@ import { UNITS } from '@ConstantsModule'
 
 const BASE = 1024
 const MAX_DECIMALS = 1
-const SIZE_UNITS = ['B', ...Object.values(UNITS)]
 
 /**
  * Choose the largest unit that represents the size exactly within the decimal limit.
@@ -45,36 +44,6 @@ export const getDisplaySize = (value, units) => {
   }
 
   return { value: displayValue, unit: units[unitIndex] }
-}
-
-/**
- * Format a size for display using its largest exact unit.
- *
- * @param {number|string} value - Size in the supplied unit
- * @param {string} unit - Unit of the supplied value
- * @returns {string} Formatted size and unit
- */
-export const formatDisplaySize = (value, unit = UNITS.KB) => {
-  const size = Number(value)
-  const unitIndex = SIZE_UNITS.indexOf(unit)
-
-  if (
-    value == null ||
-    value === '' ||
-    !Number.isFinite(size) ||
-    unitIndex < 0
-  ) {
-    return '-'
-  }
-
-  if (size === 0) return `0 ${UNITS.KB}`
-
-  const { value: displayValue, unit: displayUnit } = getDisplaySize(
-    Math.abs(size),
-    SIZE_UNITS.slice(unitIndex)
-  )
-
-  return `${size < 0 ? '-' : ''}${displayValue} ${displayUnit}`
 }
 
 /**

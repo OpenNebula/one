@@ -39,11 +39,7 @@ import {
   OffTag,
 } from 'iconoir-react'
 import { HOST_ACTIONS, RESOURCE_NAMES, STATES, T } from '@ConstantsModule'
-import {
-  createActions,
-  getTotalOfResources,
-  formatDisplaySize,
-} from '@UtilsModule'
+import { createActions, getTotalOfResources, prettyBytes } from '@UtilsModule'
 import { ClusterAPI, HostAPI, useModalsApi, useViews } from '@FeaturesModule'
 
 const getCommonValue = (resources, getter) => {
@@ -348,10 +344,10 @@ export const AggregatedView = ({
       cpuLabel: `${totals.cpuUsage} / ${
         totals.maxCpu > 0 ? totals.maxCpu : '-'
       } (${cpuPercent}%)`,
-      memLabel: `${isMemUsageNegative ? '-' : ''}${formatDisplaySize(
+      memLabel: `${isMemUsageNegative ? '-' : ''}${prettyBytes(
         Math.abs(totals.memUsage)
       )} / ${
-        totals.maxMem > 0 ? formatDisplaySize(totals.maxMem) : '-'
+        totals.maxMem > 0 ? prettyBytes(totals.maxMem) : '-'
       } (${memPercent}%)`,
     }
   }, [selectedHosts])

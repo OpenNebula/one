@@ -33,7 +33,7 @@ import {
   booleanToString,
   getImageTypeLabel,
   levelLockToString,
-  formatDisplaySize,
+  prettyBytes,
   timeToString,
 } from '@UtilsModule'
 import { getDiskType, getImageState } from '@ModelsModule'
@@ -153,7 +153,7 @@ export const Info = ({ data, config }) => {
     },
     {
       name: T.Size,
-      value: formatDisplaySize(SIZE, 'MB'),
+      value: prettyBytes(SIZE, 'MB'),
       dataCy: 'size',
     },
     {

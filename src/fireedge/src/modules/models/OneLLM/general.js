@@ -14,7 +14,7 @@
  * limitations under the License.                                            *
  * ------------------------------------------------------------------------- */
 import { getLabelText } from '@modules/models/labels'
-import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
+import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
 
 /**
  * Returns searchable public model attributes from the Models API.
@@ -31,7 +31,7 @@ export const getOneLlmModelSearchValue = (model = {}) =>
     model.source?.type,
     model.source?.reference,
     model.source?.revision,
-    model.source?.size != null && formatDisplaySize(model.source.size, 'B'),
+    model.source?.size != null && prettyBytes(model.source.size, 'B'),
     model.registration_time != null &&
       timeFromMilliseconds(+model.registration_time).toRelative(),
     model.uname,

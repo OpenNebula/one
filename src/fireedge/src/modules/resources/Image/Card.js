@@ -27,7 +27,7 @@ import {
 } from '@ComponentsModule'
 
 import { getBackupRunningVms, getImageState, getLabelTags } from '@ModelsModule'
-import { getImageTypeLabel, getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getImageTypeLabel, getLockIcon, prettyBytes } from '@UtilsModule'
 
 /**
  * VmTemplateCard component displays a VM Template as a card.
@@ -92,7 +92,7 @@ export const ImageCard = forwardRef(
             IconSlot,
             {
               vms,
-              size: formatDisplaySize(+SIZE || 0, 'MB'),
+              size: prettyBytes(+SIZE || 0, 'MB'),
             },
           ],
           (type || +PERSISTENT || labelTags.length > 0) && [

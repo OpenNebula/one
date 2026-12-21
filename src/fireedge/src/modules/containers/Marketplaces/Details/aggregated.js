@@ -40,7 +40,7 @@ import { Marketplace } from '@ResourcesModule'
 import {
   aggregateMetrics,
   getTotalOfResources,
-  formatDisplaySize,
+  prettyBytes,
 } from '@UtilsModule'
 
 /**
@@ -280,11 +280,8 @@ export const AggregatedView = ({
           {
             labels: [
               [totalApps, T.Apps],
-              [
-                formatDisplaySize(aggregatedMetrics?.TOTAL_MB, UNITS.MB),
-                T.Capacity,
-              ],
-              [formatDisplaySize(aggregatedMetrics?.USED_MB, UNITS.MB), T.Used],
+              [prettyBytes(aggregatedMetrics?.TOTAL_MB, UNITS.MB), T.Capacity],
+              [prettyBytes(aggregatedMetrics?.USED_MB, UNITS.MB), T.Used],
             ],
           },
         ],

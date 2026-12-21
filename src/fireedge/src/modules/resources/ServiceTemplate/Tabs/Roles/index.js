@@ -24,7 +24,7 @@ import {
   T,
   UNITS,
 } from '@ConstantsModule'
-import { formatDisplaySize } from '@UtilsModule'
+import { prettyBytes } from '@UtilsModule'
 import { SERVICETEMPLATES_ROLES_COLUMNS } from '@ModelsModule'
 import { Box } from '@mui/material'
 import { scale } from '@StylesModule'
@@ -95,7 +95,7 @@ export const Roles = ({ data, config }) => {
           header: T.Memory,
           id: 'memory',
           cell: ({ row }) =>
-            formatDisplaySize(
+            prettyBytes(
               vmTemplateIdMap[String(row.original.template_id)]?.TEMPLATE
                 ?.MEMORY ?? 0,
               UNITS.MB

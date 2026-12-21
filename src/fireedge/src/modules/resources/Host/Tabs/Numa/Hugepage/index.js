@@ -16,7 +16,7 @@
 import { ReactElement, useMemo } from 'react'
 import { Box, List, ListItem } from '@mui/material'
 import PropTypes from 'prop-types'
-import { formatDisplaySize } from '@UtilsModule'
+import { prettyBytes } from '@UtilsModule'
 import { useTranslation } from '@ProvidersModule'
 import { getStyles } from '@modules/resources/Host/Tabs/Numa/Hugepage/styles'
 
@@ -33,7 +33,7 @@ const NumaHugepage = ({ hugepage = [] }) => {
   const rows = useMemo(() => [hugepage].flat().filter(Boolean), [hugepage])
   const formatValue = (value) => `${value ?? '-'}`
   const formatSize = (value) =>
-    value || value === 0 ? formatDisplaySize(value) : '-'
+    value || value === 0 ? prettyBytes(value) : '-'
 
   return (
     <Box sx={(theme) => getStyles({ theme })}>

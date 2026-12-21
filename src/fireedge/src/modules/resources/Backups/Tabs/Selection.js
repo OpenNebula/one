@@ -30,7 +30,7 @@ import {
   getImageState,
   getImageTypeLabel,
 } from '@ModelsModule'
-import { getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getLockIcon, prettyBytes } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -95,7 +95,7 @@ export const Selection = ({ data }) => {
           header: T.Size,
           id: 'size',
           accessorFn: (row) => +row?.SIZE || 0,
-          cell: ({ row }) => formatDisplaySize(+row.original?.SIZE || 0, 'MB'),
+          cell: ({ row }) => prettyBytes(+row.original?.SIZE || 0, 'MB'),
         },
         {
           header: T.Persistent,

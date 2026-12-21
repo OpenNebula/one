@@ -18,7 +18,7 @@ import PropTypes from 'prop-types'
 import { ReactElement, useMemo } from 'react'
 import { Table, Tag } from '@ComponentsModule'
 import { T } from '@ConstantsModule'
-import { formatDisplaySize, timeFromMilliseconds } from '@UtilsModule'
+import { prettyBytes, timeFromMilliseconds } from '@UtilsModule'
 import { getBackupIncrements } from '@ModelsModule'
 
 /**
@@ -54,7 +54,11 @@ export const Increments = ({ data }) => {
         id: 'size',
         accessorFn: ({ SIZE }) =>
           SIZE == null || SIZE === '' ? undefined : +SIZE,
-        cell: ({ getValue }) => formatDisplaySize(getValue(), 'MB'),
+        cell: ({ getValue }) => {
+          const size = getValue()
+
+          return Number.isFinite(size) ? prettyBytes(size, 'MB') : '-'
+        },
       },
       {
         header: T.Source,

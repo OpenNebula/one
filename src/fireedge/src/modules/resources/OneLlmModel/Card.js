@@ -28,7 +28,7 @@ import {
 } from '@ComponentsModule'
 import { T } from '@ConstantsModule'
 import { getLabelTags } from '@ModelsModule'
-import { formatDisplaySize } from '@UtilsModule'
+import { prettyBytes } from '@UtilsModule'
 
 /**
  * @param {object} props - Card properties
@@ -109,9 +109,7 @@ export const OneLlmModelCard = forwardRef(
                   Icon: CompactDisc,
                   label: T.Size,
                   value:
-                    source?.size == null
-                      ? '-'
-                      : formatDisplaySize(source.size, 'B'),
+                    source?.size == null ? '-' : prettyBytes(source.size, 'B'),
                 },
               ],
             },

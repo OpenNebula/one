@@ -17,7 +17,7 @@
 import { Tag } from '@ComponentsModule'
 import { T, UNITS } from '@ConstantsModule'
 import { getDiskName, getDiskType } from '@modules/models/Image/general'
-import { formatDisplaySize, stringToBoolean } from '@UtilsModule'
+import { prettyBytes, stringToBoolean } from '@UtilsModule'
 
 /** Columns used by backup disk-selection tables. */
 export const BACKUP_DISK_COLUMNS = [
@@ -53,7 +53,7 @@ export const BACKUP_DISK_COLUMNS = [
     header: T.Size,
     id: 'size',
     accessorFn: (disk) => +disk?.SIZE || 0,
-    cell: ({ row }) => formatDisplaySize(row.original?.SIZE ?? 0, UNITS.MB),
+    cell: ({ row }) => prettyBytes(row.original?.SIZE ?? 0, UNITS.MB),
   },
   {
     header: T.Persistent,

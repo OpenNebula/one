@@ -168,11 +168,11 @@ export const prettyBytes = (
   fractionDigits = 0,
   json = false
 ) => {
-  const units = Object.values(UNITS)
+  const units = ['B', ...Object.values(UNITS)]
   let ensuredValue = +value
 
   if (Math.abs(ensuredValue) === 0)
-    return json ? { value, units: unit } : `${value} ${units[0]}`
+    return json ? { value, units: unit } : `${value} ${UNITS.KB}`
 
   let idxUnit = units.indexOf(unit)
 

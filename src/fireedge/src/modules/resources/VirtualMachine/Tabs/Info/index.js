@@ -17,7 +17,7 @@
 import {
   formatDateTime,
   jsonToXml,
-  formatDisplaySize,
+  prettyBytes,
   timeFromMilliseconds,
   filterAttributes,
 } from '@UtilsModule'
@@ -258,10 +258,7 @@ export const Info = ({ data, config }) => {
                 ],
                 [
                   T.Memory,
-                  formatDisplaySize(
-                    extendedVmData?.TEMPLATE?.MEMORY ?? 0,
-                    UNITS.MB
-                  ),
+                  prettyBytes(extendedVmData?.TEMPLATE?.MEMORY ?? 0, UNITS.MB),
                   'memory',
                 ],
                 [

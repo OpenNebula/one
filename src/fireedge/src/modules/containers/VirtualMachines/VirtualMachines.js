@@ -44,10 +44,10 @@ import {
   vmsTable,
 } from '@ModelsModule'
 import {
-  formatDisplaySize,
   generateDocLink,
   getVmPoolFilterQuery,
   normalizeTemplateFilters,
+  prettyBytes,
   TEMPLATE_FILTERS_KEY,
   timeFromMilliseconds,
 } from '@UtilsModule'
@@ -166,7 +166,7 @@ export function VirtualMachines() {
             NAME,
             state?.name,
             `${CPU}/${VCPU || CPU}`,
-            formatDisplaySize(MEMORY, 'MB'),
+            prettyBytes(MEMORY, 'MB'),
             UNAME,
             GNAME,
             STIME && timeFromMilliseconds(+STIME).toRelative(),

@@ -39,7 +39,7 @@ import {
 import { useGeneralApi, useSupportAuth } from '@FeaturesModule'
 import {
   isoDateToMilliseconds,
-  formatDisplaySize,
+  prettyBytes,
   sanitize,
   timeFromMilliseconds,
 } from '@UtilsModule'
@@ -114,7 +114,7 @@ const AttachmentList = ({ attachments = [] }) =>
             size="small"
             startIcon={<FileIcon width="16px" height="16px" />}
             onClick={() => downloadFile(attachment.url)}
-            title={`${attachment.filename} (${formatDisplaySize(
+            title={`${attachment.filename} (${prettyBytes(
               attachment.size,
               'B'
             )})`}

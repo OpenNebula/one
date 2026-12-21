@@ -44,7 +44,7 @@ import {
 } from '@ConstantsModule'
 import { MarketplaceAppAPI, useModalsApi } from '@FeaturesModule'
 import { MarketplaceApp } from '@ResourcesModule'
-import { formatDisplaySize, aggregateLockState } from '@UtilsModule'
+import { prettyBytes, aggregateLockState } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -367,7 +367,7 @@ export const AggregatedView = ({
           {
             labels: [
               [selectedMarketplaceApps?.length, T.Apps],
-              [formatDisplaySize(totalSize, UNITS.MB), T.Size],
+              [prettyBytes(totalSize, UNITS.MB), T.Size],
               [Object.keys(totalByType).length, T.Type],
             ],
           },

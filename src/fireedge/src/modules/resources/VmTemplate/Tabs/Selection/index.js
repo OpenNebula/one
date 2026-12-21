@@ -26,7 +26,7 @@ import {
   DEFAULT_TEMPLATE_LOGO,
 } from '@ConstantsModule'
 import { Cancel as CloseIcon, ArrowRight } from 'iconoir-react'
-import { getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getLockIcon, prettyBytes } from '@UtilsModule'
 import { scale } from '@StylesModule'
 import {
   getVmTemplateImageCount,
@@ -85,8 +85,7 @@ export const Selection = ({ data, config }) => {
     {
       accessorKey: 'TEMPLATE.MEMORY',
       header: T.Memory,
-      cell: ({ row }) =>
-        formatDisplaySize(row.original.TEMPLATE?.MEMORY, UNITS.MB),
+      cell: ({ row }) => prettyBytes(row.original.TEMPLATE?.MEMORY, UNITS.MB),
     },
     {
       header: T.Images,

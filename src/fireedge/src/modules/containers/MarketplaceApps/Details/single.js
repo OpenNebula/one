@@ -61,7 +61,7 @@ import {
   filterAttributes,
   getActionsAvailable,
   jsonToXml,
-  formatDisplaySize,
+  prettyBytes,
   sentenceCase,
   timeFromMilliseconds,
 } from '@UtilsModule'
@@ -552,7 +552,7 @@ export const SingleView = ({
                 />,
                 T.Type,
               ],
-              [formatDisplaySize(marketplaceApp?.SIZE, UNITS.MB), T.Size],
+              [prettyBytes(marketplaceApp?.SIZE, UNITS.MB), T.Size],
               [
                 <Tag
                   key="version"

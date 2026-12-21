@@ -21,7 +21,7 @@ import {
   DiskSnapshot,
 } from '@ConstantsModule'
 import {
-  formatDisplaySize,
+  prettyBytes,
   getLocked,
   getImageType as getImageTypeFromUtils,
   getImageTypeLabel as getImageTypeLabelFromUtils,
@@ -74,7 +74,7 @@ export const getImageLocked = getLocked
  * @returns {string} - Disk name
  */
 export const getDiskName = ({ IMAGE, SIZE, TYPE, FORMAT } = {}) => {
-  const size = +SIZE ? formatDisplaySize(+SIZE, 'MB') : '-'
+  const size = +SIZE ? prettyBytes(+SIZE, 'MB') : '-'
   const type = String(TYPE).toLowerCase()
 
   return IMAGE ?? { fs: `${FORMAT} - ${size}`, swap: size }[type]

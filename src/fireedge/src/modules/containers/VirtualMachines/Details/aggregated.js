@@ -41,7 +41,7 @@ import {
   aggregateLockState,
   aggregateMetrics,
   getCommonValue,
-  formatDisplaySize,
+  prettyBytes,
 } from '@UtilsModule'
 import { getVirtualMachineState, getVmHostname } from '@ModelsModule'
 
@@ -206,8 +206,8 @@ export const AggregatedView = ({
       ),
       host: getCommonValue(selectedVms, (vm) => getVmHostname(vm) ?? '-'),
       cpu: metrics?.['TEMPLATE.CPU'] || '-',
-      memory: formatDisplaySize(metrics?.['TEMPLATE.MEMORY'] ?? 0, UNITS.MB),
-      disk: formatDisplaySize(totalDisk, UNITS.MB),
+      memory: prettyBytes(metrics?.['TEMPLATE.MEMORY'] ?? 0, UNITS.MB),
+      disk: prettyBytes(totalDisk, UNITS.MB),
     }
   }, [selectedVms])
 

@@ -31,7 +31,7 @@ import {
   getImageTypeLabel,
   getLabelTags,
 } from '@ModelsModule'
-import { getLockIcon, formatDisplaySize } from '@UtilsModule'
+import { getLockIcon, prettyBytes } from '@UtilsModule'
 
 /**
  * @param {object} root0 - Params
@@ -89,7 +89,7 @@ export const BackupCard = forwardRef(
             IconSlot,
             {
               vms: getBackupRunningVms(data),
-              size: formatDisplaySize(+SIZE || 0, 'MB'),
+              size: prettyBytes(+SIZE || 0, 'MB'),
             },
           ],
           (type || +PERSISTENT || labelTags.length > 0) && [

@@ -29,7 +29,7 @@ import { T, DS_THRESHOLD } from '@ConstantsModule'
 import {
   aggregateOwnership,
   aggregatePermissions,
-  formatDisplaySize,
+  prettyBytes,
 } from '@UtilsModule'
 import {
   getDatastoreCapacityInfo,
@@ -88,7 +88,7 @@ export const Info = ({ data, config }) => {
   )
   const dsTypeName = useMemo(() => getDatastoreType(datastore), [datastore])
   const limit = TEMPLATE?.LIMIT_MB
-    ? formatDisplaySize(TEMPLATE.LIMIT_MB, 'MB')
+    ? prettyBytes(TEMPLATE.LIMIT_MB, 'MB', 1)
     : '-'
 
   const info = [
