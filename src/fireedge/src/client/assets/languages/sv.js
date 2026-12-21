@@ -1,12 +1,18 @@
 lang="sv"
 locale={
+  "Change group": "Ändra ägargrupp",
   "Change owner": "Ändra ägare",
   "Create": "Skapa",
+  "Create Datastore": "Skapa lagringutrymme",
   "Delete": "Radera",
   "Disable": "Avaktivera",
+  "Enable": "Aktivera",
   "Import": "Importera",
   "Info": "Information",
+  "Select the new group": "Välj ny ägargrupp",
+  "Select the new owner": "Välj ny ägare",
   "Update": "Uppdatera",
+  "System": "System",
   "Labels": "Etiketter",
   "User": "Användare",
   "Group": "Ägargrupp",
@@ -23,5 +29,7 @@ locale={
   "Total": "Sammanlagd",
   "Attributes": "Attribut",
   "Owner": "Ägare",
-  "Capacity": "Kapacitet"
+  "Capacity": "Kapacitet",
+  "Custom Attributes": "Anpassade attribut",
+  "Create Cluster": "Skapa kluster"
 }

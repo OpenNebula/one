@@ -1,2 +1,4 @@
 lang="si"
-locale={}
+locale={
+  "System": "පද්ධතිය"
+}

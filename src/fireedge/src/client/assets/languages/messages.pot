@@ -39,12 +39,27 @@ msgstr ""
 
 #. T.ApplicationNotInstallable
 #: ./src/modules/constants/translates.js
-msgid "This application cannot be installed in the selected cluster."
+msgid "This application cannot be installed in the selected K8s Cluster."
 msgstr ""
 
 #. T.ApplicationCatalogueUnavailable
 #: ./src/modules/constants/translates.js
 msgid "The application catalogue is currently unavailable."
+msgstr ""
+
+#. T.ApplicationMonitoringUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Application monitoring is disabled or unavailable"
+msgstr ""
+
+#. T.ApplicationMonitoringUnavailableConcept
+#: ./src/modules/constants/translates.js
+msgid "Enable the monitoring feature on this K8s Cluster to view installed applications."
+msgstr ""
+
+#. T.ApplicationInstallationRequiresMonitoring
+#: ./src/modules/constants/translates.js
+msgid "Enable the monitoring feature on this K8s Cluster to install applications."
 msgstr ""
 
 #. T.ReleaseName
@@ -69,7 +84,7 @@ msgstr ""
 
 #. T.UninstallApplicationConfirmation
 #: ./src/modules/constants/translates.js
-msgid "Uninstall this application from the cluster?"
+msgid "Uninstall this application from the K8s Cluster?"
 msgstr ""
 
 #. T.TargetNamespace
@@ -85,6 +100,31 @@ msgstr ""
 #. T.SuccessApplicationInstallStarted
 #: ./src/modules/constants/translates.js
 msgid "Application installation started"
+msgstr ""
+
+#. T.ApplicationComponentsReady
+#: ./src/modules/constants/translates.js
+msgid "%s of %s components ready"
+msgstr ""
+
+#. T.ApplicationComponentsDeleted
+#: ./src/modules/constants/translates.js
+msgid "%s of %s components deleted"
+msgstr ""
+
+#. T.ViewLogInstructions
+#: ./src/modules/constants/translates.js
+msgid "View log instructions"
+msgstr ""
+
+#. T.ApplicationLogInstructions
+#: ./src/modules/constants/translates.js
+msgid "Application log instructions"
+msgstr ""
+
+#. T.ApplicationInstallationLogsHint
+#: ./src/modules/constants/translates.js
+msgid "Application installation logs for %s can be viewed using the cluster kubeconfig and the command below:"
 msgstr ""
 
 #. T.ErrorApplicationInstallation
@@ -160,6 +200,221 @@ msgstr ""
 #. T.FilterBy
 #: ./src/modules/constants/translates.js
 msgid "Filter by"
+msgstr ""
+
+#. T.StandardVMFilters
+#: ./src/modules/constants/translates.js
+msgid "Standard VM filters"
+msgstr ""
+
+#. T.FilterByVMFieldsSupportedInSunstone
+#: ./src/modules/constants/translates.js
+msgid "Filter by VM fields already supported in Sunstone"
+msgstr ""
+
+#. T.AdvancedVMFilters
+#: ./src/modules/constants/translates.js
+msgid "Advanced VM filters"
+msgstr ""
+
+#. T.AvailableWhenVMJSONFilteringSupported
+#: ./src/modules/constants/translates.js
+msgid "Availability depends on the database configured for this OpenNebula installation."
+msgstr ""
+
+#. T.AdvancedVMFiltersUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Advanced VM filters unavailable"
+msgstr ""
+
+#. T.AdvancedVMFiltersUnavailableConcept
+#: ./src/modules/constants/translates.js
+msgid "Advanced VM filters are not supported by the database used in this OpenNebula installation. Standard VM filters can still be used."
+msgstr ""
+
+#. T.TemplateAttributes
+#: ./src/modules/constants/translates.js
+msgid "Template attributes"
+msgstr ""
+
+#. T.SearchableAttributesConfiguredByAdministrator
+#: ./src/modules/constants/translates.js
+msgid "Searchable attributes are configured by your administrator."
+msgstr ""
+
+#. T.RemoveAttributeFilter
+#: ./src/modules/constants/translates.js
+msgid "Remove attribute filter"
+msgstr ""
+
+#. T.AddAttributeFilter
+#: ./src/modules/constants/translates.js
+msgid "Add attribute filter"
+msgstr ""
+
+#. T.ChooseAnAttribute
+#: ./src/modules/constants/translates.js
+msgid "Choose an attribute"
+msgstr ""
+
+#. T.ChooseAnAttributeValidation
+#: ./src/modules/constants/translates.js
+msgid "Choose an attribute."
+msgstr ""
+
+#. T.SearchConfiguredAttributes
+#: ./src/modules/constants/translates.js
+msgid "Search configured attributes"
+msgstr ""
+
+#. T.NoTemplateAttributesConfigured
+#: ./src/modules/constants/translates.js
+msgid "No template attributes are configured by your administrator."
+msgstr ""
+
+#. T.AllConfiguredAttributesAdded
+#: ./src/modules/constants/translates.js
+msgid "All configured attributes have been added."
+msgstr ""
+
+#. T.AllFiltersMustMatch
+#: ./src/modules/constants/translates.js
+msgid "All filters must match."
+msgstr ""
+
+#. T.Operator
+#: ./src/modules/constants/translates.js
+msgid "Operator"
+msgstr ""
+
+#. T.ChooseAnOperatorValidation
+#: ./src/modules/constants/translates.js
+msgid "Choose an operator."
+msgstr ""
+
+#. T.Minimum
+#: ./src/modules/constants/translates.js
+msgid "Minimum"
+msgstr ""
+
+#. T.Maximum
+#: ./src/modules/constants/translates.js
+msgid "Maximum"
+msgstr ""
+
+#. T.Between
+#: ./src/modules/constants/translates.js
+msgid "Between"
+msgstr ""
+
+#. T.IsExactly
+#: ./src/modules/constants/translates.js
+msgid "Is exactly"
+msgstr ""
+
+#. T.IsNot
+#: ./src/modules/constants/translates.js
+msgid "Is not"
+msgstr ""
+
+#. T.GreaterThan
+#: ./src/modules/constants/translates.js
+msgid "Greater than"
+msgstr ""
+
+#. T.LessThan
+#: ./src/modules/constants/translates.js
+msgid "Less than"
+msgstr ""
+
+#. T.AtLeast
+#: ./src/modules/constants/translates.js
+msgid "At least"
+msgstr ""
+
+#. T.AtMost
+#: ./src/modules/constants/translates.js
+msgid "At most"
+msgstr ""
+
+#. T.StartsWith
+#: ./src/modules/constants/translates.js
+msgid "Starts with"
+msgstr ""
+
+#. T.EndsWith
+#: ./src/modules/constants/translates.js
+msgid "Ends with"
+msgstr ""
+
+#. T.Contains
+#: ./src/modules/constants/translates.js
+msgid "Contains"
+msgstr ""
+
+#. T.MatchesPattern
+#: ./src/modules/constants/translates.js
+msgid "Matches pattern"
+msgstr ""
+
+#. T.MinimumRequired
+#: ./src/modules/constants/translates.js
+msgid "Minimum is required."
+msgstr ""
+
+#. T.MinimumMustBeNumber
+#: ./src/modules/constants/translates.js
+msgid "Minimum must be a number."
+msgstr ""
+
+#. T.MinimumInvalidConfiguredFormat
+#: ./src/modules/constants/translates.js
+msgid "Minimum does not match the configured format."
+msgstr ""
+
+#. T.MaximumRequired
+#: ./src/modules/constants/translates.js
+msgid "Maximum is required."
+msgstr ""
+
+#. T.MaximumMustBeNumber
+#: ./src/modules/constants/translates.js
+msgid "Maximum must be a number."
+msgstr ""
+
+#. T.MaximumInvalidConfiguredFormat
+#: ./src/modules/constants/translates.js
+msgid "Maximum does not match the configured format."
+msgstr ""
+
+#. T.MinimumMustNotExceedMaximum
+#: ./src/modules/constants/translates.js
+msgid "Minimum must not exceed maximum."
+msgstr ""
+
+#. T.MaximumMustNotBeBelowMinimum
+#: ./src/modules/constants/translates.js
+msgid "Maximum must not be below minimum."
+msgstr ""
+
+#. T.FilterValueRequired
+#: ./src/modules/constants/translates.js
+msgid "A value is required."
+msgstr ""
+
+#. T.FilterValueCannotContainAmpersand
+#: ./src/modules/constants/translates.js
+msgid "Value cannot contain &."
+msgstr ""
+
+#. T.FilterValueMustBeNumber
+#: ./src/modules/constants/translates.js
+msgid "Value must be a number."
+msgstr ""
+
+#. T.FilterValueInvalidConfiguredFormat
+#: ./src/modules/constants/translates.js
+msgid "Value does not match the configured format."
 msgstr ""
 
 #. T.FilterLabels, T.SearchLabels
@@ -577,6 +832,21 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#. T.CopyLink
+#: ./src/modules/constants/translates.js
+msgid "Copy link"
+msgstr ""
+
+#. T.CopyResourceLink
+#: ./src/modules/constants/translates.js
+msgid "Copy resource link"
+msgstr ""
+
+#. T.CopyLinkManually
+#: ./src/modules/constants/translates.js
+msgid "Couldn't copy automatically. You can copy the link below."
+msgstr ""
+
 #. T.Copied
 #: ./src/modules/constants/translates.js
 msgid "Copied"
@@ -655,6 +925,146 @@ msgstr ""
 #. T.CopiedToClipboard
 #: ./src/modules/constants/translates.js
 msgid "Copied to clipboard"
+msgstr ""
+
+#. T.LinkCopied
+#: ./src/modules/constants/translates.js
+msgid "Link copied"
+msgstr ""
+
+#. T.ResourceLink
+#: ./src/modules/constants/translates.js
+msgid "Resource link"
+msgstr ""
+
+#. T.InvalidResourceLink
+#: ./src/modules/constants/translates.js
+msgid "Invalid resource link"
+msgstr ""
+
+#. T.InvalidResourceLinkDescription
+#: ./src/modules/constants/translates.js
+msgid "The resource ID in this link isn't valid. Check the link with the person who sent it."
+msgstr ""
+
+#. T.InvalidResourceLinkTypeDescription
+#: ./src/modules/constants/translates.js
+msgid "The resource type in this link isn't valid. Check the link with the person who sent it."
+msgstr ""
+
+#. T.InvalidResourceLinkZoneDescription
+#: ./src/modules/constants/translates.js
+msgid "The zone ID in this link isn't valid. Check the link with the person who sent it."
+msgstr ""
+
+#. T.ResourceUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Resource unavailable"
+msgstr ""
+
+#. T.OneKSServiceUnavailable
+#: ./src/modules/constants/translates.js
+msgid "OneKS Service unavailable"
+msgstr ""
+
+#. T.ResourceUnavailableDescription
+#: ./src/modules/constants/translates.js
+msgid "This resource may have been removed, or you may not have permission to view it."
+msgstr ""
+
+#. T.ResourceLoadFailed
+#: ./src/modules/constants/translates.js
+msgid "Unable to load this resource"
+msgstr ""
+
+#. T.ResourceLoadFailedDescription
+#: ./src/modules/constants/translates.js
+msgid "We couldn't load %s. Your link is unchanged — try again."
+msgstr ""
+
+#. T.VmTemplateListLoadFailed
+#: ./src/modules/constants/translates.js
+msgid "Unable to load VM Templates"
+msgstr ""
+
+#. T.ResourceListLoadFailed
+#: ./src/modules/constants/translates.js
+msgid "Unable to load %s"
+msgstr ""
+
+#. T.ResourceListLoadFailedDescription
+#: ./src/modules/constants/translates.js
+msgid "The list request failed. Your other work isn't affected."
+msgstr ""
+
+#. T.GoToResourceList
+#: ./src/modules/constants/translates.js
+msgid "Go to %s"
+msgstr ""
+
+#. T.ResourceUnavailableInView
+#: ./src/modules/constants/translates.js
+msgid "Not available in the %s"
+msgstr ""
+
+#. T.ResourceUnavailableInViewDescription
+#: ./src/modules/constants/translates.js
+msgid "%s can't be opened in this View. Your administrator controls which Views you can use."
+msgstr ""
+
+#. T.ResourceAvailableInView
+#: ./src/modules/constants/translates.js
+msgid "Available in the %s"
+msgstr ""
+
+#. T.ResourceAvailableInViewDescription
+#: ./src/modules/constants/translates.js
+msgid "This resource isn't part of the %s. You can open it in the %s, which is assigned to you. Your access to the resource is checked again."
+msgstr ""
+
+#. T.SwitchTo
+#: ./src/modules/constants/translates.js
+msgid "Switch to %s"
+msgstr ""
+
+#. T.StayIn
+#: ./src/modules/constants/translates.js
+msgid "Stay in %s"
+msgstr ""
+
+#. T.ResourceLinkZoneMismatch
+#: ./src/modules/constants/translates.js
+msgid "This link is for another Zone"
+msgstr ""
+
+#. T.ResourceLinkZoneMismatchDescription
+#: ./src/modules/constants/translates.js
+msgid "The link points to Zone %s. You're working in %s. Switch Zone to open it — the same ID here would be a different resource."
+msgstr ""
+
+#. T.ResourceLinkZoneUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Zone unavailable"
+msgstr ""
+
+#. T.ResourceLinkZoneUnavailableDescription
+#: ./src/modules/constants/translates.js
+msgid "This link points to Zone %s, which isn't available to your account. Ask the person who shared it, or your administrator."
+msgstr ""
+
+#. T.ResourceLinkZoneLoadFailed
+#: ./src/modules/constants/translates.js
+msgid "Unable to load zones"
+msgstr ""
+
+#. T.ResourceLinkZoneLoadFailedDescription
+#: ./src/modules/constants/translates.js
+msgid "Try again to check the zone in this link."
+msgstr ""
+
+#. T.GoToDashboard
+#: ./src/modules/constants/translates.js
+msgid "Go to Dashboard"
 msgstr ""
 
 #. T.Create
@@ -829,7 +1239,7 @@ msgstr ""
 
 #. T.DeleteDb
 #: ./src/modules/constants/translates.js
-msgid "Delete database"
+msgid "Delete from database"
 msgstr ""
 
 #. T.DeleteScheduleAction
@@ -892,7 +1302,7 @@ msgstr ""
 msgid "Deploy"
 msgstr ""
 
-#. T.Deploying
+#. T.Deploying, T.DEPLOYING
 #: ./src/modules/constants/translates.js
 msgid "Deploying"
 msgstr ""
@@ -1665,6 +2075,11 @@ msgstr ""
 #. T.ATTACH_SEC_GROUP
 #: ./src/modules/constants/translates.js
 msgid "Attach security group"
+msgstr ""
+
+#. T.BACKUP_CANCEL
+#: ./src/modules/constants/translates.js
+msgid "Cancel backup"
 msgstr ""
 
 #. T.BACKUP_CONFIGURE
@@ -2719,7 +3134,7 @@ msgstr ""
 
 #. T.SomethingWrong
 #: ./src/modules/constants/translates.js
-msgid "Something go wrong"
+msgid "Something went wrong"
 msgstr ""
 
 #. T.CannotConnectOneFlow
@@ -2997,6 +3412,191 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
+#. T.ApplyRuleTo
+#: ./src/modules/constants/translates.js
+msgid "Apply this rule to"
+msgstr ""
+
+#. T.AUser
+#: ./src/modules/constants/translates.js
+msgid "A user"
+msgstr ""
+
+#. T.AGroup
+#: ./src/modules/constants/translates.js
+msgid "A group"
+msgstr ""
+
+#. T.AllUsers
+#: ./src/modules/constants/translates.js
+msgid "All users"
+msgstr ""
+
+#. T.ReservationTarget
+#: ./src/modules/constants/translates.js
+msgid "Reservation target"
+msgstr ""
+
+#. T.CreateAppFrom
+#: ./src/modules/constants/translates.js
+msgid "Create the app from"
+msgstr ""
+
+#. T.AddressRangeType
+#: ./src/modules/constants/translates.js
+msgid "Address range type"
+msgstr ""
+
+#. T.HostPolicy
+#: ./src/modules/constants/translates.js
+msgid "Host policy"
+msgstr ""
+
+#. T.DatastorePolicy
+#: ./src/modules/constants/translates.js
+msgid "Datastore policy"
+msgstr ""
+
+#. T.HostPolicyPackingConcept
+#: ./src/modules/constants/translates.js
+msgid "Prefer hosts with more running VMs to consolidate workloads."
+msgstr ""
+
+#. T.HostPolicyStripingConcept
+#: ./src/modules/constants/translates.js
+msgid "Prefer hosts with fewer running VMs to spread workloads."
+msgstr ""
+
+#. T.HostPolicyLoadAwareConcept
+#: ./src/modules/constants/translates.js
+msgid "Prefer hosts with more free CPU capacity."
+msgstr ""
+
+#. T.DatastorePolicyPackingConcept
+#: ./src/modules/constants/translates.js
+msgid "Prefer datastores with less free space to consolidate disk images."
+msgstr ""
+
+#. T.DatastorePolicyStripingConcept
+#: ./src/modules/constants/translates.js
+msgid "Prefer datastores with more free space to spread disk images."
+msgstr ""
+
+#. T.AddressRangeIPv4Concept
+#: ./src/modules/constants/translates.js
+msgid "A range of IPv4 addresses, each with a MAC address."
+msgstr ""
+
+#. T.AddressRangeDualStackConcept
+#: ./src/modules/constants/translates.js
+msgid "A range with both IPv4 and IPv6 addresses."
+msgstr ""
+
+#. T.AddressRangeIPv6Concept
+#: ./src/modules/constants/translates.js
+msgid "A range of IPv6 addresses."
+msgstr ""
+
+#. T.AddressRangeIPv6StaticConcept
+#: ./src/modules/constants/translates.js
+msgid "A range of IPv6 addresses without SLAAC."
+msgstr ""
+
+#. T.AddressRangeEthernetConcept
+#: ./src/modules/constants/translates.js
+msgid "A range of MAC addresses for Ethernet or DHCP networking."
+msgstr ""
+
+#. T.BridgedDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Connect virtual machines through a Linux bridge."
+msgstr ""
+
+#. T.SecurityGroupsDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Use a Linux bridge with security group filtering."
+msgstr ""
+
+#. T.Dot1QDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Isolate virtual networks using 802.1Q VLANs."
+msgstr ""
+
+#. T.VxlanDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Create an overlay network using VXLAN."
+msgstr ""
+
+#. T.OpenVSwitchDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Connect virtual machines through Open vSwitch."
+msgstr ""
+
+#. T.OpenVSwitchVxlanDriverConcept
+#: ./src/modules/constants/translates.js
+msgid "Create a VXLAN overlay using Open vSwitch."
+msgstr ""
+
+#. T.KvmHypervisorConcept
+#: ./src/modules/constants/translates.js
+msgid "Kernel-based virtual machines"
+msgstr ""
+
+#. T.QemuHypervisorConcept
+#: ./src/modules/constants/translates.js
+msgid "Software emulation through QEMU."
+msgstr ""
+
+#. T.LxcHypervisorConcept
+#: ./src/modules/constants/translates.js
+msgid "Linux system containers"
+msgstr ""
+
+#. T.DummyHypervisorConcept
+#: ./src/modules/constants/translates.js
+msgid "Dummy hypervisor for development purposes"
+msgstr ""
+
+#. T.CustomHypervisorConcept
+#: ./src/modules/constants/translates.js
+msgid "Use custom virtualization and monitoring drivers."
+msgstr ""
+
+#. T.ImageDatastoreConcept
+#: ./src/modules/constants/translates.js
+msgid "Stores virtual disk images"
+msgstr ""
+
+#. T.SystemDatastoreConcept
+#: ./src/modules/constants/translates.js
+msgid "Stores virtual machine disks"
+msgstr ""
+
+#. T.FileDatastoreConcept
+#: ./src/modules/constants/translates.js
+msgid "Stores files and kernels"
+msgstr ""
+
+#. T.BackupDatastoreConcept
+#: ./src/modules/constants/translates.js
+msgid "Stores virtual machine backups."
+msgstr ""
+
+#. T.MarketplaceImageSourceConcept
+#: ./src/modules/constants/translates.js
+msgid "Choose an image to create an appliance"
+msgstr ""
+
+#. T.MarketplaceVmSourceConcept
+#: ./src/modules/constants/translates.js
+msgid "Choose a virtual machine to create an appliance"
+msgstr ""
+
+#. T.MarketplaceVmTemplateSourceConcept
+#: ./src/modules/constants/translates.js
+msgid "Choose a VM template to create an appliance"
+msgstr ""
+
 #. T.ConfigureInputs
 #: ./src/modules/constants/translates.js
 msgid "Configure inputs"
@@ -3130,6 +3730,16 @@ msgstr ""
 #. T.View
 #: ./src/modules/constants/translates.js
 msgid "View"
+msgstr ""
+
+#. T.ViewMore
+#: ./src/modules/constants/translates.js
+msgid "View more"
+msgstr ""
+
+#. T.ViewLess
+#: ./src/modules/constants/translates.js
+msgid "View less"
 msgstr ""
 
 #. T.ViewSnapshots
@@ -4212,7 +4822,7 @@ msgstr ""
 msgid "Showing retained execution records. History is limited by configured log retention."
 msgstr ""
 
-#. T.HookExecutionDetails
+#. T.HookExecutionDetails, T.Details
 #: ./src/modules/constants/translates.js
 msgid "Details"
 msgstr ""
@@ -6227,7 +6837,7 @@ msgstr ""
 msgid "VR Templates"
 msgstr ""
 
-#. T.Selected
+#. T.Selected, T.SnapshotSelected
 #: ./src/modules/constants/translates.js
 msgid "Selected"
 msgstr ""
@@ -6245,6 +6855,16 @@ msgstr ""
 #. T.Inspect
 #: ./src/modules/constants/translates.js
 msgid "Inspect"
+msgstr ""
+
+#. T.PlatformResources
+#: ./src/modules/constants/translates.js
+msgid "Platform Resources"
+msgstr ""
+
+#. T.PlatformResourcesTooltip
+#: ./src/modules/constants/translates.js
+msgid "Controls permissions for OpenNebula documents used by platform services, including OneFlow, OneForm, OneKS, OneLLM, and other document-based components. Applies to all document types, not to the infrastructure resources they manage."
 msgstr ""
 
 #. T.Service
@@ -6310,6 +6930,11 @@ msgstr ""
 #. T.VirtualRouterNICAdd
 #: ./src/modules/constants/translates.js
 msgid "Add NIC"
+msgstr ""
+
+#. T.VirtualRouterNICOptional
+#: ./src/modules/constants/translates.js
+msgid "NICs are optional. You can attach them after creation."
 msgstr ""
 
 #. T.VirtualRouterNICNetworkName
@@ -6390,6 +7015,11 @@ msgstr ""
 #. T.RAW, T.Raw
 #: ./src/modules/constants/translates.js
 msgid "Raw"
+msgstr ""
+
+#. T.CPU_MODEL, T.CpuModel
+#: ./src/modules/constants/translates.js
+msgid "CPU Model"
 msgstr ""
 
 #. T.CONTEXT, T.Context
@@ -7142,6 +7772,11 @@ msgstr ""
 msgid "Attach a disk from an existing OpenNebula image stored in a datastore."
 msgstr ""
 
+#. T.ImagePermissionWarning
+#: ./src/modules/constants/translates.js
+msgid "You do not have permission to view this image. Please ask your administrator to grant you permission to access this image."
+msgstr ""
+
 #. T.Snapshot
 #: ./src/modules/constants/translates.js
 msgid "Snapshot"
@@ -7517,6 +8152,31 @@ msgstr ""
 msgid "Available Functions"
 msgstr ""
 
+#. T.SrIovRole
+#: ./src/modules/constants/translates.js
+msgid "SR-IOV role"
+msgstr ""
+
+#. T.PhysicalFunction
+#: ./src/modules/constants/translates.js
+msgid "Physical function"
+msgstr ""
+
+#. T.PhysicalFunctionConcept
+#: ./src/modules/constants/translates.js
+msgid "The scheduler picks an available VF from the PF identified by interface name"
+msgstr ""
+
+#. T.EswitchMode
+#: ./src/modules/constants/translates.js
+msgid "eSwitch mode"
+msgstr ""
+
+#. T.PciPhysicalFunctionConcept
+#: ./src/modules/constants/translates.js
+msgid "The scheduler allocates an available VF from this physical function on the scheduled host. This does not pin the VM to the host shown in the list. Availability reflects monitored VFs."
+msgstr ""
+
 #. T.AvailableDevices
 #: ./src/modules/constants/translates.js
 msgid "Available Devices"
@@ -7529,7 +8189,7 @@ msgstr ""
 
 #. T.PciAutomaticSchedulingConcept
 #: ./src/modules/constants/translates.js
-msgid "The scheduler picks the best available function on the selected device. Addresses show the device without the function suffix (.x). Leave unselected to let the scheduler choose freely."
+msgid "The scheduler picks an available function matching the selected device type."
 msgstr ""
 
 #. T.PciManualSchedulingConcept
@@ -7635,6 +8295,46 @@ msgstr ""
 #. T.VmSnapshotNotAvailable
 #: ./src/modules/constants/translates.js
 msgid "Taking snapshots is not available."
+msgstr ""
+
+#. T.Relationships
+#: ./src/modules/constants/translates.js
+msgid "Relationships"
+msgstr ""
+
+#. T.ActiveSnapshotIs
+#: ./src/modules/constants/translates.js
+msgid "the Active snapshot is"
+msgstr ""
+
+#. T.RestoreUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Restore unavailable."
+msgstr ""
+
+#. T.DiskSnapshotRestoreUnavailable
+#: ./src/modules/constants/translates.js
+msgid "The VM must be powered off to restore a disk snapshot. Power it off first, then restore."
+msgstr ""
+
+#. T.SnapshotRestoreWarning
+#: ./src/modules/constants/translates.js
+msgid "Restoring returns the VM to this recovery point. Changes since then are lost."
+msgstr ""
+
+#. T.DiskSnapshotRestoreWarning
+#: ./src/modules/constants/translates.js
+msgid "Restoring returns this disk to this recovery point. Changes written to this disk since then are lost."
+msgstr ""
+
+#. T.SnapshotRelationshipsConcept
+#: ./src/modules/constants/translates.js
+msgid "Selected is the snapshot you’re inspecting. Active is the point the disk currently follows. Choosing a snapshot here only shows its details; it doesn’t restore anything."
+msgstr ""
+
+#. T.IfYouRestoreThisSnapshot
+#: ./src/modules/constants/translates.js
+msgid "If you restore this snapshot"
 msgstr ""
 
 #. T.VmSnapshotReferLogs
@@ -7902,6 +8602,11 @@ msgstr ""
 msgid "No NICs"
 msgstr ""
 
+#. T.NoNicsAdded
+#: ./src/modules/constants/translates.js
+msgid "No NICs added"
+msgstr ""
+
 #. T.AttachedNicsWillAppearHere
 #: ./src/modules/constants/translates.js
 msgid "Attached NICs will appear here. Please, click on Attach NIC to attach a NIC."
@@ -8055,6 +8760,11 @@ msgstr ""
 #. T.AllowUsersToModifyVirtualCpu
 #: ./src/modules/constants/translates.js
 msgid "Allow users to modify this template's default Virtual CPU on instantiate"
+msgstr ""
+
+#. T.RestrictedUserInputModification
+#: ./src/modules/constants/translates.js
+msgid "This input cannot be changed because it's restricted."
 msgstr ""
 
 #. T.EnableHotResize
@@ -8512,14 +9222,14 @@ msgstr ""
 msgid "Firmware secure"
 msgstr ""
 
-#. T.CpuModel
-#: ./src/modules/constants/translates.js
-msgid "CPU Model"
-msgstr ""
-
 #. T.CpuFeature
 #: ./src/modules/constants/translates.js
 msgid "CPU Features"
+msgstr ""
+
+#. T.CpuFeaturesDisabled
+#: ./src/modules/constants/translates.js
+msgid "CPU Features Disabled"
 msgstr ""
 
 #. T.CustomPath
@@ -10182,6 +10892,11 @@ msgstr ""
 msgid "Total clusters"
 msgstr ""
 
+#. T.Step
+#: ./src/modules/constants/translates.js
+msgid "Step"
+msgstr ""
+
 #. T.Completed
 #: ./src/modules/constants/translates.js
 msgid "Completed"
@@ -10245,6 +10960,11 @@ msgstr ""
 #. T.NetworkMode
 #: ./src/modules/constants/translates.js
 msgid "Network mode"
+msgstr ""
+
+#. T.CustomVNMAD
+#: ./src/modules/constants/translates.js
+msgid "Network driver (VN_MAD)"
 msgstr ""
 
 #. T.Bridge
@@ -10902,7 +11622,7 @@ msgstr ""
 msgid "Real CPU"
 msgstr ""
 
-#. T.Gpu
+#. T.Gpu, T.GPU
 #: ./src/modules/constants/translates.js
 msgid "GPU"
 msgstr ""
@@ -11562,6 +12282,11 @@ msgstr ""
 msgid "\n    This field must follow the RFC 1123 standard for hostnames. It must be lowercase alphanumeric or hyphens, and start/end with an alphanumeric character. Maximum 63 characters allowed.\n  "
 msgstr ""
 
+#. T.ModelDescriptionTooltip
+#: ./src/modules/constants/translates.js
+msgid "\n    Describe what this model is intended for.\n  "
+msgstr ""
+
 #. T.CacheMaxSize
 #: ./src/modules/constants/translates.js
 msgid "Maximum percentage of disk (cache path), to be allocated for caching."
@@ -11772,6 +12497,11 @@ msgstr ""
 msgid "Number"
 msgstr ""
 
+#. T.PositiveNumber
+#: ./src/modules/constants/translates.js
+msgid "Enter a positive finite number."
+msgstr ""
+
 #. T.NumberFloat
 #: ./src/modules/constants/translates.js
 msgid "Number float"
@@ -11970,6 +12700,311 @@ msgstr ""
 #. T.NotSnapshotCurrently
 #: ./src/modules/constants/translates.js
 msgid "There are currently no snapshots associated with this image"
+msgstr ""
+
+#. T.PortMirroring
+#: ./src/modules/constants/translates.js
+msgid "Port Mirroring"
+msgstr ""
+
+#. T.MirrorOnNetwork
+#: ./src/modules/constants/translates.js
+msgid "Port mirror on %1$s #%2$s"
+msgstr ""
+
+#. T.MirrorVMSearch
+#: ./src/modules/constants/translates.js
+msgid "Search by name or ID"
+msgstr ""
+
+#. T.MirrorVMSearchInterface
+#: ./src/modules/constants/translates.js
+msgid "Choose an interface"
+msgstr ""
+
+#. T.MirrorChooseVMFirst
+#: ./src/modules/constants/translates.js
+msgid "Choose a virtual machine first"
+msgstr ""
+
+#. T.MirrorCreate
+#: ./src/modules/constants/translates.js
+msgid "Create mirror"
+msgstr ""
+
+#. T.MirrorEdit
+#: ./src/modules/constants/translates.js
+msgid "Edit mirror"
+msgstr ""
+
+#. T.MirrorDelete
+#: ./src/modules/constants/translates.js
+msgid "Delete mirror"
+msgstr ""
+
+#. T.MirrorTrafficSource
+#: ./src/modules/constants/translates.js
+msgid "Traffic source"
+msgstr ""
+
+#. T.MirrorReview
+#: ./src/modules/constants/translates.js
+msgid "Review"
+msgstr ""
+
+#. T.MirrorDestination
+#: ./src/modules/constants/translates.js
+msgid "Destination"
+msgstr ""
+
+#. T.MirrorChooseDestinationType
+#: ./src/modules/constants/translates.js
+msgid "Choose a type to set its destination."
+msgstr ""
+
+#. T.MirrorDestinationKey
+#: ./src/modules/constants/translates.js
+msgid "key %s"
+msgstr ""
+
+#. T.MirrorDirection
+#: ./src/modules/constants/translates.js
+msgid "Direction"
+msgstr ""
+
+#. T.MirrorDirectionDescription
+#: ./src/modules/constants/translates.js
+msgid "Which direction of traffic to copy."
+msgstr ""
+
+#. T.MirrorDirectionIn
+#: ./src/modules/constants/translates.js
+msgid "In"
+msgstr ""
+
+#. T.MirrorDirectionOut
+#: ./src/modules/constants/translates.js
+msgid "Out"
+msgstr ""
+
+#. T.MirrorDirectionBoth
+#: ./src/modules/constants/translates.js
+msgid "Both"
+msgstr ""
+
+#. T.MirrorUnsupportedDriver
+#: ./src/modules/constants/translates.js
+msgid "Port mirroring requires an Open vSwitch or Open vSwitch VXLAN network"
+msgstr ""
+
+#. T.MirrorOutputVLAN
+#: ./src/modules/constants/translates.js
+msgid "Output VLAN"
+msgstr ""
+
+#. T.MirrorOutputVLANHint
+#: ./src/modules/constants/translates.js
+msgid "A VLAN ID from 1 to 4094 that carries the copied traffic."
+msgstr ""
+
+#. T.MirrorRemoteIP
+#: ./src/modules/constants/translates.js
+msgid "Remote IP"
+msgstr ""
+
+#. T.MirrorRemoteIPHint
+#: ./src/modules/constants/translates.js
+msgid "IPv4 address that receives the copied traffic."
+msgstr ""
+
+#. T.MirrorLocalIP
+#: ./src/modules/constants/translates.js
+msgid "Local IP"
+msgstr ""
+
+#. T.MirrorNotSet
+#: ./src/modules/constants/translates.js
+msgid "Not set"
+msgstr ""
+
+#. T.MirrorLocalIPHint
+#: ./src/modules/constants/translates.js
+msgid "IPv4 address or interface reference, e.g. interface:eth0"
+msgstr ""
+
+#. T.MirrorInvalidLocalIP
+#: ./src/modules/constants/translates.js
+msgid "Enter an IPv4 address or an interface reference such as interface:eth0"
+msgstr ""
+
+#. T.MirrorERSPANType
+#: ./src/modules/constants/translates.js
+msgid "ERSPAN type"
+msgstr ""
+
+#. T.MirrorERSPANTypeConcept
+#: ./src/modules/constants/translates.js
+msgid "ERSPAN packet format supported by the collector. Type II includes a source index; Type III includes a hardware ID. Select the format expected by your collector."
+msgstr ""
+
+#. T.MirrorERSPANKey
+#: ./src/modules/constants/translates.js
+msgid "ERSPAN key"
+msgstr ""
+
+#. T.MirrorERSPANKeyConcept
+#: ./src/modules/constants/translates.js
+msgid "Session identifier carried in the ERSPAN packets, allowing the collector to distinguish mirroring sessions. Enter a decimal whole number from 0 to 1023, matching the collector's configuration where required."
+msgstr ""
+
+#. T.MirrorERSPANKeyHint
+#: ./src/modules/constants/translates.js
+msgid "A whole number from 0 to 1023."
+msgstr ""
+
+#. T.MirrorERSPANIndex
+#: ./src/modules/constants/translates.js
+msgid "ERSPAN index"
+msgstr ""
+
+#. T.MirrorERSPANIndexConcept
+#: ./src/modules/constants/translates.js
+msgid "Source identifier carried in Type II packets, allowing the collector to distinguish mirrored sources. Enter a decimal whole number from 0 to 1048575. Defaults to 0 if omitted."
+msgstr ""
+
+#. T.MirrorERSPANHWID
+#: ./src/modules/constants/translates.js
+msgid "ERSPAN hardware ID"
+msgstr ""
+
+#. T.MirrorERSPANHWIDConcept
+#: ./src/modules/constants/translates.js
+msgid "Hardware identifier carried in Type III packets, allowing the collector to distinguish originating devices. This is a configured identifier, not a value discovered from the host hardware. Enter a decimal whole number from 0 to 63. Defaults to 0 if omitted."
+msgstr ""
+
+#. T.MirrorSourceInterfaces
+#: ./src/modules/constants/translates.js
+msgid "Source interfaces"
+msgstr ""
+
+#. T.MirrorSourceInterfacesDescription
+#: ./src/modules/constants/translates.js
+msgid "Each row is one interface of a virtual machine on %s. Only virtual machines with an interface on this network are listed."
+msgstr ""
+
+#. T.MirrorSourceVLANs
+#: ./src/modules/constants/translates.js
+msgid "Source VLAN IDs"
+msgstr ""
+
+#. T.MirrorSourceVLANsTitle
+#: ./src/modules/constants/translates.js
+msgid "Source VLANs"
+msgstr ""
+
+#. T.MirrorNoSourceInterfaces
+#: ./src/modules/constants/translates.js
+msgid "No source interfaces selected."
+msgstr ""
+
+#. T.MirrorNoIPAddress
+#: ./src/modules/constants/translates.js
+msgid "No IP address"
+msgstr ""
+
+#. T.MirrorVM
+#: ./src/modules/constants/translates.js
+msgid "Virtual machine"
+msgstr ""
+
+#. T.MirrorInterface
+#: ./src/modules/constants/translates.js
+msgid "Interface"
+msgstr ""
+
+#. T.MirrorAddSource
+#: ./src/modules/constants/translates.js
+msgid "Add source"
+msgstr ""
+
+#. T.MirrorRemoveSource
+#: ./src/modules/constants/translates.js
+msgid "Remove source"
+msgstr ""
+
+#. T.MirrorAutoSelectedInterface
+#: ./src/modules/constants/translates.js
+msgid "Selected automatically. It's the only interface on this network"
+msgstr ""
+
+#. T.MirrorInterfacesOnNetwork
+#: ./src/modules/constants/translates.js
+msgid "%1$s interfaces on this network"
+msgstr ""
+
+#. T.MirrorSourceUnavailable
+#: ./src/modules/constants/translates.js
+msgid "This interface is no longer available on the current network"
+msgstr ""
+
+#. T.MirrorSourceLoadError
+#: ./src/modules/constants/translates.js
+msgid "Could not load virtual machines. Refresh to try again."
+msgstr ""
+
+#. T.MirrorNoSourceVMs
+#: ./src/modules/constants/translates.js
+msgid "No visible virtual machines have an interface on this network"
+msgstr ""
+
+#. T.MirrorDuplicateSource
+#: ./src/modules/constants/translates.js
+msgid "Each VM/interface pair can only be selected once"
+msgstr ""
+
+#. T.MirrorInvalidVLAN
+#: ./src/modules/constants/translates.js
+msgid "Enter a whole VLAN ID between 0 and 4094"
+msgstr ""
+
+#. T.MirrorDuplicateVLAN
+#: ./src/modules/constants/translates.js
+msgid "Each source VLAN ID can only be added once"
+msgstr ""
+
+#. T.MirrorVLANHint
+#: ./src/modules/constants/translates.js
+msgid "VLAN IDs from 0 to 4094. Separate IDs with Enter, a space or a comma"
+msgstr ""
+
+#. T.MirrorEditSourcesHint
+#: ./src/modules/constants/translates.js
+msgid "Add or remove source interfaces from the mirror details"
+msgstr ""
+
+#. T.MirrorInvalidConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Check the configuration and traffic sources"
+msgstr ""
+
+#. T.MirrorGone
+#: ./src/modules/constants/translates.js
+msgid "This mirror no longer exists. Refresh the network."
+msgstr ""
+
+#. T.MirrorCreated
+#: ./src/modules/constants/translates.js
+msgid "Mirror created"
+msgstr ""
+
+#. T.MirrorUpdated
+#: ./src/modules/constants/translates.js
+msgid "Mirror updated"
+msgstr ""
+
+#. T.MirrorDeleted
+#: ./src/modules/constants/translates.js
+msgid "Mirror deleted"
 msgstr ""
 
 #. T.validation.mixed.default
@@ -12420,6 +13455,16 @@ msgstr ""
 #. T.groups.view.groupadmin.description
 #: ./src/modules/constants/translates.js
 msgid "View used by the admin users of the group"
+msgstr ""
+
+#. T.groups.view.aioperator.name
+#: ./src/modules/constants/translates.js
+msgid "AI Operator view"
+msgstr ""
+
+#. T.groups.view.aioperator.description
+#: ./src/modules/constants/translates.js
+msgid "View used by AI operators with KUbernetes and Inference sections"
 msgstr ""
 
 #. T.users.actions.add.to.group
@@ -13527,6 +14572,321 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
+#. T.Sources
+#: ./src/modules/constants/translates.js
+msgid "Sources"
+msgstr ""
+
+#. T.BasicModelConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Basic Model Configuration"
+msgstr ""
+
+#. T.ModelSourceTooltip
+#: ./src/modules/constants/translates.js
+msgid "Provider hosting the model. The selected source determines the configuration fields in the next step."
+msgstr ""
+
+#. T.ModelSourceConfiguration
+#: ./src/modules/constants/translates.js
+msgid "%s Configuration"
+msgstr ""
+
+#. T.SourceConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Source Configuration"
+msgstr ""
+
+#. T.BasicDeploymentConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Basic Deployment Configuration"
+msgstr ""
+
+#. T.DeploymentLocation
+#: ./src/modules/constants/translates.js
+msgid "Deployment Location"
+msgstr ""
+
+#. T.DeploymentCapacity
+#: ./src/modules/constants/translates.js
+msgid "Deployment Capacity"
+msgstr ""
+
+#. T.KubernetesManifestConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Kubernetes Manifest Configuration"
+msgstr ""
+
+#. T.CreateDeployment
+#: ./src/modules/constants/translates.js
+msgid "Create Deployment"
+msgstr ""
+
+#. T.NoDeploymentsYet
+#: ./src/modules/constants/translates.js
+msgid "No deployments yet"
+msgstr ""
+
+#. T.NoDeploymentsFound
+#: ./src/modules/constants/translates.js
+msgid "No deployments found"
+msgstr ""
+
+#. T.AddDeploymentDescription
+#: ./src/modules/constants/translates.js
+msgid "Deploy a registered model on a K8s Cluster."
+msgstr ""
+
+#. T.NoOneLlmClusters
+#: ./src/modules/constants/translates.js
+msgid "No K8s Clusters ready for model deployment"
+msgstr ""
+
+#. T.OneLlmClusterRequirements
+#: ./src/modules/constants/translates.js
+msgid "None of the K8s Clusters you can access meets the OneLLM deployment requirements. Create a K8s Cluster or prepare an existing one with all of the following:"
+msgstr ""
+
+#. T.OneLlmClusterRunningRequirement
+#: ./src/modules/constants/translates.js
+msgid "K8s Cluster in RUNNING state."
+msgstr ""
+
+#. T.OneLlmClusterMonitorRequirement
+#: ./src/modules/constants/translates.js
+msgid "K8s Cluster monitoring enabled."
+msgstr ""
+
+#. T.OneLlmClusterWorkersRequirement
+#: ./src/modules/constants/translates.js
+msgid "At least one RUNNING worker NodeGroup of family onellm with ready VMs."
+msgstr ""
+
+#. T.OneLlmClusterApplicationRequirement
+#: ./src/modules/constants/translates.js
+msgid "OneLLM Ready application with installation complete and no failed components."
+msgstr ""
+
+#. T.Engine
+#: ./src/modules/constants/translates.js
+msgid "Engine"
+msgstr ""
+
+#. T.Orchestrator
+#: ./src/modules/constants/translates.js
+msgid "Orchestrator"
+msgstr ""
+
+#. T.DeploymentConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Deployment configuration"
+msgstr ""
+
+#. T.Manifest
+#: ./src/modules/constants/translates.js
+msgid "Manifest"
+msgstr ""
+
+#. T.AdvancedConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Advanced Configuration"
+msgstr ""
+
+#. T.EnableAdvancedYamlConfiguration
+#: ./src/modules/constants/translates.js
+msgid "Enable advanced YAML configuration"
+msgstr ""
+
+#. T.DeploymentAdvancedDescription
+#: ./src/modules/constants/translates.js
+msgid "OneLLM uses the settings from the previous steps to generate the Kubernetes manifest for your deployment. You can optionally edit the YAML to enable advanced or custom capabilities."
+msgstr ""
+
+#. T.DeploymentManifestWarning
+#: ./src/modules/constants/translates.js
+msgid "Changing internal names, namespaces or labels may prevent OneLLM from managing this Deployment correctly."
+msgstr ""
+
+#. T.DeploymentManifestRequired
+#: ./src/modules/constants/translates.js
+msgid "Generate a non-empty YAML manifest to continue."
+msgstr ""
+
+#. T.DeploymentManifestOutdated
+#: ./src/modules/constants/translates.js
+msgid "The form settings have changed. Open Advanced Configuration and enable advanced YAML configuration to regenerate the manifest."
+msgstr ""
+
+#. T.DeploymentPreviewFailed
+#: ./src/modules/constants/translates.js
+msgid "Could not generate the YAML manifest. Review the previous steps and retry."
+msgstr ""
+
+#. T.DeploymentDescriptionTooltip
+#: ./src/modules/constants/translates.js
+msgid "Describe what this deployment is intended for."
+msgstr ""
+
+#. T.DeploymentModelTooltip
+#: ./src/modules/constants/translates.js
+msgid "Registered model to be deployed."
+msgstr ""
+
+#. T.DeploymentClusterTooltip
+#: ./src/modules/constants/translates.js
+msgid "K8s Cluster where the model will be deployed. Only clusters with an OneLLM worker group and OneLLM Ready application installed are shown."
+msgstr ""
+
+#. T.DeploymentEngineTooltip
+#: ./src/modules/constants/translates.js
+msgid "Inference engine used to serve the model."
+msgstr ""
+
+#. T.DeploymentOrchestratorTooltip
+#: ./src/modules/constants/translates.js
+msgid "Orchestrator responsible for deploying and managing the model workload."
+msgstr ""
+
+#. T.DeploymentCpuTooltip
+#: ./src/modules/constants/translates.js
+msgid "Number of CPU cores allocated to the model workload."
+msgstr ""
+
+#. T.DeploymentGpuTooltip
+#: ./src/modules/constants/translates.js
+msgid "Number of GPUs allocated to the model workload."
+msgstr ""
+
+#. T.DeploymentInputsUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Engine and orchestrator inputs are required to continue."
+msgstr ""
+
+#. T.SuccessDeploymentStarted
+#: ./src/modules/constants/translates.js
+msgid "Deployment has started"
+msgstr ""
+
+#. T.DeploymentDeleteConfirmation
+#: ./src/modules/constants/translates.js
+msgid "Delete the selected deployments and start cleaning up their serving resources?"
+msgstr ""
+
+#. T.DeploymentRecoverDescription, T.OneKsRecoverConfirmation
+#: ./src/modules/constants/translates.js
+msgid "Choose a recovery action for the following resources."
+msgstr ""
+
+#. T.DeploymentCreationLogs
+#: ./src/modules/constants/translates.js
+msgid "The model deployment is being created. Follow its status and logs here, or continue in the background."
+msgstr ""
+
+#. T.SuccessDeploymentRetried
+#: ./src/modules/constants/translates.js
+msgid "Deployment retry started"
+msgstr ""
+
+#. T.ErrorDeploymentRetry
+#: ./src/modules/constants/translates.js
+msgid "Error retrying deployment"
+msgstr ""
+
+#. T.DeploymentRecoverRetryTooltip
+#: ./src/modules/constants/translates.js
+msgid "Retry the last failed deployment or cleanup operation."
+msgstr ""
+
+#. T.DeploymentRecoverSuccessTooltip
+#: ./src/modules/constants/translates.js
+msgid "Resolve the current deployment operation as successful."
+msgstr ""
+
+#. T.DeploymentRecoverFailureTooltip
+#: ./src/modules/constants/translates.js
+msgid "Resolve the current deployment operation as failed."
+msgstr ""
+
+#. T.DeploymentRecoverDeleteDbTooltip
+#: ./src/modules/constants/translates.js
+msgid "Remove the deployment record from the OpenNebula database and abandon its current operation. Kubernetes resources are left untouched."
+msgstr ""
+
+#. T.MemoryQuantity
+#: ./src/modules/constants/translates.js
+msgid "Enter a positive Kubernetes memory quantity, for example 8Gi."
+msgstr ""
+
+#. T.DeploymentMemoryTooltip
+#: ./src/modules/constants/translates.js
+msgid "Memory allocated to the model workload."
+msgstr ""
+
+#. T.Model
+#: ./src/modules/constants/translates.js
+msgid "Model"
+msgstr ""
+
+#. T.Models
+#: ./src/modules/constants/translates.js
+msgid "Models"
+msgstr ""
+
+#. T.CreateModel
+#: ./src/modules/constants/translates.js
+msgid "Create Model"
+msgstr ""
+
+#. T.NoModelsYet
+#: ./src/modules/constants/translates.js
+msgid "No models yet"
+msgstr ""
+
+#. T.AddModelForDeployment
+#: ./src/modules/constants/translates.js
+msgid "Create a model to make it available for a deployment."
+msgstr ""
+
+#. T.NoModelsFound
+#: ./src/modules/constants/translates.js
+msgid "No models found"
+msgstr ""
+
+#. T.TryDifferentSearch
+#: ./src/modules/constants/translates.js
+msgid "Try a different search or adjust your filters."
+msgstr ""
+
+#. T.ModelSourceInputsUnavailable
+#: ./src/modules/constants/translates.js
+msgid "Unable to load the selected source inputs. Select a source or retry."
+msgstr ""
+
+#. T.SuccessModelCreated
+#: ./src/modules/constants/translates.js
+msgid "Model successfully added"
+msgstr ""
+
+#. T.Deployments
+#: ./src/modules/constants/translates.js
+msgid "Deployments"
+msgstr ""
+
+#. T.Repository
+#: ./src/modules/constants/translates.js
+msgid "Repository"
+msgstr ""
+
+#. T.Revision
+#: ./src/modules/constants/translates.js
+msgid "Revision"
+msgstr ""
+
+#. T.Publisher
+#: ./src/modules/constants/translates.js
+msgid "Publisher"
+msgstr ""
+
 #. T.ConnectionValues
 #: ./src/modules/constants/translates.js
 msgid "Connection Values"
@@ -13722,6 +15082,11 @@ msgstr ""
 msgid "Replicas"
 msgstr ""
 
+#. T.TotalReplicas
+#: ./src/modules/constants/translates.js
+msgid "Total Replicas"
+msgstr ""
+
 #. T.KubernetesVersion
 #: ./src/modules/constants/translates.js
 msgid "K8s version"
@@ -13729,7 +15094,32 @@ msgstr ""
 
 #. T.KubernetesClusters
 #: ./src/modules/constants/translates.js
-msgid "Kubernetes Clusters"
+msgid "K8s Clusters"
+msgstr ""
+
+#. T.K8SCluster
+#: ./src/modules/constants/translates.js
+msgid "K8s Cluster"
+msgstr ""
+
+#. T.ClusterRouter
+#: ./src/modules/constants/translates.js
+msgid "Cluster Router"
+msgstr ""
+
+#. T.CreateK8sCluster
+#: ./src/modules/constants/translates.js
+msgid "Create K8s Cluster"
+msgstr ""
+
+#. T.SuccessK8sClusterCreated
+#: ./src/modules/constants/translates.js
+msgid "K8s Cluster created - #%s"
+msgstr ""
+
+#. T.ErrorK8sClusterOperation
+#: ./src/modules/constants/translates.js
+msgid "Error performing operation on K8s Cluster"
 msgstr ""
 
 #. T.Upgrade
@@ -13749,7 +15139,7 @@ msgstr ""
 
 #. T.WarningDeleteOneKsCluster
 #: ./src/modules/constants/translates.js
-msgid "Deleting this cluster will permanently destroy all associated resources including node groups, workloads, persistent volumes, and configurations. This action is irreversible."
+msgid "Deleting this K8s Cluster will permanently destroy all associated resources including node groups, workloads, persistent volumes, and configurations. This action is irreversible."
 msgstr ""
 
 #. T.WarningScalingOneKsCluster
@@ -13799,12 +15189,12 @@ msgstr ""
 
 #. T.NoNodeGroupsDescription
 #: ./src/modules/constants/translates.js
-msgid "This cluster does not currently have any Node Groups."
+msgid "This K8s Cluster does not currently have any Node Groups."
 msgstr ""
 
 #. T.NoNodeGroupsUntilClusterRunning
 #: ./src/modules/constants/translates.js
-msgid "This cluster does not currently have any Node Groups. Node Groups can be added once the cluster is running."
+msgid "This K8s Cluster does not currently have any Node Groups. Node Groups can be added once the K8s Cluster is running."
 msgstr ""
 
 #. T.NoNodeGroupSelected
@@ -13829,22 +15219,22 @@ msgstr ""
 
 #. T.oneks.form.create.general.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "Please, provide the general information for the Kubernetes cluster. Define a name and optionally add a description."
+msgid "Please, provide the general information for the K8s Cluster. Define a name and optionally add a description."
 msgstr ""
 
 #. T.oneks.form.create.public.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "Please, select one virtual network in the virtual networks table. The public network acts as a gateway to the Internet and provides external connectivity for the cluster."
+msgid "Please, select one virtual network in the virtual networks table. The public network acts as a gateway to the Internet and provides external connectivity for the K8s Cluster."
 msgstr ""
 
 #. T.oneks.form.create.private.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "Please, select one virtual network in the virtual networks table. This network provides isolation from the public Internet and is used for internal communication between cluster nodes."
+msgid "Please, select one virtual network in the virtual networks table. This network provides isolation from the public Internet and is used for internal communication between K8s Cluster nodes."
 msgstr ""
 
 #. T.oneks.form.create.family.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "Please, select a cluster family. The family defines the purpose of the control plane and its overall configuration for this Kubernetes cluster."
+msgid "Please, select a K8s Cluster family. The family defines the purpose of the control plane and its overall configuration for this K8s Cluster."
 msgstr ""
 
 #. T.oneks.form.create.family.error
@@ -13854,7 +15244,7 @@ msgstr ""
 
 #. T.oneks.form.create.flavour.help.parapraph
 #: ./src/modules/constants/translates.js
-msgid "Please, select a flavour. The flavour defines the specific configuration that will be used to deploy the control plane nodes for this cluster."
+msgid "Please, select a flavour. The flavour defines the specific configuration that will be used to deploy the control plane nodes for this K8s Cluster."
 msgstr ""
 
 #. T.oneks.form.create.flavours.error
@@ -13864,7 +15254,7 @@ msgstr ""
 
 #. T.oneks.form.create.userinputs.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "This section shows the resources and settings used to deploy the control plane nodes in the Kubernetes cluster."
+msgid "This section shows the resources and settings used to deploy the control plane nodes in the K8s Cluster."
 msgstr ""
 
 #. T.oneks.form.create.kubernetes_version.info
@@ -13874,17 +15264,17 @@ msgstr ""
 
 #. T.oneks.form.upgrade.kubernetes_version.help
 #: ./src/modules/constants/translates.js
-msgid "Select a Kubernetes version to upgrade the cluster. The selected version must be higher than the current version, downgrades are not supported."
+msgid "Select a Kubernetes version to upgrade the K8s Cluster. The selected version must be higher than the current version, downgrades are not supported."
 msgstr ""
 
 #. T.oneks.form.upgrade.kubernetes_version.up_to_date
 #: ./src/modules/constants/translates.js
-msgid "This cluster is already updated to the highest supported Kubernetes version: %s."
+msgid "This K8s Cluster is already updated to the highest supported Kubernetes version: %s."
 msgstr ""
 
 #. T.oneks.logs.create.logs
 #: ./src/modules/constants/translates.js
-msgid "Your cluster will appear in the clusters list with \"Creating\" status. The control plane nodes will be provisioned according to the selected flavour. This process typically takes 5–10 minutes."
+msgid "Your K8s Cluster will appear in the K8s Clusters list with \"Creating\" status. The control plane nodes will be provisioned according to the selected flavour. This process typically takes 5–10 minutes."
 msgstr ""
 
 #. T.oneks.form.create_nodegroup.general.help.paragraph
@@ -13914,12 +15304,12 @@ msgstr ""
 
 #. T.oneks.tab.info.kubeconfig.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "The K8S cluster must be running to display the kubeconfig."
+msgid "The K8s Cluster must be running to display the kubeconfig."
 msgstr ""
 
 #. T.oneks.tab.info.nodegroups.help.paragraph
 #: ./src/modules/constants/translates.js
-msgid "The K8S cluster must be running to display the Node Groups."
+msgid "The K8s Cluster must be running to display the Node Groups."
 msgstr ""
 
 #. T.SuccessNodeGroupCreated
@@ -13954,37 +15344,32 @@ msgstr ""
 
 #. T.CreatingNodeGroupCluster
 #: ./src/modules/constants/translates.js
-msgid "Creating node group cluster"
+msgid "Creating node group K8s Cluster"
 msgstr ""
 
 #. T.AddingNodeGroupCluster
 #: ./src/modules/constants/translates.js
-msgid "Adding node group cluster"
+msgid "Adding node group K8s Cluster"
 msgstr ""
 
 #. T.ScalingNodeGroupCluster
 #: ./src/modules/constants/translates.js
-msgid "Scaling node group cluster"
-msgstr ""
-
-#. T.RecoverOneKsCluster
-#: ./src/modules/constants/translates.js
-msgid "Recover OneKs Cluster"
+msgid "Scaling node group K8s Cluster"
 msgstr ""
 
 #. T.RecoverSeveralOneKsClusters
 #: ./src/modules/constants/translates.js
-msgid "Recover several OneKs Clusters"
+msgid "Recover several K8s Clusters"
 msgstr ""
 
 #. T.SuccessOneKsRetried
 #: ./src/modules/constants/translates.js
-msgid "OneKs cluster retried"
+msgid "K8s Cluster retried"
 msgstr ""
 
 #. T.ErrorOneKsRetried
 #: ./src/modules/constants/translates.js
-msgid "Error retrying OneKs cluster"
+msgid "Error retrying K8s Cluster"
 msgstr ""
 
 #. T.SuccessNodeGroupRecovered
@@ -14055,6 +15440,21 @@ msgstr ""
 #. T.DELETING_APPLICATION_FAILURE
 #: ./src/modules/constants/translates.js
 msgid "Deleting application failure"
+msgstr ""
+
+#. T.DEPLOYING_FAILURE
+#: ./src/modules/constants/translates.js
+msgid "Deployment failure"
+msgstr ""
+
+#. T.DELETING
+#: ./src/modules/constants/translates.js
+msgid "Deleting"
+msgstr ""
+
+#. T.DELETING_FAILURE
+#: ./src/modules/constants/translates.js
+msgid "Deletion failure"
 msgstr ""
 
 #. T.count

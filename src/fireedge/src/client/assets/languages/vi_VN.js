@@ -9,6 +9,7 @@ locale={
   "Users": "Người dùng",
   "Group": "Nhóm",
   "VDCs": "Các trung tâm dữ liệu ảo",
+  "CPU": "CPU",
   "Cluster": "Cụm",
   "Datastores": "Datastores",
   "Network Templates": "Mẫu mô hình mạng",
