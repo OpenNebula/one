@@ -116,8 +116,10 @@ const SECTIONS = (hypervisor, oneConfig, adminGroup) => [
 /** @type {Field} Boot order field */
 const BOOT_ORDER_FIELD = {
   name: 'OS.BOOT',
-  validation: string().trim().notRequired(),
-  // .default(() => ''),
+  validation: string()
+    .trim()
+    .notRequired()
+    .default(() => ''),
 }
 
 /**
