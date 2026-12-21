@@ -61,7 +61,7 @@ public:
 
     PKI(SqlDB * _db) : db(_db) {};
 
-    ~PKI() = default;
+    ~PKI() override = default;
 
     /**
      *  Bootstraps the database tables

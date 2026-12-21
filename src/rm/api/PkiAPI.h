@@ -37,23 +37,23 @@ protected:
         request.auth_op(AuthRequest::ADMIN);
     };
 
-    virtual ~PkiAPI() = default;
+    ~PkiAPI() override = default;
 
     /* API calls */
-    Request::ErrorCode init(const std::string& key_type,
-                            bool force,
-                            std::string& ca_pem,
-                            RequestAttributes& att);
+    static Request::ErrorCode init(const std::string& key_type,
+                                   bool force,
+                                   std::string& ca_pem,
+                                   RequestAttributes& att);
 
-    Request::ErrorCode ca(std::string& ca_pem, RequestAttributes& att);
+    static Request::ErrorCode ca(std::string& ca_pem, RequestAttributes& att);
 
-    Request::ErrorCode sign(const std::string& csr_pem,
-                            const std::string& service,
-                            const std::string& target,
-                            std::string& cert_pem,
-                            RequestAttributes& att);
+    static Request::ErrorCode sign(const std::string& csr_pem,
+                                   const std::string& service,
+                                   const std::string& target,
+                                   std::string& cert_pem,
+                                   RequestAttributes& att);
 
-    Request::ErrorCode list(std::string& xml, RequestAttributes& att);
+    static Request::ErrorCode list(std::string& xml, RequestAttributes& att);
 };
 
 /* -------------------------------------------------------------------------- */
