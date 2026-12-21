@@ -267,8 +267,8 @@ EOC
     ;;
 *centos/8*|*almalinux/8*|*rockylinux/8*)
     context_pkg=$(select_context_package "el8.noarch.rpm")
-    # Rocky Linux 8's package manager reads /dev/urandom during installation.
-    if [[ "$distro/$version" == rockylinux/8 ]]; then
+    # These EL8 package managers need /dev/urandom, unavailable on nodev FUSE mounts.
+    if [[ "$distro/$version" == rockylinux/8 || "$distro/$version" == almalinux/8 ]]; then
         image_options+=(--kernel-mount)
     fi
     commands=$(cat <<EOC
