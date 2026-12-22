@@ -255,39 +255,28 @@ class BackEndMySQL < OneDBBacKEnd
     end
 
     def backup(bck_file, federated = false)
-        cmd = "mysqldump -u #{@user} -p'#{@passwd}' -h #{@server} " <<
-              "-P #{@port} "
+        client_args = mysql_client_args
 
-        if federated
-            cmd << " --add-drop-table #{@db_name} "
-            cmd << FEDERATED_TABLES.join(' ')
-        else
-            cmd << "--add-drop-database --databases --add-drop-table #{@db_name} "
-        end
+        dump_args = if federated
+                        ['--add-drop-table', @db_name] + FEDERATED_TABLES
+                    else
+                        ['--add-drop-database', '--databases', '--add-drop-table', @db_name]
+                    end
 
-        cmd << " > #{bck_file}"
-
-        rc = system(cmd)
-
-        if !rc
-            raise "Unknown error running '#{cmd}'"
+        unless system('mysqldump', *client_args, *dump_args, :out => bck_file)
+            raise "Error dumping MySQL DB #{@db_name} at #{@server}."
         end
 
         if federated
-            cmd = "mysqldump -u #{@user} -p'#{@passwd}' -h #{@server} " <<
-                  "-P #{@port} #{@db_name} logdb --where=\"fed_index!=-1\" "<<
-                  " >> #{bck_file}"
-
-            rc = system(cmd)
-
-            if !rc
-                raise "Unknown error running '#{cmd}'"
+            unless system('mysqldump', *client_args, '--where=fed_index!=-1', @db_name, 'logdb',
+                          :out => [bck_file, 'a'])
+                raise "Error dumping federated log entries from MySQL DB #{@db_name} at #{@server}."
             end
         end
 
         puts "MySQL dump stored in #{bck_file}"
         puts "Use 'onedb restore' or restore the DB using the mysql command:"
-        puts "mysql -u user -h server -P port db_name < backup_file"
+        puts "mysql -u user -h server [-P port] db_name < backup_file"
         puts
     end
 
@@ -378,8 +367,7 @@ class BackEndMySQL < OneDBBacKEnd
                   " use -f to overwrite."
         end
 
-        rc = system("mysql -u #{@user} -p'#{@passwd}' -h #{@server} -P #{@port} #{@db_name} < #{bck_file}")
-        if !rc
+        unless system('mysql', *mysql_client_args, @db_name, :in => bck_file)
             raise "Error while restoring MySQL DB #{@db_name} at #{@server}."
         end
 
@@ -422,6 +410,16 @@ class BackEndMySQL < OneDBBacKEnd
     end
 
     private
+
+    def mysql_client_args
+        password_arg = @passwd.empty? ? '--skip-password' : "--password=#{@passwd}"
+        args = ["--user=#{@user}", password_arg, "--host=#{@server}"]
+
+        # A port of zero means the client default. Passing it explicitly can
+        # make MariaDB select TCP and break local UNIX socket authentication.
+        args << "--port=#{@port}" unless @port.to_s == '0'
+        args
+    end
 
     def connect_db
         passwd = CGI.escape(@passwd)
