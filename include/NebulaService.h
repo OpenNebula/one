@@ -143,7 +143,7 @@ public:
      */
     static std::string code_version()
     {
-        return "7.5.80"; // bump version
+        return "7.6.0"; // bump version
     }
 
     /**

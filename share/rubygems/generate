@@ -19,7 +19,7 @@
 require 'fileutils'
 require 'tmpdir'
 
-VERSION = '7.5.80'
+VERSION = '7.6.0'
 
 GRPC_PROTO_FILES_DIR='src/rm/grpc/proto'
 GRPC_TARGET_DIR='src/oca/ruby/opennebula/grpc'

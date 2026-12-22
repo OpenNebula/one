@@ -36,7 +36,7 @@ install_requires = [
 if sys.version_info[0] < 3:
     install_requires.append('future')
 
-version = '7.5.80'
+version = '7.6.0'
 
 # mark pre-release
 v1 = int(version.split('.')[1])
