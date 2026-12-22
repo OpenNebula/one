@@ -413,6 +413,22 @@ function force_shutdown {
     fi
 }
 
+# Checks that a KVM domain is off. virsh fails for a missing domain, but also
+# when libvirt is down or restarting, so the QEMU process has to be gone too.
+# Parameter is the deploy_id (domain UUID). Returns 0 if the domain is off,
+# 1 if it's active and 2 if it's running but libvirt doesn't report it
+function is_domain_off
+{
+    virsh --connect $LIBVIRT_URI --readonly domid "$1" 2>/dev/null | grep -q '[0-9]' && return 1
+
+    # If ps fails or hangs, there's no proof that the domain is off
+    procs=$(timeout 10 ps -ww -eo args=) || return 2
+
+    [[ $procs == *"-uuid $1 "* ]] && return 2
+
+    return 0
+}
+
 function contains {
     LIST=$1
     ELEMENT=$2
