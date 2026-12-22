@@ -360,6 +360,11 @@ void LifeCycleManager::trigger_deploy_success(int vid)
                   vm->get_lcm_state() == VirtualMachine::BOOT_UNDEPLOY_FAILURE ||
                   vm->get_lcm_state() == VirtualMachine::BOOT_FAILURE )
         {
+            if ( vm->get_lcm_state() != VirtualMachine::BOOT_UNKNOWN )
+            {
+                vm->set_running_stime(time(0));
+            }
+
             vm->set_state(VirtualMachine::RUNNING);
 
             vm->clear_action();
