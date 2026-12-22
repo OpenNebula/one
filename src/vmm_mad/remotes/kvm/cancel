@@ -25,23 +25,29 @@ TIMEOUT=60
 
 function destroy_and_monitor
 {
+    is_domain_off "$deploy_id"
+    rc=$?
+
+    # Already off (0), or libvirt is down and can't destroy it yet (2)
+    [ $rc -eq 1 ] || return $rc
+
     # Get datastore path to get vm.xml
     DATASTORE="$(/usr/libexec/one/vgpu "DATASTORE" "$deploy_id")"
-
-    virsh --connect $LIBVIRT_URI --readonly dominfo $deploy_id > /dev/null 2>&1 || return 0
 
     virsh --connect $LIBVIRT_URI destroy $deploy_id
 
     # Destroy vGPU (only if suported by node)
     (sudo -l | grep -q vgpu) && sudo /usr/libexec/one/vgpu "DELETE" "$DATASTORE/vm.xml"
 
-    virsh --connect $LIBVIRT_URI --readonly dominfo $deploy_id > /dev/null 2>&1
-    [ "x$?" != "x0" ]
+    is_domain_off "$deploy_id"
 }
 
 retry $TIMEOUT destroy_and_monitor
 
 if [ "x$?" != "x0" ]; then
+    # Log the reason if libvirt is down
+    virsh --connect $LIBVIRT_URI --readonly domid $deploy_id > /dev/null
+
     error_message "Could not destroy $deploy_id"
     exit 1
 fi
