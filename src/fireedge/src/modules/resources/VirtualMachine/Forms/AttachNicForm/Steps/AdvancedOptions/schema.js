@@ -26,6 +26,7 @@ import {
   getObjectSchemaFromFields,
   arrayToOptions,
   disableFields,
+  stringToBoolean,
 } from '@UtilsModule'
 import { T, INPUT_TYPES, HYPERVISORS, VN_DRIVERS, Nic } from '@ConstantsModule'
 import { HostAPI } from '@FeaturesModule'
@@ -39,6 +40,30 @@ const PCI_SELECTION_ICONS = {
 
 const filterByHypAndDriver = (fields, { hypervisor, driver }) =>
   filterFieldsByDriver(filterFieldsByHypervisor(fields, hypervisor), driver)
+
+const isRdpEnabled = (context = {}) =>
+  stringToBoolean(context?.advanced?.RDP ?? context?.RDP)
+
+const optionalYesNo = () =>
+  boolean()
+    .yesOrNo(false)
+    .afterSubmit((value) => (value ? 'YES' : undefined))
+
+const optionalRdpYesNo = () =>
+  boolean()
+    .yesOrNo(false)
+    .afterSubmit((value, { context } = {}) =>
+      isRdpEnabled(context) && value ? 'YES' : undefined
+    )
+
+const optionalRdpString = () =>
+  string()
+    .trim()
+    .notRequired()
+    .default(() => undefined)
+    .afterSubmit((value, { context } = {}) =>
+      isRdpEnabled(context) ? value || undefined : undefined
+    )
 
 const isNicPciDevice = (device) => device?.CLASS?.startsWith('02')
 
@@ -168,7 +193,7 @@ const GENERAL_FIELDS = ({
       label: T.SkipNetworkContextualization,
       tooltip: T.SkipNetworkContextualizationConcept,
       type: INPUT_TYPES.SWITCH,
-      validation: boolean().yesOrNo(),
+      validation: optionalYesNo(),
       grid: { sm: 6 },
     },
     networkModes.length > 1 && {
@@ -209,7 +234,7 @@ const GUACAMOLE_CONNECTIONS = [
     name: 'RDP',
     label: T.RdpConnection,
     type: INPUT_TYPES.SWITCH,
-    validation: boolean().yesOrNo(),
+    validation: optionalYesNo(),
     grid: { md: 12 },
   },
   {
@@ -235,7 +260,7 @@ const GUACAMOLE_CONNECTIONS = [
       { text: T.Turkish, value: 'tr-tr-qwerty' },
       { text: T.Other, value: 'failsafe' },
     ],
-    validation: string().trim().notRequired().default(undefined),
+    validation: optionalRdpString(),
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
     grid: { sm: 6 },
   },
@@ -250,7 +275,7 @@ const GUACAMOLE_CONNECTIONS = [
       { text: T.DisplayUpdate, value: 'display-update' },
       { text: T.Reconnect, value: 'reconnect' },
     ],
-    validation: string().trim().notRequired().default(undefined),
+    validation: optionalRdpString(),
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
     grid: { sm: 6 },
   },
@@ -260,7 +285,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -269,7 +294,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -278,7 +303,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -287,7 +312,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -296,7 +321,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -305,7 +330,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -314,7 +339,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -323,7 +348,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -332,7 +357,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -341,7 +366,7 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
@@ -350,14 +375,14 @@ const GUACAMOLE_CONNECTIONS = [
     type: INPUT_TYPES.SWITCH,
     dependOf: 'RDP',
     htmlType: (noneType) => !noneType && INPUT_TYPES.HIDDEN,
-    validation: boolean().yesOrNo(),
+    validation: optionalRdpYesNo(),
     grid: { sm: 6 },
   },
   {
     name: 'SSH',
     label: T.SshConnection,
     type: INPUT_TYPES.SWITCH,
-    validation: boolean().yesOrNo(),
+    validation: optionalYesNo(),
     grid: { md: 12 },
   },
 ]
