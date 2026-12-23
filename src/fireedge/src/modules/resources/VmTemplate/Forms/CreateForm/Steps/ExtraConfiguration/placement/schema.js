@@ -112,8 +112,11 @@ const HOST_REQ_FIELD = (isUpdate, modifiedFields, instantiate) => ({
       ? clusterTable
       : hostTable
 
-    const tableType = clusterHostType?.includes(T.Cluster) ? 'CLUSTER_' : ''
-    const regexPattern = new RegExp(`\\b${tableType}ID\\s*=\\s*\\d+`)
+    const tableType = clusterHostType?.includes(T.Cluster) ? 'CLUSTER' : 'HOST'
+    const regexPattern =
+      tableType === 'HOST'
+        ? /\b(?:HOST_ID|ID)\s*=\s*(\d+)/
+        : /\bCLUSTER_ID\s*=\s*(\d+)/
 
     const actualValue = formContext.getValues('extra.SCHED_REQUIREMENTS')
 
@@ -121,6 +124,7 @@ const HOST_REQ_FIELD = (isUpdate, modifiedFields, instantiate) => ({
       ?.split('&')
       ?.flatMap((part) => part.split('|'))
       ?.map((part) => part?.trim())
+      ?.filter(Boolean)
 
     const matchedParts = parts?.filter((part) => regexPattern.test(part))
     const nonMatchedParts = parts?.filter((part) => !regexPattern.test(part))
@@ -132,16 +136,14 @@ const HOST_REQ_FIELD = (isUpdate, modifiedFields, instantiate) => ({
     const remainingIDs =
       clusterHostTable?.filter((id) => matchedIDs?.includes(id)) ?? []
 
-    const filteredMatchedParts = matchedParts?.filter((part) => {
-      const idMatch = part.match(/\d+/)
-      const id = idMatch ? idMatch[0] : null
-
-      return id && remainingIDs?.includes(id) && part?.includes(tableType)
-    })
+    const filteredMatchedParts = matchedParts
+      ?.map((part) => part.match(/\d+/)?.[0])
+      ?.filter((id) => id && remainingIDs?.includes(id))
+      ?.map((id) => `(${tableType === 'HOST' ? 'ID' : 'CLUSTER_ID'} = ${id})`)
 
     const newExpressions = clusterHostTable
       ?.filter((id) => !remainingIDs.includes(id))
-      .map((id) => `${tableType}ID = ${id}`)
+      .map((id) => `(${tableType === 'HOST' ? 'ID' : 'CLUSTER_ID'} = ${id})`)
 
     const updatedParts = [
       ...(nonMatchedParts ?? []),
