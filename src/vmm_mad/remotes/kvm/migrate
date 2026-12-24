@@ -21,6 +21,7 @@ require 'load_opennebula_paths'
 # %%RUBYGEMS_SETUP_END%%
 
 require 'pathname'
+require 'tempfile'
 
 require_relative 'opennebula_vm'
 require_relative '../lib/command'
@@ -61,6 +62,73 @@ def build_migrate_opts(action_xml)
     opts = "#{opts} --compressed" if comp == 'YES'
 
     opts
+end
+
+# Returns the cgroups version of a host, detected as in the monitor probes
+#
+# @param host [String, nil] the host to check, nil for the local one
+# @return [Integer, nil] 1, 2 or nil if it cannot be detected
+def cgroups_version(host = nil)
+    if host
+        _rc, mounts, _err = Command.ssh(:host => host, :cmds => 'mount', :verbose => 0)
+    else
+        mounts = `mount`
+    end
+
+    return 1 if mounts.include?('type cgroup (')
+    return 2 if mounts.include?('type cgroup2 (')
+end
+
+# Returns the CPU shares set in the deployment file for a cgroups version
+#
+# @param cpu [Float] the CPU of the VM
+# @param version [Integer] the cgroups version
+# @return [Integer] cpu.shares for cgroups v1, cpu.weight for v2
+def cgroup_cpu_shares(cpu, version)
+    # oned computes the shares in single precision
+    single = ->(value) { [value].pack('f').unpack1('f') }
+    conf   = OpenNebulaVM::DEFAULT_SHARES[version]
+
+    single.call(conf[:base] * single.call(cpu)).ceil.clamp(conf[:min], conf[:max])
+end
+
+# The domain <cputune><shares> is generated for the cgroups version of the host
+# where the VM was deployed. When the destination host uses a different version
+# the value is recomputed for it and set through the migratable domain XML.
+#
+# @param action_xml [XMLElement] the OpenNebula action XML
+# @return [String] migration option with the updated XML, empty if not needed
+def cgroup_shares_opts(action_xml)
+    dst = cgroups_version(@dst_host)
+
+    return '' if dst.nil? || dst == cgroups_version
+
+    cpu    = Float(action_xml['/VMM_DRIVER_ACTION_DATA/VM/TEMPLATE/CPU'])
+    shares = cgroup_cpu_shares(cpu, dst)
+
+    # --security-info keeps the graphics password in the destination
+    rc, xml, err = Command.execute(
+        "#{virsh} dumpxml --migratable --security-info #{@deploy_id}", false
+    )
+
+    raise "Cannot get domain XML: #{err}" if rc != 0
+
+    # The XML is updated as binary, VM metadata may include non-ASCII characters
+    xml = xml.b
+
+    return '' unless xml.sub!(%r{<shares>\d+</shares>}, "<shares>#{shares}</shares>")
+
+    # The file is removed when the script exits
+    @shares_xml = Tempfile.new(['migrate', '.xml'])
+    @shares_xml.write(xml)
+    @shares_xml.close
+
+    STDERR.puts "Setting CPU shares to #{shares} for cgroups v#{dst} in #{@dst_host}"
+
+    " --xml #{@shares_xml.path}"
+rescue StandardError => e
+    STDERR.puts "Cannot update CPU shares for #{@dst_host}: #{e.message}"
+    ''
 end
 
 # Synchronizes a list of files and directories to the destination host using rsync.
@@ -340,6 +408,7 @@ begin
             end
 
             migrate_opts = "#{migrate_opts} --suspend" if has_thin_lvm
+            migrate_opts += cgroup_shares_opts(action_xml)
 
             rc, _out, err = kvm_vm.live_migrate(@dst_host, migrate_opts)
 
@@ -348,6 +417,8 @@ begin
             disks, pre_sync, post_sync, _rodisks = prepare_disks(kvm_vm, :host)
 
             rsync_paths(pre_sync)
+
+            migrate_opts += cgroup_shares_opts(action_xml)
 
             rc, _out, err = kvm_vm.live_migrate_disks(
                 @dst_host,
