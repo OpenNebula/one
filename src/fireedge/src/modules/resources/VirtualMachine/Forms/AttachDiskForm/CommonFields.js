@@ -115,7 +115,7 @@ export const GENERAL_FIELDS = [
       .default(() => undefined),
   },
   {
-    name: 'IOTHREADS',
+    name: 'IOTHREAD',
     label: T.IoThreadId,
     tooltip: T.IoThreadIdConcept,
     type: INPUT_TYPES.TEXT,
