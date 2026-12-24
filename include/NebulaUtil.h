@@ -272,7 +272,7 @@ namespace one_util
      * @param num
      * @return
      */
-    std::string float_to_str(const float &num);
+    std::string float_to_str(const double &num);
 
     /**
      *  Stream wrapper for a value enclosed by opening and closing strings.

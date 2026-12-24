@@ -241,7 +241,7 @@ protected:
      *    @return true if the request does not exceed current limits
      */
     bool check_quota(const std::string& qid,
-                     std::map<std::string, float>& usage_req,
+                     std::map<std::string, double>& usage_req,
                      Quotas& default_quotas,
                      std::string& error);
 
@@ -251,7 +251,7 @@ protected:
      *    @param usage_req usage for each metric
      */
     void add_quota(const std::string& qid,
-                   std::map<std::string, float>& usage_req);
+                   std::map<std::string, double>& usage_req);
 
     /**
      *  Reduce usage from a given quota based on the current consumption
@@ -259,7 +259,7 @@ protected:
      *    @param usage_req usage for each metric
      */
     void del_quota(const std::string& qid,
-                   std::map<std::string, float>& usage_req);
+                   std::map<std::string, double>& usage_req);
 
     /**
      * Gets the default quota identified by its ID.
@@ -322,7 +322,7 @@ protected:
      */
     static void add_to_quota(VectorAttribute * attr,
                              const std::string& va_name,
-                             float num);
+                             double num);
 
     /**
      *  Sets new limit values for the quota

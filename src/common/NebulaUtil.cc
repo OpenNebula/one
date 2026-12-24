@@ -312,7 +312,7 @@ vector<string> one_util::split(const string& st, char delim, bool clean_empty)
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-string one_util::float_to_str(const float &num)
+string one_util::float_to_str(const double &num)
 {
     ostringstream oss;
 
