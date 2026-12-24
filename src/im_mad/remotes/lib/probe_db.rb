@@ -165,7 +165,11 @@ class VirtualMachineDB
 
                 @db.execute("DELETE FROM #{@dataset} WHERE uuid = \"#{uuid}\"")
             else
-                status_str << vm_db_to_status(vm_db) if sync_state
+                # Keep the VM in the report so oned waits for times_missing
+                # before it applies MISSING_STATE. Do not repeat the stored
+                # state: the domain is gone, and a stored RUNNING makes oned
+                # boot the VM again. oned ignores UNKNOWN.
+                status_str << vm_db_to_status(vm_db, 'UNKNOWN') if sync_state
 
                 @db.execute(
                     "UPDATE #{@dataset} SET " \
