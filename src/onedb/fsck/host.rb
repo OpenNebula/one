@@ -91,7 +91,7 @@ module OneDBFsck
             counters_host = counters[:host][hid]
 
             rvms      = counters_host[:rvms].size
-            cpu_usage = (counters_host[:cpu] * 100).to_i
+            cpu_usage = counters_host[:cpu]
             mem_usage = counters_host[:memory] * 1024
 
             error = false

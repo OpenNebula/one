@@ -179,8 +179,10 @@ module OneDBFsck
             # DATA: Get memory (integer)
             memory = vm_doc.root.at_xpath("TEMPLATE/MEMORY").text.to_i
 
-            # DATA: Get CPU (float)
-            cpu = vm_doc.root.at_xpath("TEMPLATE/CPU").text.to_f
+            # DATA: Get CPU (host units). oned reads CPU as a single precision
+            # float and truncates CPU * 100 for each VM before adding it
+            cpu = [vm_doc.root.at_xpath("TEMPLATE/CPU").text.to_f].pack('f').unpack1('f')
+            cpu = [cpu * 100].pack('f').unpack1('f').to_i
 
             # DATA: Get hostid, hostname
             hid = -1
