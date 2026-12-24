@@ -32,15 +32,15 @@ module OneDBFsck
             #   * init
             #   * pending
             #   * hold
-            #   * stopped
             #   * undeployed
-            if cid && port && ![0, 1, 2, 4, 9].include?(state)
+            # A stopped VM keeps its port, it is stored in the checkpoint file
+            if cid && port && ![0, 1, 2, 9].include?(state)
                 cluster_vnc[cid] ||= Set.new
                 cluster_vnc[cid] << port
             end
 
             # Check if two or more VMs have the same VNC port within a cluster
-            if cid && port && ![0, 1, 2, 4, 9].include?(state)
+            if cid && port && ![0, 1, 2, 9].include?(state)
                 @vms_ports[port]      = {} unless @vms_ports[port]
                 @vms_ports[port][cid] = [] unless @vms_ports[port][cid]
 
