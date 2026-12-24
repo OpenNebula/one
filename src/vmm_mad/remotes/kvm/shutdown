@@ -26,6 +26,22 @@ count=0
 
 deploy_id=$1
 
+# A failed domain lookup does not prove the VM is gone.
+function domain_exists
+{
+    local domains uuid name
+    domains=$(virsh --connect "$LIBVIRT_URI" --readonly list --all --name --uuid) || {
+        error_message "Could not query libvirt while shutting down $deploy_id"
+        exit 1
+    }
+    while read -r uuid name; do
+        [[ "$deploy_id" == "$uuid" || "$deploy_id" == "$name" ]] && return 0
+    done <<< "$domains"
+    return 1
+}
+
+domain_exists || exit 0
+
 # Get datastore path to get vm.xml
 VMDIR="$(/usr/libexec/one/vgpu "DATASTORE" "$deploy_id")"
 
@@ -39,9 +55,6 @@ if echo "$domxml" | "$XPATH" -t '/domain/devices/tpm/backend[@type="emulator"]' 
 fi
 
 shutdown_command="virsh --connect $LIBVIRT_URI shutdown $deploy_id"
-
-# Check if the domain is already shutdown
-virsh --connect $LIBVIRT_URI --readonly dominfo $deploy_id > /dev/null 2>&1 || exit 0
 
 #If VM does not have ACPI enabled do not try to use it, destroy instead shutdown
 if [ "x$CANCEL_NO_ACPI" = "xyes" ]; then
@@ -84,6 +97,11 @@ retry $TIMEOUT monitor
 
 force_shutdown "$deploy_id" \
     "virsh --connect $LIBVIRT_URI destroy $deploy_id"
+
+if domain_exists; then
+    error_message "Domain $deploy_id still exists after shutdown"
+    exit 1
+fi
 
 # Destroy vGPU. Only if supported by node
 (sudo -l | grep -q vgpu) && sudo /usr/libexec/one/vgpu "DELETE" "$VMDIR/vm.xml"
