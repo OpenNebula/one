@@ -520,7 +520,8 @@ module OneDBFsck
                 vnet_usage[net_id] += 1
             end
 
-            vmdoc.root.xpath('TEMPLATE/PCI/NETWORK_ID').each do |e|
+            xpath = 'TEMPLATE/PCI/NETWORK_ID | TEMPLATE/NIC_ALIAS/NETWORK_ID'
+            vmdoc.root.xpath(xpath).each do |e|
                 next if e.text.empty?
 
                 vnet_usage[e.text] = 0 if vnet_usage[e.text].nil?
