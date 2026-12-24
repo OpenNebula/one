@@ -147,6 +147,9 @@ class Restic
     end
 
     def restic(cmd, opts = {})
+        # A prune can hold the repository lock when a backup starts
+        opts['retry-lock'] ||= '5m' if cmd.match?(/\A(?:stats|backup)(?:\s|\z)/)
+
         if @bwlimit != -1
             opts['limit-upload']   = @bwlimit
             opts['limit-download'] = @bwlimit
@@ -206,7 +209,11 @@ class Restic
         script = <<~EOS
             set -e -o pipefail; shopt -qs failglob
             #{resticenv_sh(RESTIC_BIN_PATHS[:frontend])}
-            #{restic('stats')} || #{restic('init')}
+            #{restic('stats')} || {
+                rc=$?
+                [[ $rc -eq 10 ]] || exit "$rc"
+                #{restic('init')}
+            }
         EOS
 
         rc = LocalCommand.run '/bin/bash -s', nil, script
