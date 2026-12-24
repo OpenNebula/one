@@ -115,8 +115,18 @@ SNAP_DELETE_CMD=$(cat <<EOF
         exit 1
     fi
 
-    $RBD snap unprotect \${RBD_TGT}@$SNAP_ID
-    $RBD snap rm \${RBD_TGT}@$SNAP_ID
+    RBD_SNAPS=\$($RBD --format json snap ls \${RBD_TGT}) || exit 1
+
+    # A previous try can have removed the snapshot and failed to rename the volume
+    if echo "\$RBD_SNAPS" | grep -q "\"name\":\"$SNAP_ID\""; then
+        $RBD snap unprotect \${RBD_TGT}@$SNAP_ID
+
+        if ! $RBD snap rm \${RBD_TGT}@$SNAP_ID; then
+            # The snapshot is kept, and a revert needs it protected
+            $RBD snap protect \${RBD_TGT}@$SNAP_ID 2>/dev/null
+            exit 1
+        fi
+    fi
 
     if [ "\${RBD_TGT}" != "$RBD_DST" ]; then
         rbd_rename_rm $RBD_DST \${RBD_TGT}
