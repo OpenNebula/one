@@ -409,6 +409,15 @@ void LifeCycleManager::trigger_deploy_failure(int vid)
         int plan_id   = vm->plan_id();
         int action_id = vm->action_id();
 
+        VirtualMachineTemplate quota_tmpl;
+
+        // Resume added the running quota, the VM goes back to a state without it
+        if ( vm->get_lcm_state() == VirtualMachine::BOOT_POWEROFF ||
+             vm->get_lcm_state() == VirtualMachine::BOOT_SUSPENDED )
+        {
+            vm->get_quota_template(quota_tmpl, false, true);
+        }
+
         time_t the_time = time(0);
 
         if ( vm->get_lcm_state() == VirtualMachine::MIGRATE )
@@ -465,6 +474,16 @@ void LifeCycleManager::trigger_deploy_failure(int vid)
         vmpool->update_history(vm.get());
 
         vmpool->update(vm.get());
+
+        int uid = vm->get_uid();
+        int gid = vm->get_gid();
+
+        vm.reset();
+
+        if (!quota_tmpl.empty())
+        {
+            Quotas::vm_del(uid, gid, &quota_tmpl);
+        }
 
         if (plan_id >= -1)
         {
