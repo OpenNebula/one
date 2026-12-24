@@ -4515,7 +4515,11 @@ bool VirtualMachine::is_running_quota() const
               lcm_state != VirtualMachine::HOTPLUG_SAVEAS_UNDEPLOYED &&
               lcm_state != VirtualMachine::HOTPLUG_SAVEAS_STOPPED &&
               lcm_state != VirtualMachine::HOTPLUG_PROLOG_POWEROFF &&
-              lcm_state != VirtualMachine::HOTPLUG_EPILOG_POWEROFF )));
+              lcm_state != VirtualMachine::HOTPLUG_EPILOG_POWEROFF &&
+              lcm_state != VirtualMachine::PROLOG_MIGRATE_POWEROFF &&
+              lcm_state != VirtualMachine::PROLOG_MIGRATE_POWEROFF_FAILURE &&
+              lcm_state != VirtualMachine::PROLOG_MIGRATE_SUSPEND &&
+              lcm_state != VirtualMachine::PROLOG_MIGRATE_SUSPEND_FAILURE )));
 }
 
 /* ------------------------------------------------------------------------ */

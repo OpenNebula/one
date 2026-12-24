@@ -45,7 +45,7 @@ void DispatchManager::trigger_suspend_success(int vid)
         {
             VirtualMachineTemplate quota_tmpl;
 
-            vm->get_quota_template(quota_tmpl, false, true);
+            vm->get_quota_template(quota_tmpl, false, vm->is_running_quota());
 
             vm->set_state(VirtualMachine::SUSPENDED);
 
