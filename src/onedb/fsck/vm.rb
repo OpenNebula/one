@@ -25,8 +25,8 @@ module OneDBFsck
 
             # DATA: VNC ports per cluster
             cid = vm_doc.root.at_xpath("HISTORY_RECORDS/HISTORY[last()]/CID").text.to_i rescue nil
-            port = vm_doc.root.at_xpath('TEMPLATE/GRAPHICS[translate(TYPE,"vnc","VNC")="VNC"]/PORT').text.to_i rescue nil
-            # DATA: TODO: get also spice port
+            # The port is reserved for any GRAPHICS type (VNC, SPICE)
+            port = vm_doc.root.at_xpath('TEMPLATE/GRAPHICS/PORT').text.to_i rescue nil
 
             # Do not add port if the VM is in one of these states:
             #   * init
