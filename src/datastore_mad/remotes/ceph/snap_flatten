@@ -96,9 +96,12 @@ SNAP_FLATTEN_CMD=$(cat <<EOF
         exit 1
     fi
 
-    $RBD clone \${RBD_TGT}@$SNAP_ID $RBD_SRC.flatten
+    $RBD clone \${RBD_TGT}@$SNAP_ID $RBD_SRC.flatten || exit 1
 
-    $RBD flatten $RBD_SRC.flatten
+    if ! $RBD flatten $RBD_SRC.flatten; then
+        $RBD rm $RBD_SRC.flatten
+        exit 1
+    fi
 
     rbd_rm_r \$(rbd_top_parent $RBD_SRC)
 
