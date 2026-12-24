@@ -44,9 +44,9 @@ bool QuotaVirtualMachine::check(Template * tmpl,
                                 Quotas& default_quotas,
                                 string& error)
 {
-    map<string, float> vm_request;
+    map<string, double> vm_request;
 
-    float value;;
+    double value;;
     long long   size;
 
     for (const string& metric : VM_METRICS)
@@ -70,7 +70,7 @@ bool QuotaVirtualMachine::check(Template * tmpl,
 
     for (const auto& metric : VM_GENERIC)
     {
-        float generic_quota;
+        double generic_quota;
 
         if ( tmpl->get(metric, generic_quota) )
         {
@@ -110,9 +110,9 @@ bool QuotaVirtualMachine::check(Template * tmpl,
 
 void QuotaVirtualMachine::add(Template * tmpl)
 {
-    map<string, float> vm_request;
+    map<string, double> vm_request;
 
-    float value;
+    double value;
 
     for (const string& metric : VM_METRICS)
     {
@@ -135,7 +135,7 @@ void QuotaVirtualMachine::add(Template * tmpl)
 
     for (const auto& metric : VM_GENERIC)
     {
-        float generic_quota;
+        double generic_quota;
         if ( tmpl->get(metric, generic_quota) )
         {
             vm_request.insert(make_pair(metric, generic_quota));
@@ -171,9 +171,9 @@ void QuotaVirtualMachine::add(Template * tmpl)
 
 void QuotaVirtualMachine::del(Template * tmpl)
 {
-    map<string, float> vm_request;
+    map<string, double> vm_request;
 
-    float value;
+    double value;
 
     for (const string& metric : VM_METRICS)
     {
@@ -196,7 +196,7 @@ void QuotaVirtualMachine::del(Template * tmpl)
 
     for (const auto& metric : VM_GENERIC)
     {
-        float generic_quota;
+        double generic_quota;
         if ( tmpl->get(metric, generic_quota) )
         {
             vm_request.insert(make_pair(metric, generic_quota));
@@ -482,9 +482,9 @@ bool QuotaVirtualMachine::update(Template * tmpl,
                                  Quotas& default_quotas,
                                  string& error)
 {
-    map<string, float> vm_request;
+    map<string, double> vm_request;
 
-    float value;
+    double value;
 
     for (const string& metric : VM_METRICS)
     {
@@ -510,7 +510,7 @@ bool QuotaVirtualMachine::update(Template * tmpl,
 
     for (const auto& metric : VM_GENERIC)
     {
-        float generic_quota;
+        double generic_quota;
         if ( tmpl->get(metric, generic_quota) )
         {
             vm_request.insert(make_pair(metric, generic_quota));

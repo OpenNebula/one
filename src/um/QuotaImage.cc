@@ -34,7 +34,7 @@ bool QuotaImage::check(Template * tmpl, Quotas& default_quotas, string& error)
     string image_id;
     int num;
 
-    map<string, float> image_request;
+    map<string, double> image_request;
 
     image_request.insert(make_pair("RVMS", 1));
 
@@ -67,7 +67,7 @@ void QuotaImage::del(Template * tmpl)
     string image_id;
     int num;
 
-    map<string, float> image_request;
+    map<string, double> image_request;
 
     image_request.insert(make_pair("RVMS", 1));
 

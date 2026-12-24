@@ -17,6 +17,8 @@
 #include "Quota.h"
 #include "NebulaUtil.h"
 
+#include <cmath>
+
 using namespace std;
 
 /* -------------------------------------------------------------------------- */
@@ -70,10 +72,10 @@ int Quota::get_quota(
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-void Quota::add_to_quota(VectorAttribute * attr, const string& va_name, float num)
+void Quota::add_to_quota(VectorAttribute * attr, const string& va_name, double num)
 {
     istringstream iss;
-    float         total = 0;
+    double        total = 0;
 
     iss.str(attr->vector_value(va_name));
 
@@ -145,7 +147,7 @@ error_limits:
 /* -------------------------------------------------------------------------- */
 
 bool Quota::check_quota(const string& qid,
-                        map<string, float>& usage_req,
+                        map<string, double>& usage_req,
                         Quotas& default_quotas,
                         string& error)
 {
@@ -153,8 +155,8 @@ bool Quota::check_quota(const string& qid,
     VectorAttribute * default_q;
 
     bool check;
-    float limit = DEFAULT;
-    float usage = 0;
+    double limit = DEFAULT;
+    double usage = 0;
 
     if ( get_quota(qid, &q) == -1 )
     {
@@ -210,14 +212,14 @@ bool Quota::check_quota(const string& qid,
             continue;
         }
 
-        q->vector_value(metric, limit, static_cast<float>(DEFAULT));
-        q->vector_value(metrics_used, usage, 0.0f);
+        q->vector_value(metric, limit, static_cast<double>(DEFAULT));
+        q->vector_value(metrics_used, usage, 0.0);
 
         if ( limit == DEFAULT )
         {
             if ( default_q != 0 )
             {
-                default_q->vector_value(metric, limit, static_cast<float>(UNLIMITED));
+                default_q->vector_value(metric, limit, static_cast<double>(UNLIMITED));
             }
             else
             {
@@ -225,7 +227,14 @@ bool Quota::check_quota(const string& qid,
             }
         }
 
-        check = ( limit == UNLIMITED ) || ( ( usage + it->second ) <= limit );
+        double total = usage + it->second;
+
+        // Decimal fractions are not exact in binary: a total that fits the
+        // limit exactly can come out one representable step above it. Accept
+        // that step for fractional totals only, whole totals are exact.
+        check = ( limit == UNLIMITED ) || ( total <= limit ) ||
+                ( limit > 0 && total != floor(total) &&
+                  total <= nextafter(limit, total) );
 
         if ( !check )
         {
@@ -268,7 +277,7 @@ bool Quota::check_quota(const string& qid,
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-void Quota::add_quota(const string& qid, map<string, float>& usage_req)
+void Quota::add_quota(const string& qid, map<string, double>& usage_req)
 {
     VectorAttribute * q;
 
@@ -302,7 +311,7 @@ void Quota::add_quota(const string& qid, map<string, float>& usage_req)
 /* -------------------------------------------------------------------------- */
 /* -------------------------------------------------------------------------- */
 
-void Quota::del_quota(const string& qid, map<string, float>& usage_req)
+void Quota::del_quota(const string& qid, map<string, double>& usage_req)
 {
     VectorAttribute * q;
 
@@ -341,9 +350,9 @@ void Quota::cleanup_quota(const string& qid)
     VectorAttribute * q;
     map<string, Attribute *>::iterator q_it;
 
-    float usage = 0;
-    float limit = 0;
-    float implicit_limit;
+    double usage = 0;
+    double limit = 0;
+    double implicit_limit;
 
     if ( get_quota(qid, &q, q_it) == -1)
     {
@@ -391,7 +400,7 @@ void Quota::cleanup_quota(const string& qid)
         string metrics_used = metric + "_USED";
 
         q->vector_value(metric, limit, implicit_limit);
-        q->vector_value(metrics_used, usage, 0.0f);
+        q->vector_value(metrics_used, usage, 0.0);
 
         if ( (!is_cluster && usage != 0) || limit != implicit_limit )
         {
@@ -411,7 +420,7 @@ int Quota::update_limits(
         VectorAttribute *       quota,
         const VectorAttribute * va)
 {
-    float   limit_f;
+    double  limit_f;
 
     for (const string& metric : metrics)
     {
@@ -452,7 +461,7 @@ VectorAttribute * Quota::new_quota(const VectorAttribute * va)
 {
     map<string, string> limits;
 
-    float  limit_f;
+    double limit_f;
 
     for (const string& metric : metrics)
     {

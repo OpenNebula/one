@@ -29,10 +29,10 @@ const std::vector<std::string> QuotaDatastore::DS_METRICS = {"SIZE", "IMAGES"};
 
 bool QuotaDatastore::check(Template * tmpl, Quotas& default_quotas, string& error)
 {
-    map<string, float> ds_request;
+    map<string, double> ds_request;
 
     string ds_id;
-    float  size;
+    double size;
     int    images, images_req = 1;
 
     tmpl->get("DATASTORE", ds_id);
@@ -65,10 +65,10 @@ bool QuotaDatastore::check(Template * tmpl, Quotas& default_quotas, string& erro
 
 void QuotaDatastore::del(Template * tmpl)
 {
-    map<string, float> ds_request;
+    map<string, double> ds_request;
 
     string ds_id;
-    float  size;
+    double size;
     int    images, images_req = 1;
 
     tmpl->get("DATASTORE", ds_id);

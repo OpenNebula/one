@@ -33,7 +33,7 @@ bool QuotaNetwork::check(PoolObjectSQL::ObjectType otype, Template * tmpl,
 {
     bool uses_lease;
 
-    map<string, float> net_request;
+    map<string, double> net_request;
 
     net_request.insert(make_pair("LEASES", 1));
 
@@ -84,7 +84,7 @@ void QuotaNetwork::del(PoolObjectSQL::ObjectType otype, Template * tmpl)
     string net_id;
     bool uses_lease;
 
-    map<string, float> net_request;
+    map<string, double> net_request;
 
     net_request.insert(make_pair("LEASES", 1));
 
