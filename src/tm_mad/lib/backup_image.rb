@@ -128,10 +128,11 @@ class Nbd
     def stop
         return unless @server
 
-        Process.kill('QUIT', @server)
+        # qemu-nbd exits cleanly on TERM and removes its socket
+        Process.kill('TERM', @server)
         Process.waitpid(@server)
 
-        File.unlink(@socket)
+        FileUtils.rm_f(@socket)
 
         @server = nil
 
