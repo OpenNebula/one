@@ -84,7 +84,7 @@ begin
     rhost = xml.elements['DATASTORE/TEMPLATE/RSYNC_HOST'].text
     format = xml.elements['IMAGE/FORMAT'].text
 
-    snap = image.selected || image.last
+    snap = image.selected(increment_id) || image.last
     burl = "rsync#{'+rbd' if format == 'rbd'}://#{ds_id}/#{image.bj_id}/#{chain}"
 
     # --------------------------------------------------------------------------

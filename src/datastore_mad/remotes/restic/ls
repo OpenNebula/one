@@ -89,7 +89,7 @@ begin
 
     ds_id = rds['DATASTORE/ID']
 
-    snap = image.selected || image.last
+    snap = image.selected(increment_id) || image.last
     burl = "restic#{'+rbd' if format == 'rbd'}://#{ds_id}/#{image.bj_id}/#{chain}"
 
     # --------------------------------------------------------------------------
