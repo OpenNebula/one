@@ -289,12 +289,10 @@ public:
     // *************************************************************************
 
     /**
-     *  Return the number of used addresses
+     *  Return the number of used addresses. An address of a shared range
+     *  counts once, no matter how many objects have it.
      */
-    unsigned int get_used_addr() const
-    {
-        return used_addr;
-    }
+    unsigned int get_used_addr() const;
 
     /**
      *  Return the total number addresses
@@ -403,11 +401,6 @@ private:
      *  Map to access each range
      */
     std::map<unsigned int, AddressRange *> ar_pool;
-
-    /**
-     *  Used addresses
-     */
-    unsigned int used_addr;
 
     /**
      *  Allocates a new *empty* address range. It is not added to the pool as it
