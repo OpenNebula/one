@@ -33,6 +33,14 @@ class KVMDomain
     include TransferManager::KVM
     include Command
 
+    # Seconds for a freeze, for all tries to thaw a guest, and between two tries
+    FREEZE_TIME = 60
+    THAW_TIME   = 120
+    THAW_PAUSE  = 5
+
+    # Errors of a freeze that never began
+    NOT_FROZEN = /agent is not (connected|configured)|domain is not running/
+
     attr_reader :parent_id, :backup_id, :checkpoint, :tmp_dir, :bck_dir,
                 :inc_mode, :interactive
 
@@ -94,13 +102,67 @@ class KVMDomain
             cmd(command, '')
         end
 
+        freeze = "timeout #{FREEZE_TIME} #{freeze}" if agent_thaw?
+
         cmd(freeze, '') unless freeze.empty?
+    rescue StandardError => e
+        # The guest can still complete a freeze that failed or timed out
+        @thaw = nil if e.message.match?(NOT_FROZEN)
+        fsthaw
+
+        raise
     end
 
     def fsthaw
-        cmd(@thaw, '') unless @thaw.to_s.empty?
+        return if @thaw.to_s.empty?
+
+        if agent_thaw?
+            # A cancelled backup exits, but not before the guest is thawed
+            Thread.handle_interrupt(SystemExit => :never) { thaw_agent }
+        else
+            cmd(@thaw, '')
+        end
     ensure
         @thaw = nil
+    end
+
+    def agent_thaw?
+        @thaw.to_s.start_with?("#{virsh} domfsthaw ")
+    end
+
+    # Thaw the guest. Try again for THAW_TIME seconds, a frozen guest hangs
+    def thaw_agent
+        limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + THAW_TIME
+        consistency_error = nil
+
+        begin
+            cmd("timeout 30 #{@thaw}", '')
+        rescue StandardError => e
+            # Windows wrote again before the snapshot was done
+            consistency_error ||= e if e.message.include?('hold writes')
+
+            unless thawed?
+                if Process.clock_gettime(Process::CLOCK_MONOTONIC) < limit
+                    sleep THAW_PAUSE
+                    retry
+                end
+
+                raise StandardError, "Guest #{@dom} may still be frozen, thaw it with: " \
+                                     "#{@thaw}\n#{e.message}"
+            end
+        end
+
+        raise consistency_error if consistency_error
+    end
+
+    # The thaw can work and still report an error
+    def thawed?
+        out = cmd("timeout 10 #{virsh} qemu-agent-command #{Shellwords.escape(@dom)}",
+                  "'{\"execute\":\"guest-fsfreeze-status\"}' --timeout 5")
+
+        JSON.parse(out)['return'] == 'thawed'
+    rescue StandardError
+        false
     end
 
     # Check if the TM driver is in shared storage
@@ -431,6 +493,8 @@ class KVMDomain
         end
 
         log("[BCK]: Incremental backup done in #{Time.now - init}s")
+    ensure
+        fsthaw
     end
 
     def backup_full_live(disks_s)
