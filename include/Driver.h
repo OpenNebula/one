@@ -82,7 +82,11 @@ public:
      */
     void stop(int secs)
     {
+        // No restart begins after this. One that is going on ends first, then
+        // its new process is stopped
         terminate.store(true);
+
+        std::lock_guard<std::mutex> lock(process_mutex);
 
         stop_driver(secs);
     }
@@ -180,6 +184,11 @@ private:
     StreamManager<MSG> streamer;
 
     std::thread stream_thr;
+
+    /**
+     *  Serializes stop() and the restart of the driver by the listener thread
+     */
+    std::mutex process_mutex;
 
     /**
      *  sync listner thread termination
@@ -381,15 +390,31 @@ void Driver<MSG>
 
     stream_thr = std::thread([this]()
     {
-        while(streamer.action_loop(concurrency) == -1 && !terminate.load())
+        while(streamer.action_loop(concurrency) == -1)
         {
-            std::string error;
+            {
+                std::lock_guard<std::mutex> lock(process_mutex);
 
-            stop_driver(1);
+                if (terminate.load())
+                {
+                    break;
+                }
 
-            start_driver(error);
+                std::string error;
 
-            streamer.fd(from_drv);
+                stop_driver(1);
+
+                start_driver(error);
+
+                streamer.fd(from_drv);
+            }
+
+            // A stop() that waited for the restart may have closed the pipes by
+            // now: neither write to the driver nor read from it
+            if (terminate.load())
+            {
+                break;
+            }
 
             if (reconnect_callback) reconnect_callback();
         }
