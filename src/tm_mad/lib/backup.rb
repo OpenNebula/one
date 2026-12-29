@@ -352,7 +352,7 @@ module TransferManager
 
             @keep_last = @action.elements['/DS_DRIVER_ACTION_DATA/EXTRA_DATA/KEEP_LAST']&.text.to_i
 
-            @incr_id = @action.elements['/DS_DRIVER_ACTION_DATA/TEMPLATE/INCREMENT_ID']&.text.to_i
+            @incr_id = @action.elements['/DS_DRIVER_ACTION_DATA/TEMPLATE/INCREMENT_ID']&.text&.to_i
 
             @format = @action.elements["#{prefix}/FORMAT"]&.text
         end
@@ -371,8 +371,8 @@ module TransferManager
             @increments[@increments.keys.last]
         end
 
-        def selected
-            @increments[@incr_id] unless @incr_id.nil?
+        def selected(id = @incr_id)
+            @increments[id] unless id.nil?
         end
 
         def snapshots
