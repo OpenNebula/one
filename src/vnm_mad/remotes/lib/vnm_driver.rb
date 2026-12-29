@@ -14,6 +14,7 @@
 # limitations under the License.                                             #
 #--------------------------------------------------------------------------- #
 
+require 'fileutils'
 require 'json'
 require 'open3'
 require 'resolv'
@@ -39,6 +40,13 @@ module VNMMAD
         attr_reader :vm
 
         include VirtualFunction
+
+        # Directory for the bridge claims
+        CLAIM_DIR = '/var/lock/one'
+
+        # Longest time in seconds between pre and the attachment of the VM to
+        # its bridges. A restore copies the memory of the VM in between.
+        CLAIM_TIME = 3600
 
         # Creates new driver using:
         #   @param vm_tpl [String] XML String from oned
@@ -235,6 +243,47 @@ module VNMMAD
 
             LocalCommand.run_sh("#{command(:ip)} " \
                                     "link set '#{nic[:bridge]}' up")
+        end
+
+        # Claims the bridge for this VM, which is about to start. The driver
+        # lock ends with pre, and the bridge looks unused until the hypervisor
+        # attaches the VM.
+        #   @param bridge [String] name of the bridge
+        def claim_bridge(bridge)
+            FileUtils.touch("#{claim_prefix(bridge)}#{@vm['ID']}.#{history_seq}")
+        rescue SystemCallError => e
+            OpenNebula::DriverLogger.log_error("Cannot claim #{bridge}: #{e.message}")
+        end
+
+        # Removes the claim of this VM and the expired ones. A newer claim of
+        # the same VM stays, its next start can run pre before this clean.
+        #   @param bridge [String] name of the bridge
+        #   @return [Boolean] true if a VM may be about to use the bridge
+        def bridge_claimed?(bridge)
+            prefix = claim_prefix(bridge)
+            files  = Dir.children(CLAIM_DIR).map {|file| "#{CLAIM_DIR}/#{file}" }
+
+            files.select {|file| file.start_with?(prefix) }.map do |file|
+                vm_id, seq = file.delete_prefix(prefix).split('.')
+
+                ended   = vm_id == @vm['ID'] && seq.to_i <= history_seq
+                expired = (Time.now - File.mtime(file)).abs > CLAIM_TIME
+
+                FileUtils.rm_f(file) if ended || expired
+
+                !ended && !expired
+            rescue Errno::ENOENT
+                false
+            end.any?
+        end
+
+        # Network device names have no colon
+        def claim_prefix(bridge)
+            "#{CLAIM_DIR}/onevnm-bridge-#{bridge}:"
+        end
+
+        def history_seq
+            @vm['HISTORY_RECORDS/HISTORY[last()]/SEQ'].to_i
         end
 
         # Deletes all vlan filters on bridge ports (VLAN range, 12bits 1-4094)

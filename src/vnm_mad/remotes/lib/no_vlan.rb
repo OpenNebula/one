@@ -42,6 +42,7 @@ module VNMMAD
 
                 # Create the bridge.
                 create_bridge(@nic)
+                claim_bridge(@nic[:bridge])
 
                 # Setup transparent proxies.
                 TProxy.setup_tproxy(@nic, :up)
@@ -87,6 +88,11 @@ module VNMMAD
 
                     guests = @bridges[@nic[:bridge]] \
                            - [@nic[:phydev], "#{@nic[:bridge]}b"]
+
+                    claimed = bridge_claimed?(@nic[:bridge])
+
+                    # Keep the bridge for a VM that is about to use it.
+                    next if guests.empty? && claimed
 
                     # Setup transparent proxies.
                     TProxy.setup_tproxy(@nic, :down) if guests.count < 1
